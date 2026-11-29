@@ -175,6 +175,17 @@ function brikpanel_module_pages() {
 			'fallback'       => admin_url( 'index.php' ),
 			'fallback_label' => $back_home,
 		],
+		// Products > Stock history (front-end/stock-history/). No switch: the
+		// history is always recorded.
+		'brikpanel-stock-history' => [
+			'label'          => __( 'Stock history', 'brikpanel' ),
+			'enabled'        => '__return_true',
+			'cap'            => 'manage_woocommerce',
+			'section'        => null,
+			'option'         => '',
+			'fallback'       => admin_url( 'edit.php?post_type=product' ),
+			'fallback_label' => __( 'Open the WooCommerce product list', 'brikpanel' ),
+		],
 	];
 
 	/**

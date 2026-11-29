@@ -2,6 +2,11 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.59 (2026-11-29) =
+* New: **Stock history.** Every change of a stock quantity is kept with the quantity before and after, who made it and why: an order, a refund, a return, the products list, the bulk editor, an import, the API and more. See it under Products → Stock history, in the product editor under the stock, and from the stock box of the products list.
+* New: **Staff who cannot delete orders cannot delete their notes or refunds either.** When a role has no permission to delete orders, its users can no longer trash or delete orders from the orders list or the order screen, or delete order notes and refunds.
+* Fix: **The right stock in a pack refund's note.** When a refund puts a pack back in stock, the order note now shows the real stock before the refund.
+
 = 3.3.58 (2026-11-26) =
 * New: **One feature or the full panel, from the first setup.** The welcome tour asks what you installed BrikPanel for. Keep the full panel, or keep just one feature, such as abandoned cart recovery or Google Sheets sync, with the rest of WordPress as it was. The "Full panel" button in the WordPress top bar switches at any time.
 * New: **Choose what the order summary prints.** "Show on the summary" turns the customer's phone and email, product images, SKUs, the tick boxes, and prices and totals on or off, and "Footer text" adds your own note at the bottom. Both are in WooCommerce → Settings → BrikPanel → Orders.

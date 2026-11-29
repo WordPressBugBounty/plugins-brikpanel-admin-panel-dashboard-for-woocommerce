@@ -3146,6 +3146,18 @@ body.brikpanel-pl-drawer-open {
     gap: 0.5rem;
     margin-top: 0.25rem;
 }
+/* Link to Products > Stock history (front-end/stock-history/). */
+.brikpanel-pl-stock-popover-history {
+    align-self: flex-start;
+    font-size: 0.8125rem;
+    color: #616161;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.brikpanel-pl-stock-popover-history:hover,
+.brikpanel-pl-stock-popover-history:focus-visible {
+    color: #303030;
+}
 
 /* Shared toggle-group UI (used in popover + quick-edit drawer) */
 .brikpanel-pl-toggle-group {

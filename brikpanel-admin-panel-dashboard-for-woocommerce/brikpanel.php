@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BrikPanel: WooCommerce Admin Dashboard Theme
  * Description: Beautiful and modern Shopify-style WooCommerce admin panel & dashboard, fully free, forever.
- * Version: 3.3.58
+ * Version: 3.3.59
  * Author: Brksoft
  * Author URI: https://brksoft.com/
  * Text Domain: brikpanel
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 // =============================================================================
 // CONSTANTS
 // =============================================================================
-define('BRIKPANEL_VERSION', '3.3.58');
+define('BRIKPANEL_VERSION', '3.3.59');
 define('BRIKPANEL_PATH', plugin_dir_path(__FILE__));
 define('BRIKPANEL_URL', plugin_dir_url(__FILE__));
 define('BRIKPANEL_BASENAME', plugin_basename(__FILE__));
@@ -344,6 +344,7 @@ function brikpanel_drop_subsite_tables($tables, $blog_id) {
         'brikpanel_abandoned_carts',
         'brikpanel_push_devices',
         'brikpanel_returns',
+        'brikpanel_stock_history',
     ] as $name) {
         $tables[] = $prefix . $name;
     }
@@ -764,6 +765,12 @@ brikpanel_require('front-end/orders/brikpanel-order-whatsapp-press.php');
 // shows whole packs. A no-op for every product without the switch.
 brikpanel_require('includes/brikpanel-pack-sizes.php');
 
+// Stock history: one row for every change of a stock quantity (who, when,
+// why). Global for the same reason as pack sizes: stock moves at checkout, in
+// payment webhooks, the REST API, scheduled tasks and wp-admin. Costs nothing
+// until a stock quantity changes. Its screens load only in wp-admin.
+brikpanel_require('front-end/stock-history/brikpanel-stock-history.php');
+
 // Variation titles: WooCommerce names a variation of an attribute outside ASCII
 // ("Вид") with the option's slug ("Hoodie - спортен"). Global: WooCommerce
 // rebuilds the title whenever it reads or saves a variation, on any request,
@@ -840,6 +847,9 @@ function brikpanel_init_admin() {
     brikpanel_require('front-end/orders/brikpanel-order-export.php');
     // Printable order summary: orders list bulk action + order page Print button.
     brikpanel_require('front-end/orders/brikpanel-order-print.php');
+    // WooCommerce's "delete orders" permission kept on the orders list, order
+    // notes and refunds. A permission, so it holds with the interface off too.
+    brikpanel_require('front-end/orders/brikpanel-order-delete-guard.php');
     brikpanel_require('front-end/currency/brikpanel-currency-settings.php');
     brikpanel_require('front-end/order/brikpanel-order-fields.php');
     brikpanel_require('front-end/order/brikpanel-order-shipping-cost.php');
@@ -1956,6 +1966,11 @@ function brikpanel_create_table() {
     // code (front-end/returns/class-brikpanel-returns-store.php).
     if (class_exists('Brikpanel_Returns_Store')) {
         dbDelta(Brikpanel_Returns_Store::schema_sql());
+    }
+    // Stock history: one row per stock change. The schema lives with its code
+    // (front-end/stock-history/class-brikpanel-stock-history-store.php).
+    if (class_exists('Brikpanel_Stock_History_Store')) {
+        dbDelta(Brikpanel_Stock_History_Store::schema_sql());
     }
 
     // Stamp the moment the recurring-expense engine became available. Only

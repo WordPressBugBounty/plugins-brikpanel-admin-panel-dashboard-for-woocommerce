@@ -6483,6 +6483,11 @@
             fields += detailField(t.backorders_label, '<select class="var-backorders">' + backOpts + '</select>', 'var-stock-when-out', !varManage);
             // A row that follows the shared stock takes the product's status.
             fields += detailField(t.var_stock_status, '<select class="var-stock-status">' + statusOpts + '</select>', 'var-stock-state', varManage || state.sharedStock);
+            // Stock history of a saved variation that counts its own stock
+            // (front-end/stock-history/). Shared stock shows on the product.
+            if (PE.stock_history && v.id) {
+                fields += detailField(t.stock_history, '<button type="button" class="brikpanel-sh-link" data-bp-sh-holder="' + esc('' + v.id) + '" data-bp-sh-title="' + esc(v.name || '') + '">' + esc(t.stock_history_open) + '</button>', 'var-stock-history', !varManage);
+            }
             if (hasGtin) {
                 fields += detailField(t.var_gtin, '<input type="text" class="var-gtin" value="' + esc(v.global_unique_id || '') + '" inputmode="numeric" autocomplete="off">');
             }

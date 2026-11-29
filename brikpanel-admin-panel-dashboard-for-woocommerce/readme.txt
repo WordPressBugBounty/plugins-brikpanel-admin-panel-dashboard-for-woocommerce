@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.58
+Stable tag: 3.3.59
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,11 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.59 (2026-11-29) =
+* New: **Stock history.** Every change of a stock quantity is kept with the quantity before and after, who made it and why: an order, a refund, a return, the products list, the bulk editor, an import, the API and more. See it under Products → Stock history, in the product editor under the stock, and from the stock box of the products list.
+* New: **Staff who cannot delete orders cannot delete their notes or refunds either.** When a role has no permission to delete orders, its users can no longer trash or delete orders from the orders list or the order screen, or delete order notes and refunds.
+* Fix: **The right stock in a pack refund's note.** When a refund puts a pack back in stock, the order note now shows the real stock before the refund.
+
 = 3.3.58 (2026-11-26) =
 * New: **One feature or the full panel, from the first setup.** The welcome tour asks what you installed BrikPanel for. Keep the full panel, or keep just one feature, such as abandoned cart recovery or Google Sheets sync, with the rest of WordPress as it was. The "Full panel" button in the WordPress top bar switches at any time.
 * New: **Choose what the order summary prints.** "Show on the summary" turns the customer's phone and email, product images, SKUs, the tick boxes, and prices and totals on or off, and "Footer text" adds your own note at the bottom. Both are in WooCommerce → Settings → BrikPanel → Orders.
@@ -555,10 +560,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **The top bar follows "Polling interval".** The top bar, the Store Health shield, the dashboard's Live visitors box and the Orders list now refresh at the pace set in WooCommerce → Settings → BrikPanel → Notifications, but never faster than before. In our test at 120 seconds, one open tab sent 15 BrikPanel requests in 9.5 minutes instead of 34. The default of 30 seconds changes nothing.
 * Fix: **Order status names in Dutch, Brazilian Portuguese and Turkish.** The older "Change" (exchange) status had the wrong word in these languages, and "Return Draft" in Brazilian Portuguese. Stores that got a wrong name are corrected on update, unless you renamed the status yourself.
 * Dev: **New filter `brikpanel_variation_gallery_storefront`.** Return false to keep BrikPanel's variation pictures off the product page, for a plugin that shows them itself. The product editor still saves them.
-
-= 3.3.53 (2026-11-17) =
-* Tweak: **A compact Marketplaces section.** With BrikMarket, the marketplace part of the dashboard is two cards instead of three rows. "Marketplaces" shows sales, orders and average order value with their change, and marketplace sales day by day, or hour by hour for a single day. "Best sellers on marketplaces" has tabs for products and categories.
-* New: **Where your sales came from.** A ring in the Marketplaces card splits the period's sales between your website and each marketplace, with the amount and share of each. Each marketplace keeps its colour from one period to the next.
-* Fix: **Marketplace best sellers in your store's currency.** Product and category amounts were added up in each order's own currency; they are now converted like the Sales figure. Products are listed by sales instead of units sold, with the units under each.
-* Tweak: **No Chart.js on the dashboard.** The old marketplace pie was the last chart that needed it, so stores with BrikMarket load one file less too.
-* Fix: **BrikPanel on MailPoet and FluentCRM pages.** MailPoet removes other plugins' stylesheets and scripts from its pages, and FluentCRM their scripts, so BrikPanel's side menu lost its look and the top bar's menus and search stopped working there. BrikPanel now adds its own folder to their allow lists. On phones, MailPoet's header sits right under the top bar.

@@ -1207,10 +1207,17 @@ class Brikpanel_Sheets_Products_Sync {
 		}
 		set_transient( self::PULL_LOCK, time(), self::LOCK_TTL );
 
+		// Stock history: changes read back from the sheet say "Google Sheets".
+		$history = function_exists( 'brikpanel_stock_history_context' )
+			? brikpanel_stock_history_context( Brikpanel_Stock_History_Store::SOURCE_SHEETS )
+			: 0;
 		try {
 			return $this->pull_locked( $config, $empty );
 		} finally {
 			delete_transient( self::PULL_LOCK );
+			if ( $history ) {
+				brikpanel_stock_history_context_end( $history );
+			}
 		}
 	}
 

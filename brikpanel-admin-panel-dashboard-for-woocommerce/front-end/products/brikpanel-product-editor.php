@@ -2629,6 +2629,10 @@ class Brikpanel_Product_Editor {
                         <div class="brikpanel-pe-field" id="bpe-stock-qty-field"<?php echo $bp_inv_on ? '' : ' style="display:none"'; ?>>
                             <label for="bpe-stock"><?php esc_html_e('Stock quantity', 'brikpanel'); ?></label>
                             <input type="number" id="bpe-stock" value="<?php echo esc_attr($data['stock_quantity']); ?>" data-original="<?php echo esc_attr($data['stock_quantity']); ?>" min="0" placeholder="0">
+                            <?php // Stock history (front-end/stock-history/): this product's changes, its variations' too. ?>
+                            <?php if ($product_id && class_exists('Brikpanel_Stock_History_Screen') && Brikpanel_Stock_History_Screen::can_view()) : ?>
+                            <button type="button" class="brikpanel-sh-link" data-bp-sh-product="<?php echo esc_attr($product_id); ?>" data-bp-sh-title="<?php echo esc_attr($product ? wp_strip_all_tags($product->get_name()) : ''); ?>"><?php esc_html_e('Stock history', 'brikpanel'); ?></button>
+                            <?php endif; ?>
                         </div>
                         <div class="brikpanel-pe-field" id="bpe-backorders-field"<?php echo $bp_inv_on ? '' : ' style="display:none"'; ?>>
                             <label for="bpe-backorders"><?php esc_html_e('Allow backorders?', 'brikpanel'); ?></label>

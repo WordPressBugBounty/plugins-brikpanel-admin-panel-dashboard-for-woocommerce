@@ -220,7 +220,18 @@ final class Brikpanel_Pack_Sizes {
 			return true;
 		}
 
-		$new_stock = wc_update_product_stock( $product, abs( $diff ), $diff > 0 ? 'decrease' : 'increase' );
+		// Stock history: this change is an order edit (WooCommerce's own edit
+		// hook never runs for a pack line, this filter answers true).
+		$history = function_exists( 'brikpanel_stock_history_context' )
+			? brikpanel_stock_history_context( Brikpanel_Stock_History_Store::SOURCE_ORDER_EDIT, (int) $item->get_order_id(), (int) $item->get_variation_id() )
+			: 0;
+		try {
+			$new_stock = wc_update_product_stock( $product, abs( $diff ), $diff > 0 ? 'decrease' : 'increase' );
+		} finally {
+			if ( $history ) {
+				brikpanel_stock_history_context_end( $history );
+			}
+		}
 		if ( is_wp_error( $new_stock ) ) {
 			return true;
 		}
@@ -310,11 +321,14 @@ final class Brikpanel_Pack_Sizes {
 			return;
 		}
 		$amount    = min( $count * self::item_units( $item ), $taken );
-		$old_stock = $product->get_stock_quantity();
 		$new_stock = wc_update_product_stock( $product, $amount, 'increase' );
 		if ( is_wp_error( $new_stock ) ) {
 			return;
 		}
+		// The stock before, from the change itself: a pack line's product is a
+		// variation, and its copy of the parent's stock can be older than the
+		// last sale (the order note said "from 20 to 15" after a sale to 10).
+		$old_stock = wc_stock_amount( $new_stock ) - wc_stock_amount( $amount );
 		$item->update_meta_data( '_reduced_stock', $taken - $amount );
 		$item->update_meta_data( '_restock_refunded_items', $count + $restocked );
 

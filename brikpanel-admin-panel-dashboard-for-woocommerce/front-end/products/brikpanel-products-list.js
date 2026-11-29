@@ -2379,6 +2379,11 @@
                     '<button type="button" class="brikpanel-pl-btn secondary small brikpanel-pl-stock-popover-cancel">' + escHtml(PL.i18n.cancel || 'Cancel') + '</button>' +
                     '<button type="button" class="brikpanel-pl-btn primary small brikpanel-pl-stock-popover-save">' + escHtml(PL.i18n.save_changes || 'Save') + '</button>' +
                 '</div>' +
+                // Products > Stock history for this product (front-end/stock-history/),
+                // for people who may see it.
+                (PL.stock_history_url
+                    ? '<a class="brikpanel-pl-stock-popover-history" href="' + escAttr(PL.stock_history_url + encodeURIComponent(String(productId))) + '">' + escHtml(PL.i18n.stock_history) + '</a>'
+                    : '') +
             '</div>';
 
         var $pop = $(html);

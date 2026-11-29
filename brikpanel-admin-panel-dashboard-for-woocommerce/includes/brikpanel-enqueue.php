@@ -2146,6 +2146,11 @@ function brikpanel_enqueue_woo_assets($hook) {
                 && current_user_can('manage_woocommerce')
                 && brikpanel_product_order_has_numbers(),
             'open_in_new_tab'    => get_option('brikpanel_open_edit_in_new_tab', 'yes') !== 'no',
+            // The stock box links to Products > Stock history for its product;
+            // the script appends the product ID (add_query_arg() would drop
+            // the "=" of an empty value).
+            'stock_history_url'  => (class_exists('Brikpanel_Stock_History_Screen') && Brikpanel_Stock_History_Screen::can_view())
+                ? Brikpanel_Stock_History_Screen::url() . '&product=' : '',
             'show_featured_star' => function_exists('brikpanel_qe_is_field_visible') && brikpanel_qe_is_field_visible('featured'),
             'has_product_code'   => function_exists('brikpanel_pcfw_active') && brikpanel_pcfw_active(),
             'qe_cogs_visible'    => function_exists('brikpanel_qe_is_field_visible') && brikpanel_qe_is_field_visible('cogs'),
@@ -2269,6 +2274,7 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'stock_label'         => __('Stock', 'brikpanel'),
                 'cogs_label'          => __('Cost', 'brikpanel'),
                 'stock_status_label'  => __('Availability', 'brikpanel'),
+                'stock_history'       => __('Stock history', 'brikpanel'),
                 'in_stock'            => __('In stock', 'brikpanel'),
                 'out_of_stock'        => __('Out of stock', 'brikpanel'),
                 'on_backorder'        => __('On backorder', 'brikpanel'),
@@ -2858,6 +2864,8 @@ function brikpanel_enqueue_woo_assets($hook) {
             'ajax_url'    => admin_url('admin-ajax.php'),
             'admin_url'   => admin_url(),
             'price_locked' => ($bpe_open_id && function_exists('brikpanel_wpml_original_of') && brikpanel_wpml_original_of($bpe_open_id)) ? '1' : '',
+            // Stock history links on saved variations (front-end/stock-history/).
+            'stock_history' => (class_exists('Brikpanel_Stock_History_Screen') && Brikpanel_Stock_History_Screen::can_view()) ? '1' : '',
             'nonce'       => wp_create_nonce('brikpanel_product_editor_nonce'),
             // Device draft (3.3.48): where a phone keeps a product it has not
             // saved yet. Per site and person, since sites of one network and
@@ -3064,6 +3072,8 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'var_stock'          => __('Stock', 'brikpanel'),
                 'var_stock_qty'      => __('Stock quantity', 'brikpanel'),
                 'var_stock_status'   => __('Stock status', 'brikpanel'),
+                'stock_history'      => __('Stock history', 'brikpanel'),
+                'stock_history_open' => __('See the changes', 'brikpanel'),
                 // Title of the "Unlimited" word in an uncounted row's box:
                 // clicking it goes back to counting.
                 'var_track_stock'    => __('Track stock quantity for this variation', 'brikpanel'),
@@ -3476,6 +3486,7 @@ function brikpanel_shell_pages() {
         'brikpanel-expenses'           => 'wide',
         'brikpanel-vendors'            => 'wide',
         'brikpanel-stock-orders'       => 'wide',
+        'brikpanel-stock-history'      => 'wide',
         'brikpanel-cron'               => 'wide',
         'brikpanel-google-sheets'      => 'narrow',
         'brikpanel-ad-platforms'       => 'narrow',

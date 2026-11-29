@@ -22898,3 +22898,167 @@ msgid "It is in “%s”. Count it as a sale?"
 msgid_plural "They are in “%s”. Count them as sales?"
 msgstr[0] "Elle est au statut « %s ». La compter comme une vente ?"
 msgstr[1] "Elles sont au statut « %s ». Les compter comme des ventes ?"
+
+#: front-end/stock-history/brikpanel-stock-history.php:91
+msgid "API"
+msgstr "API"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:219
+msgid "All reasons"
+msgstr "Tous les motifs"
+
+#: front-end/stock-history/brikpanel-stock-history.php:79
+msgid "Back from an order"
+msgstr "Remis en stock depuis une commande"
+
+#: front-end/stock-history/brikpanel-stock-history.php:84
+msgid "Bulk editor"
+msgstr "Modification groupée"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:211
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:240
+msgid "By"
+msgstr "Par"
+
+#. translators: 1: number of days kept, 2: largest number of changes kept.
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:259
+#, php-format
+msgid "Changes are kept for %1$s days, at most the latest %2$s."
+msgstr ""
+"Les modifications sont conservées %1$s jours, au maximum les %2$s dernières."
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:177
+msgid "Customers and the system"
+msgstr "Clients et système"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:407
+msgid "Deleted user"
+msgstr "Utilisateur supprimé"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:197
+msgid "Every change of a stock quantity: when, how much, by whom and why."
+msgstr ""
+"Chaque modification d'une quantité en stock : quand, combien, par qui et "
+"pourquoi."
+
+#: front-end/stock-history/brikpanel-stock-history.php:119
+msgid ""
+"Every night, removes stock history older than a year and keeps the history "
+"within its size limit."
+msgstr ""
+"Chaque nuit, supprime l'historique du stock de plus d'un an et maintient "
+"l'historique dans sa limite de taille."
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:249
+msgid "Newer"
+msgstr "Plus récents"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:130
+msgid "No stock changes match these filters."
+msgstr "Aucune modification de stock ne correspond à ces filtres."
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:129
+msgid "No stock changes recorded yet."
+msgstr "Aucune modification de stock enregistrée pour l'instant."
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:490
+msgid "Not tracked"
+msgstr "Non suivi"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:250
+msgid "Older"
+msgstr "Plus anciens"
+
+#: front-end/stock-history/brikpanel-stock-history.php:82
+msgid "Order edited"
+msgstr "Commande modifiée"
+
+#: front-end/stock-history/brikpanel-stock-history.php:78
+msgid "Order placed"
+msgstr "Commande passée"
+
+#: front-end/stock-history/brikpanel-stock-history.php:87
+msgid "Product created"
+msgstr "Produit créé"
+
+#: front-end/stock-history/brikpanel-stock-history.php:85
+msgid "Product editor"
+msgstr "Éditeur de produit"
+
+#: front-end/stock-history/brikpanel-stock-history.php:83
+msgid "Products list"
+msgstr "Liste des produits"
+
+#: front-end/stock-history/brikpanel-stock-history.php:80
+msgid "Restocked by a refund"
+msgstr "Remis en stock par un remboursement"
+
+#: front-end/stock-history/brikpanel-stock-history.php:81
+msgid "Return received"
+msgstr "Retour reçu"
+
+#: front-end/stock-history/brikpanel-stock-history.php:93
+msgid "Scheduled task"
+msgstr "Tâche planifiée"
+
+#: includes/brikpanel-enqueue.php:3074
+msgid "See the changes"
+msgstr "Voir les modifications"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:132
+msgid "Show older changes"
+msgstr "Afficher les modifications plus anciennes"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:189
+msgid "Sorry, you are not allowed to see the stock history."
+msgstr "Désolé, vous n'êtes pas autorisé à voir l'historique du stock."
+
+#: front-end/products/brikpanel-product-editor.php:2634
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:49
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:50
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:126
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:196
+#: includes/brikpanel-enqueue.php:2275 includes/brikpanel-enqueue.php:3073
+#: includes/brikpanel-module-pages.php:181
+msgid "Stock history"
+msgstr "Historique du stock"
+
+#: front-end/stock-history/brikpanel-stock-history.php:118
+msgid "Stock history cleanup"
+msgstr "Nettoyage de l'historique du stock"
+
+#. translators: %s: stock order number.
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:428
+#, php-format
+msgid "Stock order #%s"
+msgstr "Commande de stock n°%s"
+
+#: front-end/stock-history/brikpanel-stock-history.php:88
+msgid "Stock order received"
+msgstr "Commande de stock reçue"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:131
+msgid "The history could not be loaded. Please try again."
+msgstr "L'historique n'a pas pu être chargé. Veuillez réessayer."
+
+#: front-end/stock-history/brikpanel-stock-history.php:95
+msgid "Too many changes today: recording starts again tomorrow"
+msgstr "Trop de modifications aujourd'hui : l'enregistrement reprend demain"
+
+#: front-end/stock-history/brikpanel-stock-history.php:92
+msgid "WP-CLI"
+msgstr "WP-CLI"
+
+#: front-end/stock-history/brikpanel-stock-history.php:86
+msgid "WooCommerce product screen"
+msgstr "Écran produit WooCommerce"
+
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:239
+msgctxt "stock history column: the quantity before and after"
+msgid "Change"
+msgstr "Mouvement"
+
+#: front-end/stock-history/brikpanel-stock-history.php:90
+msgctxt "stock history reason: a product import"
+msgid "Import"
+msgstr "Importation"

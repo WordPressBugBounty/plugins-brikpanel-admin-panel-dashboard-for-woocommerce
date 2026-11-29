@@ -565,6 +565,48 @@ function brikpanel_wc_orders_list_url( $status = '' ) {
 }
 
 /**
+ * Where one order is edited, for the order storage in use: WooCommerce's own
+ * answer (OrderUtil::get_order_admin_edit_url(), WooCommerce 7.1), else the
+ * order's post screen (the posts storage of older stores).
+ *
+ * @since 3.3.59
+ * @param int $order_id Order ID.
+ * @return string Absolute admin URL, '' for no order.
+ */
+function brikpanel_wc_order_edit_url( $order_id ) {
+    $order_id = absint( $order_id );
+    if ( ! $order_id ) {
+        return '';
+    }
+    if ( class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+        && method_exists( '\Automattic\WooCommerce\Utilities\OrderUtil', 'get_order_admin_edit_url' ) ) {
+        return (string) \Automattic\WooCommerce\Utilities\OrderUtil::get_order_admin_edit_url( $order_id );
+    }
+    return (string) get_edit_post_link( $order_id, 'raw' );
+}
+
+/**
+ * The order type of an ID ('shop_order', 'shop_order_refund'...), '' when it
+ * is not an order. With HPOS an order is not a post, so its post type alone
+ * cannot tell (OrderUtil::get_order_type(), WooCommerce 6.9.0).
+ *
+ * @since 3.3.59
+ * @param int $order_id Order ID.
+ * @return string
+ */
+function brikpanel_wc_order_type( $order_id ) {
+    $type = null;
+    if ( class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+        && method_exists( '\Automattic\WooCommerce\Utilities\OrderUtil', 'get_order_type' ) ) {
+        $type = \Automattic\WooCommerce\Utilities\OrderUtil::get_order_type( $order_id );
+    }
+    if ( ! is_string( $type ) || '' === $type ) {
+        $type = get_post_type( $order_id );
+    }
+    return is_string( $type ) ? $type : '';
+}
+
+/**
  * The order meta key WooCommerce keeps an order-attribution field under
  * (Order Attribution, WooCommerce 8.5.0). WooCommerce lets the prefix be
  * changed with a filter, so it is asked; a key it would not write falls back

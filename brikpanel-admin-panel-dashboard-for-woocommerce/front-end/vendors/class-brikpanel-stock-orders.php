@@ -991,7 +991,17 @@ class Brikpanel_Stock_Orders {
 			}
 
 			if ( $do_stock ) {
-				$this->apply_stock_increment( $product, $qty_recv );
+				// Stock history: "Stock order received", pointing at this order.
+				$history = function_exists( 'brikpanel_stock_history_context' )
+					? brikpanel_stock_history_context( Brikpanel_Stock_History_Store::SOURCE_PO, (int) $po->id )
+					: 0;
+				try {
+					$this->apply_stock_increment( $product, $qty_recv );
+				} finally {
+					if ( $history ) {
+						brikpanel_stock_history_context_end( $history );
+					}
+				}
 			}
 
 			if ( $do_cogs ) {
