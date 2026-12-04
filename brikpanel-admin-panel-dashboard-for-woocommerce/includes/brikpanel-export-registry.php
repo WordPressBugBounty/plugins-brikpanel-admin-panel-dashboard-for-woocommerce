@@ -323,6 +323,9 @@ function brikpanel_export_core_table() {
 		'brikpanel_dc_paused_until',
 		// The day this site started counting visitor countries (3.3.40).
 		'brikpanel_visitor_countries_since',
+		// Whether this site's visit dates were moved out of a calendar
+		// plugin's calendar (3.3.60). Describes this store's own rows.
+		'brikpanel_calendar_days_repair',
 		// Shipping statuses BrikPanel counted on its own, the ones the merchant
 		// took out again, and the last check (3.3.58). They describe this
 		// store's statuses, so they never travel to another store.

@@ -7,9 +7,20 @@
  * the owner taps one; then the answer goes to the Brksoft Survey endpoint on
  * brksoft.com with a random token made for this one tour, the BrikPanel version
  * and the admin language. The token lets a changed answer, or a note typed
- * after it, replace the first row instead of adding a second. Three answers
- * (YouTube, social media or a forum, somewhere else) offer an optional note:
- * which channel, which site, where. No site address, email or store data:
+ * after it, replace the first row instead of adding a second. Five answers
+ * (the WordPress plugin search, Google search, YouTube, social media or a
+ * forum, somewhere else) offer an optional note: what they searched for,
+ * which channel, which site, where.
+ *
+ * A tap also brings a second question under the first (since 3.3.60, Salih,
+ * 4 December 2026: "O soruyu sorduktan sonra ikinci bir soru daha olsun ona
+ * cevap verenler için. Bizi hangi özellik için kullanacaksınız?"): "What will
+ * you use BrikPanel for most?", one tap again, eleven features. The answered
+ * question shrinks to the picked answer and a Change button, so the panel does
+ * not grow. The feature goes on the same tour's row with the same token, and
+ * only when it is tapped. Its keys are the deactivation survey's, order export
+ * (a word of BrikPanel's title) and something else, so what brings a store
+ * can be read next to what made one leave. No site address, email or store data:
  * WordPress's default user agent carries the site address, so the request sets
  * its own, as the deactivation survey does (includes/brikpanel-exit-survey.php).
  * readme.txt documents this under "What data does BrikPanel send outside my
@@ -60,12 +71,12 @@ function brikpanel_welcome_source_answers() {
 		'wp_search' => [
 			'label'  => __( 'WordPress plugin search', 'brikpanel' ),
 			'icon'   => 'plug',
-			'prompt' => '',
+			'prompt' => __( 'What did you search for? (optional)', 'brikpanel' ),
 		],
 		'google'    => [
 			'label'  => __( 'Google search', 'brikpanel' ),
 			'icon'   => 'search',
-			'prompt' => '',
+			'prompt' => __( 'What did you search for? (optional)', 'brikpanel' ),
 		],
 		'youtube'   => [
 			'label'  => __( 'YouTube', 'brikpanel' ),
@@ -96,6 +107,64 @@ function brikpanel_welcome_source_answers() {
 			'label'  => __( 'Somewhere else', 'brikpanel' ),
 			'icon'   => 'more',
 			'prompt' => __( 'Where? (optional)', 'brikpanel' ),
+		],
+	];
+}
+
+/**
+ * The second question's features, "What will you use BrikPanel for most?", in
+ * the order the page prints them (the script shuffles all but the last, so the
+ * first place in the list wins no extra taps). The keys are the endpoint's
+ * allow-list: the deactivation survey's (includes/brikpanel-exit-survey.php,
+ * same words, so the translations are shared), order export, something else.
+ *
+ * @return array<string, array{label: string, icon: string}>
+ */
+function brikpanel_welcome_source_uses() {
+	return [
+		'dashboard'      => [
+			'label' => __( 'Dashboard and reports', 'brikpanel' ),
+			'icon'  => 'dashboard',
+		],
+		'abandoned_cart' => [
+			'label' => __( 'Abandoned cart recovery', 'brikpanel' ),
+			'icon'  => 'cart',
+		],
+		'order_export'   => [
+			'label' => __( 'Order export', 'brikpanel' ),
+			'icon'  => 'export',
+		],
+		'orders'         => [
+			'label' => __( 'Orders', 'brikpanel' ),
+			'icon'  => 'orders',
+		],
+		'products'       => [
+			'label' => __( 'Product list and bulk editing', 'brikpanel' ),
+			'icon'  => 'products',
+		],
+		'inventory'      => [
+			'label' => __( 'Stock and suppliers', 'brikpanel' ),
+			'icon'  => 'inventory',
+		],
+		'google_sheets'  => [
+			'label' => __( 'Google Sheets sync', 'brikpanel' ),
+			'icon'  => 'sheets',
+		],
+		'ads_profit'     => [
+			'label' => __( 'Ad spend and profit', 'brikpanel' ),
+			'icon'  => 'ads',
+		],
+		'coupons'        => [
+			'label' => __( 'Coupons', 'brikpanel' ),
+			'icon'  => 'coupons',
+		],
+		'login'          => [
+			'label' => __( 'Login page', 'brikpanel' ),
+			'icon'  => 'login',
+		],
+		'other'          => [
+			'label' => _x( 'Something else', 'deactivation survey: what BrikPanel was installed for', 'brikpanel' ),
+			'icon'  => 'more',
 		],
 	];
 }
@@ -136,26 +205,39 @@ function brikpanel_welcome_source_endpoint() {
 }
 
 /**
- * One answer icon: static 18 px line art in the tour's style.
+ * One answer's or feature's icon: static line art in the tour's style (the
+ * features' are the first screen's, front-end/welcome/brikpanel-welcome-intent.php).
  *
- * @param string $name An icon name from brikpanel_welcome_source_answers().
+ * @param string $name An icon name from brikpanel_welcome_source_answers() or brikpanel_welcome_source_uses().
+ * @param int    $size Width and height in px.
  * @return string Trusted static SVG.
  */
-function brikpanel_welcome_source_icon( $name ) {
+function brikpanel_welcome_source_icon( $name, $size = 18 ) {
 	$paths = [
-		'plug'    => '<path d="M9 3v4M15 3v4"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0V7z"/><path d="M12 16v5"/>',
-		'search'  => '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>',
-		'play'    => '<rect x="2.75" y="5.5" width="18.5" height="13" rx="3.5"/><path d="M10.25 9.4v5.2l4.4-2.6z"/>',
-		'sparkle' => '<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
-		'people'  => '<circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 5a3.25 3.25 0 0 1 0 6.3M17.5 14.2a6 6 0 0 1 3.5 5.3"/>',
-		'code'    => '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14"/>',
-		'chat'    => '<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4.4a8 8 0 1 1 15.3-3.9z"/>',
-		'more'    => '<circle cx="12" cy="12" r="8.75"/><path d="M8.2 12h.01M12 12h.01M15.8 12h.01" stroke-width="2.6"/>',
+		'plug'      => '<path d="M9 3v4M15 3v4"/><path d="M6.5 7h11v3.5a5.5 5.5 0 0 1-11 0V7z"/><path d="M12 16v5"/>',
+		'search'    => '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>',
+		'play'      => '<rect x="2.75" y="5.5" width="18.5" height="13" rx="3.5"/><path d="M10.25 9.4v5.2l4.4-2.6z"/>',
+		'sparkle'   => '<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+		'people'    => '<circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 5a3.25 3.25 0 0 1 0 6.3M17.5 14.2a6 6 0 0 1 3.5 5.3"/>',
+		'code'      => '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14"/>',
+		'chat'      => '<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4.4a8 8 0 1 1 15.3-3.9z"/>',
+		'more'      => '<circle cx="12" cy="12" r="8.75"/><path d="M8.2 12h.01M12 12h.01M15.8 12h.01" stroke-width="2.6"/>',
+		'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="4" rx="1"/><rect x="14" y="11" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+		'cart'      => '<path d="M3 4h2.2l2.1 10.1a1.6 1.6 0 0 0 1.6 1.3h8.2a1.6 1.6 0 0 0 1.6-1.2L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+		'export'    => '<path d="M14.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14.5 3.5V8H19"/><path d="M12 11v6M9.25 14.25L12 17l2.75-2.75"/>',
+		'orders'    => '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',
+		'products'  => '<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l7.9 7.9a1.5 1.5 0 0 1 0 2.1l-6.9 6.9a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8.2" cy="8.2" r="1.5"/>',
+		'inventory' => '<path d="M3.5 7.8L12 3.5l8.5 4.3v8.4L12 20.5l-8.5-4.3z"/><path d="M3.5 7.8L12 12l8.5-4.2M12 12v8.5"/>',
+		'sheets'    => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/>',
+		'ads'       => '<path d="M3.5 17.5l6-6 4 4 7-7"/><path d="M15 8.5h5.5V14"/>',
+		'coupons'   => '<path d="M3.5 7.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2V10a2 2 0 0 0 0 4v2.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V14a2 2 0 0 0 0-4z"/><path d="M9.5 14.5l5-5"/><circle cx="9.7" cy="9.7" r=".9"/><circle cx="14.3" cy="14.3" r=".9"/>',
+		'login'     => '<path d="M14 4h3.5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H14"/><path d="M10 16l4-4-4-4M14 12H4"/>',
 	];
 	if ( ! isset( $paths[ $name ] ) ) {
 		return '';
 	}
-	return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[ $name ] . '</svg>';
+	$size = (int) $size;
+	return '<svg viewBox="0 0 24 24" width="' . $size . '" height="' . $size . '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[ $name ] . '</svg>';
 }
 
 /**
@@ -190,8 +272,28 @@ function brikpanel_welcome_source_markup( $title_id ) {
 			. '<span class="brikpanel-welcome-source-label">' . esc_html( $answer['label'] ) . '</span>'
 			. '</button>';
 	}
+	// Once answered, the grid shows the picked answer and this button: the second question takes the room of the rest.
+	$html .= '<button type="button" class="brikpanel-welcome-source-change" data-bw-source-change hidden>'
+		. esc_html_x( 'Change', 'welcome tour: show the other answers to pick another one', 'brikpanel' ) . '</button>';
 	$html .= '</div>';
 
+	// The second question, shown by the first tap: one tap again, the same token, sent only when tapped.
+	$html .= '<div class="brikpanel-welcome-use" role="group" aria-labelledby="brikpanel-welcome-use-q" data-bw-use-box hidden>'
+		. '<p class="brikpanel-welcome-use-kicker" data-bw-use-ask>' . esc_html__( 'One more, if you like', 'brikpanel' ) . '</p>'
+		. '<p class="brikpanel-welcome-use-kicker brikpanel-welcome-use-kicker--done" data-bw-use-thanks hidden>' . $check
+		. '<span>' . esc_html__( 'Thank you! That helps us a lot.', 'brikpanel' ) . '</span></p>'
+		. '<p class="brikpanel-welcome-use-q" id="brikpanel-welcome-use-q">' . esc_html__( 'What will you use BrikPanel for most?', 'brikpanel' ) . '</p>'
+		. '<div class="brikpanel-welcome-use-grid" data-bw-use-grid>';
+	foreach ( brikpanel_welcome_source_uses() as $key => $use ) {
+		$html .= '<button type="button" class="brikpanel-welcome-use-opt" aria-pressed="false" data-bw-use="' . esc_attr( $key ) . '">'
+			. '<span class="brikpanel-welcome-use-icon">' . brikpanel_welcome_source_icon( $use['icon'], 16 )
+			. '<span class="brikpanel-welcome-use-check">' . $check . '</span></span>'
+			. '<span class="brikpanel-welcome-use-label">' . esc_html( $use['label'] ) . '</span>'
+			. '</button>';
+	}
+	$html .= '</div></div>';
+
+	// The note box under the answers that offer one: after the second question, so its one tap comes first.
 	$html .= '<div class="brikpanel-welcome-source-more" data-bw-source-more hidden>'
 		. '<input type="text" class="brikpanel-control brikpanel-welcome-source-input" maxlength="' . (int) BRIKPANEL_WELCOME_SOURCE_NOTE_MAX . '" autocomplete="off" dir="auto" aria-label="' . esc_attr__( 'Your note', 'brikpanel' ) . '" data-bw-source-input>'
 		. '<button type="button" class="brikpanel-btn brikpanel-btn--secondary brikpanel-welcome-source-send" data-bw-source-send>' . esc_html_x( 'Send', 'welcome tour note button', 'brikpanel' ) . '</button>'
@@ -286,6 +388,9 @@ function brikpanel_welcome_source_ajax() {
 	$answer = isset( $_POST['answer'] ) ? sanitize_key( wp_unslash( $_POST['answer'] ) ) : '';
 	$token  = isset( $_POST['token'] ) ? sanitize_key( wp_unslash( $_POST['token'] ) ) : '';
 	$note   = isset( $_POST['detail'] ) ? sanitize_text_field( wp_unslash( $_POST['detail'] ) ) : '';
+	// The second answer, once tapped: one of the listed features, anything else is left out.
+	$use = isset( $_POST['feature'] ) ? sanitize_key( wp_unslash( $_POST['feature'] ) ) : '';
+	$use = array_key_exists( $use, brikpanel_welcome_source_uses() ) ? $use : '';
 	// The tour numbers its requests: they can arrive out of order, and the
 	// endpoint keeps only the newest one.
 	$seq = isset( $_POST['seq'] ) ? min( 1000, absint( $_POST['seq'] ) ) : 0;
@@ -301,12 +406,13 @@ function brikpanel_welcome_source_ajax() {
 
 	$sent = brikpanel_welcome_source_send(
 		[
-			'answer' => $answer,
-			'detail' => $note,
-			'token'  => $token,
-			'seq'    => $seq,
-			'bp'     => BRIKPANEL_VERSION,
-			'locale' => get_user_locale(),
+			'answer'  => $answer,
+			'detail'  => $note,
+			'feature' => $use,
+			'token'   => $token,
+			'seq'     => $seq,
+			'bp'      => BRIKPANEL_VERSION,
+			'locale'  => get_user_locale(),
 		]
 	);
 	if ( $sent && ! get_option( 'brikpanel_welcome_source_sent' ) ) { // prime-ignore: written once, on the first answer.

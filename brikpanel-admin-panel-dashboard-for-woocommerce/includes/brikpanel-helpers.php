@@ -3031,25 +3031,56 @@ if ( ! function_exists( 'brikpanel_store_date' ) ) {
 	 * "fix" it into 'last day of previous month' — that would silently move every
 	 * monthly window in the plugin.
 	 *
+	 * Never wp_date() for a date the plugin computes with or stores: see
+	 * brikpanel_store_date_at() for why.
+	 *
 	 * @param string $format   PHP date format. Default 'Y-m-d'.
 	 * @param string $modifier DateTime::modify() string, e.g. '-29 days'. '' = now.
 	 * @return string
 	 */
 	function brikpanel_store_date( $format = 'Y-m-d', $modifier = '' ) {
-		try {
-			$dt = new DateTimeImmutable( 'now', wp_timezone() );
+		$dt = new DateTimeImmutable( 'now', wp_timezone() );
 
-			if ( '' !== $modifier ) {
+		if ( '' !== $modifier ) {
+			try {
 				$moved = $dt->modify( $modifier );
-				if ( $moved instanceof DateTimeImmutable ) {
-					$dt = $moved;
-				}
+			} catch ( Exception $e ) {
+				// PHP 8.3 throws on a modifier it cannot read, older
+				// versions return false. Either way: now, not moved.
+				$moved = false;
 			}
-		} catch ( Exception $e ) {
-			return (string) wp_date( $format );
+			if ( $moved instanceof DateTimeImmutable ) {
+				$dt = $moved;
+			}
 		}
 
 		return $dt->format( (string) $format );
+	}
+}
+
+if ( ! function_exists( 'brikpanel_store_date_at' ) ) {
+	/**
+	 * A moment on the STORE's clock, formatted, for a date the plugin computes
+	 * with or stores: a day key, a window bound, a file name.
+	 *
+	 * Not wp_date(). That is the display function and runs its 'wp_date'
+	 * filter, which calendar plugins use to rewrite every date on the site:
+	 * WP-Parsidate and Persian WooCommerce turn 2026-12-04 into "1405-09-13",
+	 * in Persian digits when the store chose them. Fed into the date math, the
+	 * Persian digits stopped the dashboard (a month start PHP cannot parse)
+	 * and the Latin ones moved every window 621 years back, so every box
+	 * showed 0 and the counters stored their days in 1405 (fixed in 3.3.60,
+	 * brikpanel_repair_calendar_plugin_days()). Labels a person reads still go
+	 * through wp_date(), so they follow the store's calendar.
+	 *
+	 * @param string $format    PHP date format.
+	 * @param int    $timestamp Unix timestamp.
+	 * @return string
+	 */
+	function brikpanel_store_date_at( $format, $timestamp ) {
+		return ( new DateTimeImmutable( '@' . (int) $timestamp ) )
+			->setTimezone( wp_timezone() )
+			->format( (string) $format );
 	}
 }
 
@@ -3090,8 +3121,10 @@ if ( ! function_exists( 'brikpanel_store_month_start' ) ) {
 	 * @return string
 	 */
 	function brikpanel_store_month_start( $months_back = 0, $format = 'Y-m-01' ) {
+		$now = new DateTimeImmutable( 'now', wp_timezone() );
+
 		try {
-			$dt = ( new DateTimeImmutable( 'now', wp_timezone() ) )->modify( 'first day of this month' );
+			$dt = $now->modify( 'first day of this month' );
 
 			if ( (int) $months_back !== 0 ) {
 				$moved = $dt->modify( '-' . (int) $months_back . ' months' );
@@ -3100,7 +3133,8 @@ if ( ! function_exists( 'brikpanel_store_month_start' ) ) {
 				}
 			}
 		} catch ( Exception $e ) {
-			return (string) wp_date( $format );
+			// Not wp_date(): brikpanel_store_date_at() says why.
+			$dt = $now;
 		}
 
 		return $dt->format( (string) $format );
@@ -3709,18 +3743,29 @@ if ( ! function_exists( 'brikpanel_variable_stock_summary' ) ) {
 	 * (a product with 40 in shared stock and 7 sizes used to show 280).
 	 * Switched-off (private) variations are not for sale and do not count.
 	 *
-	 * @param WC_Product $product Variable product.
-	 * @return array{qty:int|null, manage_stock:bool, backorders:bool, uses_shared:bool, own_count:int}
+	 * With $with_alerts it also says which variations need stock, for the line
+	 * the products list draws under the Stock column: worked out in the same
+	 * pass, so no variation is loaded twice. Only variations that count their
+	 * own stock can need it (brikpanel_stock_alert_level()); the shared stock
+	 * gets an entry of its own only when sizes with their own stock sit next to
+	 * it, because otherwise the total already is the shared stock. Nothing is
+	 * listed for a product that is out of stock as a whole: its red total says
+	 * so, and the list's "Low stock" filter leaves it to "Out of stock".
+	 *
+	 * @param WC_Product $product     Variable product.
+	 * @param bool       $with_alerts Also return 'alerts' (brikpanel_stock_alerts_pack()).
+	 * @return array{qty:int|null, manage_stock:bool, backorders:bool, uses_shared:bool, own_count:int, alerts?:array}
 	 *               qty is null when nothing is counted; own_count is how many
 	 *               published variations count their own stock.
 	 */
-	function brikpanel_variable_stock_summary( $product ) {
+	function brikpanel_variable_stock_summary( $product, $with_alerts = false ) {
 		$total        = 0;
 		$manage_stock = false;
 		$backorders   = false;
 		$uses_shared  = false;
 		$own_count    = 0;
-		foreach ( brikpanel_variation_ids( $product, array( 'publish' ) ) as $cid ) {
+		$alerts       = array();
+		foreach ( brikpanel_variation_ids( $product, array( 'publish' ) ) as $order => $cid ) {
 			$v = wc_get_product( $cid );
 			if ( ! $v || 'publish' !== $v->get_status() ) {
 				continue;
@@ -3732,6 +3777,12 @@ if ( ! function_exists( 'brikpanel_variable_stock_summary' ) ) {
 				$manage_stock = true;
 				$own_count++;
 				$total += (int) $v->get_stock_quantity();
+				if ( $with_alerts ) {
+					$level = brikpanel_stock_alert_level( $v );
+					if ( '' !== $level ) {
+						$alerts[] = array( 'item' => $v, 'level' => $level, 'order' => (int) $order, 'shared' => false );
+					}
+				}
 			}
 			if ( $v->backorders_allowed() ) {
 				$backorders = true;
@@ -3740,13 +3791,339 @@ if ( ! function_exists( 'brikpanel_variable_stock_summary' ) ) {
 		if ( $uses_shared ) {
 			$manage_stock = true;
 			$total       += (int) $product->get_stock_quantity();
+			if ( $with_alerts && $own_count > 0 ) {
+				$level = brikpanel_stock_alert_level( $product );
+				if ( '' !== $level ) {
+					$alerts[] = array( 'item' => $product, 'level' => $level, 'order' => -1, 'shared' => true );
+				}
+			}
 		}
-		return [
+		$summary = [
 			'qty'          => $manage_stock ? $total : null,
 			'manage_stock' => $manage_stock,
 			'backorders'   => $backorders,
 			'uses_shared'  => $uses_shared,
 			'own_count'    => $own_count,
 		];
+		if ( $with_alerts ) {
+			$summary['alerts'] = brikpanel_stock_alerts_pack( 'outofstock' === $product->get_stock_status() ? array() : $alerts );
+		}
+		return $summary;
+	}
+}
+
+if ( ! function_exists( 'brikpanel_no_stock_amount' ) ) {
+	/**
+	 * The store's "Out of stock threshold" (WooCommerce > Settings > Products >
+	 * Inventory): at or below it WooCommerce calls an item out of stock.
+	 *
+	 * @return int
+	 */
+	function brikpanel_no_stock_amount() {
+		return absint( get_option( 'woocommerce_notify_no_stock_amount', 0 ) );
+	}
+}
+
+if ( ! function_exists( 'brikpanel_stock_alert_level' ) ) {
+	/**
+	 * Whether an item that counts its own stock is sold out or running low, by
+	 * WooCommerce's own thresholds: sold out at or below the store's "Out of
+	 * stock threshold", low at or below wc_get_low_stock_amount() (the item's
+	 * own threshold, then its product's for a variation, then the store's), the
+	 * same pair WooCommerce's stock e-mails use. An item that tracks stock
+	 * without a number is sold out, as WooCommerce treats it. The caller makes
+	 * sure the item counts its own stock.
+	 *
+	 * @param WC_Product $item Product or variation.
+	 * @return string 'out', 'low' or ''.
+	 */
+	function brikpanel_stock_alert_level( $item ) {
+		if ( ! $item instanceof WC_Product ) {
+			return '';
+		}
+		$qty = $item->get_stock_quantity();
+		$qty = ( null === $qty || '' === $qty ) ? 0.0 : (float) $qty;
+		if ( $qty <= brikpanel_no_stock_amount() ) {
+			return 'out';
+		}
+		$low = function_exists( 'wc_get_low_stock_amount' )
+			? (float) wc_get_low_stock_amount( $item )
+			: (float) absint( get_option( 'woocommerce_notify_low_stock_amount', 2 ) );
+		return $qty <= $low ? 'low' : '';
+	}
+}
+
+if ( ! function_exists( 'brikpanel_variation_short_label' ) ) {
+	/**
+	 * A variation's options the way the products list writes them: "Black /
+	 * XL", "Any" for an option left open, "#ID" when none is set. The "Stock by
+	 * variation" window and the alerts under the Stock column use this one name,
+	 * so a size reads the same in both.
+	 *
+	 * @param WC_Product $variation Variation.
+	 * @return string Plain text, entities decoded; escape it where it is printed.
+	 */
+	function brikpanel_variation_short_label( $variation ) {
+		if ( ! $variation instanceof WC_Product ) {
+			return '';
+		}
+		$parts = array();
+		foreach ( (array) $variation->get_attributes() as $key => $val ) {
+			$val = (string) $val;
+			if ( '' === $val ) {
+				$parts[] = __( 'Any', 'brikpanel' );
+				continue;
+			}
+			// The key of a non-ASCII taxonomy is its encoded name.
+			$key = (string) $key;
+			$tax = brikpanel_attr_taxonomy_from_key( 0 === strpos( $key, 'pa_' ) ? $key : 'pa_' . $key );
+			if ( '' !== $tax ) {
+				$term    = get_term_by( 'slug', $val, $tax );
+				$parts[] = $term ? html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : $val;
+			} else {
+				$parts[] = $val;
+			}
+		}
+		return $parts ? implode( ' / ', $parts ) : '#' . $variation->get_id();
+	}
+}
+
+if ( ! function_exists( 'brikpanel_stock_alerts_pack' ) ) {
+	/**
+	 * The variations of one product that need stock, ready for the products
+	 * list: sold out first, then the fewest left, then WooCommerce's order.
+	 * Only the first few go out with their name and quantity (the row shows two
+	 * and "+N"); the rest are counted.
+	 *
+	 * @param array $alerts List of ['item' => WC_Product, 'level' => 'out'|'low',
+	 *                      'order' => int, 'shared' => bool].
+	 * @param int   $limit  How many to send with their details.
+	 * @return array{items: array<int, array{id:int, label:string, qty:float|int, level:string, shared:bool}>, total:int, out:int}
+	 */
+	function brikpanel_stock_alerts_pack( array $alerts, $limit = 3 ) {
+		$qty_of = static function ( $alert ) {
+			$qty = $alert['item']->get_stock_quantity();
+			return ( null === $qty || '' === $qty ) ? 0.0 : (float) $qty;
+		};
+		usort(
+			$alerts,
+			static function ( $a, $b ) use ( $qty_of ) {
+				$rank_a = 'out' === $a['level'] ? 0 : 1;
+				$rank_b = 'out' === $b['level'] ? 0 : 1;
+				if ( $rank_a !== $rank_b ) {
+					return $rank_a <=> $rank_b;
+				}
+				$by_qty = $qty_of( $a ) <=> $qty_of( $b );
+				return 0 !== $by_qty ? $by_qty : ( $a['order'] <=> $b['order'] );
+			}
+		);
+
+		$out   = 0;
+		$items = array();
+		foreach ( $alerts as $i => $alert ) {
+			if ( 'out' === $alert['level'] ) {
+				$out++;
+			}
+			if ( $i >= max( 0, (int) $limit ) ) {
+				continue;
+			}
+			$shared  = ! empty( $alert['shared'] );
+			$items[] = array(
+				'id'     => $shared ? 0 : (int) $alert['item']->get_id(),
+				'label'  => $shared ? '' : brikpanel_variation_short_label( $alert['item'] ),
+				'qty'    => wc_stock_amount( $qty_of( $alert ) ),
+				'level'  => (string) $alert['level'],
+				'shared' => $shared,
+			);
+		}
+		return array(
+			'items' => $items,
+			'total' => count( $alerts ),
+			'out'   => $out,
+		);
+	}
+}
+
+if ( ! function_exists( 'brikpanel_low_stock_product_ids' ) ) {
+	/**
+	 * The products the products list's "Low stock" filter shows.
+	 *
+	 * - A product without variations: its own stock is above zero and at or
+	 *   below the store's low stock threshold (the filter's rule before 3.3.60).
+	 * - A variable product: one of its published variations that counts its
+	 *   own stock is sold out or running low (brikpanel_stock_alert_level()),
+	 *   or its shared stock is, while a published variation sells from it, and
+	 *   the product as a whole is not out of stock. A product that is out of
+	 *   stock as a whole is left to the "Out of stock" filter.
+	 *
+	 * The dashboard's Low stock card names these variations; the list's filter
+	 * used to look at the product alone and missed every one of them.
+	 *
+	 * Written as separate small queries merged here, never one query OR-ing
+	 * across tables (that shape uses no index): one postmeta scan for every
+	 * item that counts its stock and is at or below the highest threshold in
+	 * use, a primary key read of those posts in chunks, then the thresholds and
+	 * stock status of the items and their products in one read.
+	 *
+	 * @return int[] Product IDs, possibly none.
+	 */
+	function brikpanel_low_stock_product_ids() {
+		global $wpdb;
+
+		$store_low = (int) get_option( 'woocommerce_notify_low_stock_amount', 2 );
+		$no_stock  = brikpanel_no_stock_amount();
+
+		// The highest threshold anything can have: the store's, or one set on an item.
+		$own_max = (int) $wpdb->get_var(
+			"SELECT MAX(CAST(meta_value AS SIGNED)) FROM {$wpdb->postmeta}
+			 WHERE meta_key = '_low_stock_amount' AND meta_value <> ''"
+		);
+		$bound = max( $store_low, $own_max, $no_stock );
+
+		// 1) Every item that counts its own stock and is at or below the bound.
+		// A tracked item without a number is out of stock to WooCommerce.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names from $wpdb, guards built by BrikPanel, the bound is a placeholder.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ms.post_id, st.meta_value
+				 FROM {$wpdb->postmeta} ms"
+				. brikpanel_sql_single_meta_join( 'post', 'st', 'ms.post_id', '_stock' ) . "
+				 WHERE ms.meta_key = '_manage_stock'
+				   AND ms.meta_value = 'yes'
+				   AND " . brikpanel_sql_first_meta_guard( 'post', 'ms' ) . "
+				   AND ( st.meta_value IS NULL OR st.meta_value = '' OR CAST(st.meta_value AS DECIMAL(20,4)) <= %d )",
+				$bound
+			),
+			ARRAY_N
+		);
+		// phpcs:enable
+		$stock_of = array();
+		foreach ( (array) $rows as $row ) {
+			$stock_of[ (int) $row[0] ] = ( null === $row[1] || '' === $row[1] ) ? 0.0 : (float) $row[1];
+		}
+		if ( ! $stock_of ) {
+			return array();
+		}
+
+		// 2) What those items are: products, and published variations with their product.
+		$products   = array();
+		$variations = array();
+		foreach ( array_chunk( array_keys( $stock_of ), 1000 ) as $chunk ) {
+			$in    = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			$found = $wpdb->get_results(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds one %d per ID.
+					"SELECT ID, post_type, post_status, post_parent FROM {$wpdb->posts} WHERE ID IN ($in)",
+					$chunk
+				),
+				ARRAY_N
+			);
+			foreach ( (array) $found as $post ) {
+				if ( 'product' === $post[1] ) {
+					$products[ (int) $post[0] ] = true;
+				} elseif ( 'product_variation' === $post[1] && 'publish' === $post[2] && (int) $post[3] > 0 ) {
+					$variations[ (int) $post[0] ] = (int) $post[3];
+				}
+			}
+		}
+
+		// 3) Which of those products have variations, and which variations sell
+		// from the product's shared stock (they do not count stock of their own).
+		$has_variations = array();
+		$has_follower   = array();
+		foreach ( array_chunk( array_keys( $products ), 1000 ) as $chunk ) {
+			$in    = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			$found = $wpdb->get_results(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds one %d per ID; the join is built by BrikPanel.
+					"SELECT v.post_parent, vm.meta_value
+					 FROM {$wpdb->posts} v"
+					. brikpanel_sql_single_meta_join( 'post', 'vm', 'v.ID', '_manage_stock' ) . "
+					 WHERE v.post_type = 'product_variation'
+					   AND v.post_status = 'publish'
+					   AND v.post_parent IN ($in)",
+					$chunk
+				),
+				ARRAY_N
+			);
+			foreach ( (array) $found as $row ) {
+				$has_variations[ (int) $row[0] ] = true;
+				if ( 'yes' !== $row[1] ) {
+					$has_follower[ (int) $row[0] ] = true;
+				}
+			}
+		}
+
+		// 4) Thresholds and stock status of the items and of the variations' products.
+		$meta_ids = array_unique( array_merge( array_keys( $products ), array_keys( $variations ), array_values( $variations ) ) );
+		$low_of    = array();
+		$status_of = array();
+		foreach ( array_chunk( $meta_ids, 1000 ) as $chunk ) {
+			$in    = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			$found = $wpdb->get_results(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in holds one %d per ID.
+					"SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta}
+					 WHERE meta_key IN ('_low_stock_amount', '_stock_status') AND post_id IN ($in)
+					 ORDER BY meta_id ASC",
+					$chunk
+				),
+				ARRAY_N
+			);
+			foreach ( (array) $found as $row ) {
+				$id = (int) $row[0];
+				// The first row of a key, as get_post_meta() reads it.
+				if ( '_stock_status' === $row[1] ) {
+					if ( ! isset( $status_of[ $id ] ) ) {
+						$status_of[ $id ] = (string) $row[2];
+					}
+				} elseif ( ! array_key_exists( $id, $low_of ) ) {
+					$low_of[ $id ] = ( null === $row[2] || '' === $row[2] ) ? null : (float) $row[2];
+				}
+			}
+		}
+		$threshold = static function ( $id, $parent = 0 ) use ( $low_of, $store_low ) {
+			if ( isset( $low_of[ $id ] ) ) {
+				return $low_of[ $id ];
+			}
+			if ( $parent && isset( $low_of[ $parent ] ) ) {
+				return $low_of[ $parent ];
+			}
+			return (float) $store_low;
+		};
+		$needs_stock = static function ( $qty, $low ) use ( $no_stock ) {
+			return $qty <= $no_stock || $qty <= $low;
+		};
+
+		$ids = array();
+		foreach ( $products as $id => $unused ) {
+			$qty = $stock_of[ $id ];
+			if ( empty( $has_variations[ $id ] ) ) {
+				// A product without variations: the filter's rule as it always was.
+				if ( $qty > 0 && $qty <= $store_low ) {
+					$ids[ $id ] = $id;
+				}
+				continue;
+			}
+			// A variable product's own number is its shared stock. It counts only
+			// while a variation sells from it (otherwise it is a leftover, see
+			// brikpanel_variable_stock_summary()).
+			if ( empty( $has_follower[ $id ] ) || 'outofstock' === ( $status_of[ $id ] ?? '' ) ) {
+				continue;
+			}
+			if ( $needs_stock( $qty, $threshold( $id ) ) ) {
+				$ids[ $id ] = $id;
+			}
+		}
+		foreach ( $variations as $id => $parent ) {
+			if ( isset( $ids[ $parent ] ) || 'outofstock' === ( $status_of[ $parent ] ?? '' ) ) {
+				continue;
+			}
+			if ( $needs_stock( $stock_of[ $id ], $threshold( $id, $parent ) ) ) {
+				$ids[ $parent ] = $parent;
+			}
+		}
+
+		return array_values( $ids );
 	}
 }

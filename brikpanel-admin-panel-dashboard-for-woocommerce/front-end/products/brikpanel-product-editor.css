@@ -1089,6 +1089,10 @@ tr.brikpanel-pe-var-row-placeholder td{height:44px;background:#fafafa;border:1px
 .brikpanel-pe-var-details-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5rem),1fr));gap:.625rem .875rem}
 .brikpanel-pe-var-detail{display:flex;flex-direction:column;gap:.25rem;min-width:0;margin:0}
 .brikpanel-pe-var-detail[hidden]{display:none}
+/* A variation's weight and size boxes start a row of their own, so the four
+   stay side by side (with the shipping class after them) instead of breaking
+   across two rows wherever the fields before them happen to end. */
+.brikpanel-pe-var-detail.var-ship-start{grid-column-start:1}
 .brikpanel-pe-var-detail-label{font-size:.75rem;font-weight:600;color:var(--pe-text-secondary)}
 .brikpanel-pe-var-details select{width:100%;height:30px;box-sizing:border-box;padding:0 1.5rem 0 .5rem;font-size:.8125rem;line-height:normal;color:var(--pe-text);border:1px solid var(--pe-border);border-radius:4px;outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;background:var(--pe-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath d='M3 5l3 3 3-3' fill='none' stroke='%23616161' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right .5rem center;transition:border-color .15s ease,box-shadow .15s ease}
 .brikpanel-pe-var-details select:focus{border-color:var(--pe-input-focus);box-shadow:0 0 0 1px var(--pe-input-focus)}

@@ -1498,6 +1498,79 @@ html:has(.brikpanel-pl-bulk-bar:not([hidden])) body {
     color: #c62828;
 }
 
+/* ---------- Sizes that need stock, under a variable product's total (3.3.60) ----------
+   Two at most, then "+N". width: 0 and min-width: 100% keep the line out of the
+   column's width, as the name line does: a row with sizes never widens the Stock
+   column for the rows without them. */
+.brikpanel-pl-stock-alerts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-block-start: 6px;
+    width: 0;
+    min-width: 100%;
+}
+
+.brikpanel-pl-stock-alert {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.brikpanel-pl-stock-alert:focus-visible,
+.brikpanel-pl-stock-alert-more:focus-visible {
+    outline: 2px solid var(--primary, #303030);
+    outline-offset: 2px;
+}
+
+.brikpanel-pl-stock-alert__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 550;
+    color: var(--text-secondary, #616161);
+}
+
+.brikpanel-pl-stock-alert:hover .brikpanel-pl-stock-alert__name,
+.brikpanel-pl-stock-alert-more:hover {
+    color: var(--text, #303030);
+}
+
+.brikpanel-pl-stock-badge--sm {
+    flex: none;
+    min-width: 1.5rem;
+    padding: 0 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.brikpanel-pl-stock-alert-more {
+    flex: none;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 550;
+    color: var(--text-secondary, #616161);
+    cursor: pointer;
+}
+
 .brikpanel-pl-stock-na {
     color: var(--text-secondary, #616161);
 }
@@ -3368,6 +3441,28 @@ body.brikpanel-pl-drawer-open {
     background: #fafafa;
     border-bottom-color: #e3e3e3;
 }
+/* A size that is sold out or running low (3.3.60): its name in the colour of
+   the list's badges, after a dot. */
+.brikpanel-pl-var-popup-row.is-low .brikpanel-pl-var-popup-name {
+    color: #b04a00;
+}
+
+.brikpanel-pl-var-popup-row.is-out .brikpanel-pl-var-popup-name {
+    color: #c62828;
+}
+
+.brikpanel-pl-var-popup-row.is-low .brikpanel-pl-var-popup-name::before,
+.brikpanel-pl-var-popup-row.is-out .brikpanel-pl-var-popup-name::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+}
+
 .brikpanel-pl-var-popup-shared .brikpanel-pl-var-popup-name {
     font-weight: 600;
 }
@@ -4820,6 +4915,9 @@ tr.brikpanel-pl-row-placeholder td {
 
     .brikpanel-pl-table.is-stacked .brikpanel-pl-m-lines {
         display: grid;
+        /* One column no wider than the cell: a long stock line (a size that
+           needs stock, 3.3.60) ends in "..." instead of widening it. */
+        grid-template-columns: minmax(0, 1fr);
         gap: 1px;
         min-width: 0;
         margin-top: 1px;
@@ -4899,6 +4997,25 @@ tr.brikpanel-pl-row-placeholder td {
 
     .brikpanel-pl-m-stock.is-out > i {
         background: #d72c0d;
+    }
+
+    /* A size that needs stock takes the variation count's place (3.3.60). Its
+       text gives way with "..." before "+N" does. */
+    .brikpanel-pl-m-alert {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .brikpanel-pl-m-alert__text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brikpanel-pl-m-alert-more {
+        flex: none;
+        color: #616161;
     }
 
     .brikpanel-pl-m-status {

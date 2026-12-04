@@ -8,10 +8,29 @@
  * The flag is taken out of the address first: a reload, or coming back through
  * the history, shows the page without opening the window again.
  *
+ * The orders this page marked as printed (data-bp-printed, the "Printed mark"
+ * setting) are announced to the store's other tabs before the window opens, so
+ * the orders list and the order page show the green dot without a reload
+ * (front-end/orders/brikpanel-order-print-mark.js).
+ *
  * No text of its own: everything the page says is printed by PHP.
  */
 (function () {
 	'use strict';
+
+	var printed = document.body ? document.body.getAttribute('data-bp-printed') : '';
+	if (printed && typeof window.BroadcastChannel === 'function') {
+		try {
+			var marked = JSON.parse(printed);
+			var channel = new window.BroadcastChannel(String(marked.channel || ''));
+			channel.postMessage({ ids: marked.ids, label: marked.label });
+			window.setTimeout(function () {
+				channel.close();
+			}, 2000);
+		} catch (e) {
+			// No channel, nothing lost: the other tabs show the dot when they reload.
+		}
+	}
 
 	function printNow() {
 		try {

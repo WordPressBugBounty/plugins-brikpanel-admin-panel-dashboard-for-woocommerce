@@ -118,7 +118,7 @@ function brikpanel_record_page_view( $page_id, $object_type = 'post' ) {
     }
 
     $table_name = $wpdb->prefix . 'brikpanel_visited_pages';
-    $today      = wp_date( 'Y-m-d' );
+    $today      = brikpanel_store_date( 'Y-m-d' );
     $day_start  = $today . ' 00:00:00';
     $day_end    = $today . ' 23:59:59';
 

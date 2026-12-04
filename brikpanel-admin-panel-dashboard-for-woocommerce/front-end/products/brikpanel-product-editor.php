@@ -1058,6 +1058,13 @@ class Brikpanel_Product_Editor {
         $reg_price  = $data['regular_price'] !== '' ? str_replace('.', $decimal_sep, $data['regular_price']) : '';
         $sale_price = $data['sale_price'] !== '' ? str_replace('.', $decimal_sep, $data['sale_price']) : '';
         $weight_val = $data['weight'] !== '' ? str_replace('.', $decimal_sep, $data['weight']) : '';
+        // The size boxes too: the save reads them with the store's decimal
+        // separator (parsePrice), so a raw "10.5" in a store that writes
+        // "10,5" came back as 105 on every save.
+        $dims_val = [];
+        foreach (['length', 'width', 'height'] as $bp_dim_key) {
+            $dims_val[$bp_dim_key] = (string) $data[$bp_dim_key] !== '' ? str_replace('.', $decimal_sep, (string) $data[$bp_dim_key]) : '';
+        }
         $cogs_val = '';
         if ($data['cogs_value'] !== '' && $data['cogs_value'] !== null) {
             $cogs_val = str_replace('.', $decimal_sep, (string) $data['cogs_value']);
@@ -1167,6 +1174,17 @@ class Brikpanel_Product_Editor {
             'tax_class_options' => $tax_class_options_variation,
             'shipping_class_enabled' => in_array('shipping_class', $visible, true),
             'shipping_class_options' => $shipping_class_options_variation,
+            // Each variation's weight and size boxes follow the product's
+            // "Shipping weight" and "Shipping dimensions" sections, as the
+            // GTIN, tax class and shipping class boxes follow theirs. The
+            // product's own values are the grey hint of an empty box (an
+            // empty variation uses them, as in WooCommerce).
+            'weight_enabled'     => in_array('weight', $visible, true),
+            'dimensions_enabled' => in_array('dimensions', $visible, true),
+            'parent_weight'      => (string) $data['weight'],
+            'parent_length'      => (string) $data['length'],
+            'parent_width'       => (string) $data['width'],
+            'parent_height'      => (string) $data['height'],
             'upsells'           => $data['upsells'],
             'cross_sells'       => $data['cross_sells'],
             'children'          => $data['children'],
@@ -2974,21 +2992,21 @@ class Brikpanel_Product_Editor {
                                 <div class="brikpanel-pe-field">
                                     <label for="bpe-length"><?php esc_html_e('Length', 'brikpanel'); ?></label>
                                     <div class="brikpanel-pe-input-group">
-                                        <input type="text" id="bpe-length" value="<?php echo esc_attr($data['length']); ?>" placeholder="0">
+                                        <input type="text" id="bpe-length" value="<?php echo esc_attr($dims_val['length']); ?>" placeholder="0">
                                         <span class="brikpanel-pe-input-suffix"><?php echo esc_html($dim_unit); ?></span>
                                     </div>
                                 </div>
                                 <div class="brikpanel-pe-field">
                                     <label for="bpe-width"><?php esc_html_e('Width', 'brikpanel'); ?></label>
                                     <div class="brikpanel-pe-input-group">
-                                        <input type="text" id="bpe-width" value="<?php echo esc_attr($data['width']); ?>" placeholder="0">
+                                        <input type="text" id="bpe-width" value="<?php echo esc_attr($dims_val['width']); ?>" placeholder="0">
                                         <span class="brikpanel-pe-input-suffix"><?php echo esc_html($dim_unit); ?></span>
                                     </div>
                                 </div>
                                 <div class="brikpanel-pe-field">
                                     <label for="bpe-height"><?php esc_html_e('Height', 'brikpanel'); ?></label>
                                     <div class="brikpanel-pe-input-group">
-                                        <input type="text" id="bpe-height" value="<?php echo esc_attr($data['height']); ?>" placeholder="0">
+                                        <input type="text" id="bpe-height" value="<?php echo esc_attr($dims_val['height']); ?>" placeholder="0">
                                         <span class="brikpanel-pe-input-suffix"><?php echo esc_html($dim_unit); ?></span>
                                     </div>
                                 </div>
@@ -8474,6 +8492,14 @@ class Brikpanel_Product_Editor {
                     'global_unique_id' => brikpanel_wc_gtin($variation),
                     'tax_class'      => (string) $variation->get_tax_class('edit'),
                     'shipping_class' => $var_ship_class,
+                    // The variation's OWN weight and size ('edit' context). In
+                    // 'view' context an empty one reports the product's, and
+                    // the editor would save that copy into every variation,
+                    // which then stops following the product.
+                    'weight'         => (string) $variation->get_weight('edit'),
+                    'length'         => (string) $variation->get_length('edit'),
+                    'width'          => (string) $variation->get_width('edit'),
+                    'height'         => (string) $variation->get_height('edit'),
                     'images'         => $var_images,
                     'cogs_value'     => brikpanel_product_cogs_raw($variation->get_id()),
                     'stock_status'   => $variation->get_stock_status() ?: 'instock',
@@ -12646,6 +12672,19 @@ class Brikpanel_Product_Editor {
                 $vsc_slug = sanitize_title($var_data['shipping_class']);
                 $vsc_term = $vsc_slug !== '' ? get_term_by('slug', $vsc_slug, 'product_shipping_class') : false;
                 $variation->set_shipping_class_id($vsc_term ? (int) $vsc_term->term_id : 0);
+            }
+
+            // Per-variation weight and size. Opt-in like the fields above: the
+            // boxes are on the page only while the product's "Shipping weight"
+            // / "Shipping dimensions" sections are, so only a submitted key is
+            // written. Empty means "same as the main product" (WooCommerce
+            // falls back to the product's value when the variation has none).
+            foreach (['weight', 'length', 'width', 'height'] as $var_ship_key) {
+                if (!array_key_exists($var_ship_key, $var_data)) {
+                    continue;
+                }
+                $var_ship_raw = is_scalar($var_data[$var_ship_key]) ? sanitize_text_field((string) $var_data[$var_ship_key]) : '';
+                $variation->{'set_' . $var_ship_key}($var_ship_raw !== '' ? wc_format_decimal($var_ship_raw) : '');
             }
 
             // COGS per variation — only touched when the COGS column rendered

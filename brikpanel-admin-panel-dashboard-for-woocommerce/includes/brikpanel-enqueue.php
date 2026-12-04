@@ -531,7 +531,7 @@ function brikpanel_enqueue_custom_dashboard_assets($hook) {
         'saved_end'   => $bp_saved_range['end'],
         // The store's today: the date button leaves the year out of a range
         // inside this year, like the server writes it.
-        'store_today' => wp_date('Y-m-d'),
+        'store_today' => brikpanel_store_date( 'Y-m-d' ),
         'nonce'    => wp_create_nonce('brikpanel_dashboard_nonce'),
         // Seconds between two refreshes of the Live visitors box: the
         // "Polling interval" setting, never faster than 30 seconds.
@@ -1774,6 +1774,12 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'print_url'      => ( $order instanceof WC_Order && ! $order_screen['new'] && function_exists( 'brikpanel_order_print_active' ) && brikpanel_order_print_active() )
                     ? brikpanel_order_print_url( [ $order_id ] )
                     : '',
+                // Its printed mark: what it says once the summary was printed
+                // (date included), or '' for never or the "Printed mark"
+                // setting off. Then it also carries the green dot.
+                'print_printed'  => ( $order instanceof WC_Order && ! $order_screen['new'] && function_exists( 'brikpanel_order_print_printed_at' ) && brikpanel_order_print_active() && brikpanel_order_print_printed_at( $order ) )
+                    ? brikpanel_order_print_printed_label( brikpanel_order_print_printed_at( $order ) )
+                    : '',
                 'is_new'         => (bool) $order_screen['new'],
                 'item_downloads' => (object) $item_downloads,
                 'downloads_nonce' => wp_create_nonce( 'brikpanel_order_item_downloads' ),
@@ -2267,6 +2273,13 @@ function brikpanel_enqueue_woo_assets($hook) {
                 // variation that sells from it.
                 'shared_stock'        => __('Shared stock', 'brikpanel'),
                 'var_shared'          => _x('Shared', 'stock that variations take from the product', 'brikpanel'),
+                // The line under the Stock column of a variable product: the
+                // sizes that are sold out or running low (3.3.60).
+                'stock_alerts_label'  => __('Variations running low or out of stock', 'brikpanel'),
+                /* translators: 1: a variation, such as "Black / XL". 2: its stock, such as "1 in stock" or "Out of stock". */
+                'stock_alert_item'    => _x('%1$s: %2$s', 'a variation, then its stock', 'brikpanel'),
+                /* translators: %s: how many more variations are sold out or running low. */
+                'stock_alerts_more'   => brikpanel_js_plural(_n_noop('%s more variation needs stock', '%s more variations need stock', 'brikpanel')),
                 'shared_stock_help'   => __('All variations sell from one quantity instead of each having its own.', 'brikpanel'),
                 'price_by_variation'  => __('Price by variation', 'brikpanel'),
                 'price_label'         => __('Price', 'brikpanel'),
@@ -2377,6 +2390,15 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'bulk_translations_skipped' => brikpanel_js_plural(_n_noop(
                     '%s translation was left as it is: its price comes from the original product.',
                     '%s translations were left as they are: their price comes from the original product.',
+                    'brikpanel'
+                )),
+                // Bulk delete with "Also delete product images": after the
+                // products, the check of which images nothing else uses.
+                'bulk_images_checking' => __('Checking which images are still in use...', 'brikpanel'),
+                /* translators: %s: number of images of the deleted products that were not deleted. */
+                'bulk_images_kept' => brikpanel_js_plural(_n_noop(
+                    '%s image was kept because it is still used elsewhere on the site.',
+                    '%s images were kept because they are still used elsewhere on the site.',
                     'brikpanel'
                 )),
             ],
@@ -3109,6 +3131,16 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'var_gtin'           => __('GTIN', 'brikpanel'),
                 'var_tax_class'      => __('Tax class', 'brikpanel'),
                 'var_shipping_class' => __('Shipping class', 'brikpanel'),
+                // A variation's own weight and size, with the store's units
+                // (the same raw unit the product's own boxes show).
+                /* translators: %s: weight unit */
+                'var_weight'         => sprintf(__('Weight (%s)', 'brikpanel'), (string) get_option('woocommerce_weight_unit', 'kg')),
+                /* translators: %s: dimension unit, e.g. cm */
+                'var_length'         => sprintf(__('Length (%s)', 'brikpanel'), (string) get_option('woocommerce_dimension_unit', 'cm')),
+                /* translators: %s: dimension unit, e.g. cm */
+                'var_width'          => sprintf(__('Width (%s)', 'brikpanel'), (string) get_option('woocommerce_dimension_unit', 'cm')),
+                /* translators: %s: dimension unit, e.g. cm */
+                'var_height'         => sprintf(__('Height (%s)', 'brikpanel'), (string) get_option('woocommerce_dimension_unit', 'cm')),
                 'var_supplier'       => __('Supplier', 'brikpanel'),
                 'var_supplier_sku'   => __('Supplier SKU', 'brikpanel'),
                 'var_image'          => __('Image', 'brikpanel'),

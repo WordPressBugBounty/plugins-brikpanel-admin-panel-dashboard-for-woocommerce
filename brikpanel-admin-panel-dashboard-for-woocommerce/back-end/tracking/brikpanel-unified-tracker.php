@@ -422,7 +422,7 @@ function brikpanel_unified_tracker_config() {
         'livePage'       => $page_id > 0 ? $page_type . ':' . $page_id : ( is_front_page() ? 'front' : '' ),
         // The day this page was built. Only a fallback: a cached page can be
         // days old, so the store's real day comes from the person mark.
-        'day'            => wp_date( 'Y-m-d' ),
+        'day'            => brikpanel_store_date( 'Y-m-d' ),
         'humanCookie'    => function_exists( 'brikpanel_human_cookie_name' ) ? brikpanel_human_cookie_name() : 'brikpanel_human',
         // "Traffic source in Live view": site-level, so safe in cached HTML.
         'liveSource'     => ! function_exists( 'brikpanel_live_traffic_source_enabled' ) || brikpanel_live_traffic_source_enabled(),

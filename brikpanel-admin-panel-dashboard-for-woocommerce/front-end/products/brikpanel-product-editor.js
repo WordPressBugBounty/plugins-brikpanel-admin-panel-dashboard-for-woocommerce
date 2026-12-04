@@ -37,7 +37,12 @@
        to tell a genuine in-flight edit apart from the server's echo. */
     var VAR_INPUT_FIELDS = ['regular_price', 'sale_price', 'sale_from', 'sale_to', 'manage_stock',
         'enabled', 'stock_quantity', 'stock_status', 'sku', 'global_unique_id', 'tax_class',
-        'shipping_class', 'cogs_value', 'vendor_id', 'vendor_sku', 'backorders', 'pack_units'];
+        'shipping_class', 'cogs_value', 'vendor_id', 'vendor_sku', 'backorders', 'pack_units',
+        'weight', 'length', 'width', 'height'];
+
+    /* A variation's own weight and size boxes (behind ▾), in screen order.
+       Each is also the box's class (`.var-weight`) and the payload key. */
+    var VAR_SHIP_KEYS = ['weight', 'length', 'width', 'height'];
 
     /* Compare two variation field values across the boolean/int/string spellings
        the table state and the submitted payload use for the same thing (a
@@ -1728,6 +1733,10 @@
     function initToggles() {
         bindToggle('#bpe-weight-toggle', '#bpe-weight-section');
         bindToggle('#bpe-dims-toggle', '#bpe-dims-section');
+        // A variation's empty weight or size box shows the product's value
+        // as its grey hint: kept in step while that value is edited.
+        $('#bpe-weight, #bpe-length, #bpe-width, #bpe-height').on('input', refreshVarShipHints);
+        $('#bpe-weight-toggle, #bpe-dims-toggle').on('change', refreshVarShipHints);
         bindToggle('#bpe-seo-toggle', '#bpe-seo-section');
         bindToggle('#bpe-digital-toggle', '#bpe-digital-section');
 
@@ -1930,6 +1939,7 @@
             var virtualOn = $('#bpe-virtual-toggle').is(':checked') || $('#bpe-digital-toggle').is(':checked');
             // Grouped and external products never ship (syncTypeCards()).
             $('#bpe-weight-card, #bpe-dims-card').toggle(!virtualOn && !bpeIsGroupOrExternal());
+            syncVarShipFields();
         }
         function syncVirtualLock() {
             var digitalOn = $('#bpe-digital-toggle').is(':checked');
@@ -5152,6 +5162,10 @@
             if ($vtax.length) v.tax_class = $vtax.val();
             var $vship = $scope.find('.var-shipping-class');
             if ($vship.length) v.shipping_class = $vship.val();
+            VAR_SHIP_KEYS.forEach(function (k) {
+                var $box = $scope.find('.var-' + k);
+                if ($box.length) v[k] = parsePrice($box.val(), sep);
+            });
             var $cogs = $row.find('.var-cogs');
             if ($cogs.length) v.cogs_value = parsePrice($cogs.val(), sep);
             // Manually added rows carry their combination in dropdowns, not in
@@ -5486,7 +5500,15 @@
             images: ex && ex.images ? ex.images : [],
             cogs_value: ex ? (ex.cogs_value || '') : '',
             vendor_id:  ex ? (ex.vendor_id || 0) : 0,
-            vendor_sku: ex ? (ex.vendor_sku || '') : '' };
+            vendor_sku: ex ? (ex.vendor_sku || '') : '',
+            // A saved variation brought back keeps its own weight, size and
+            // pack size; their boxes post what they show, and an empty one
+            // would clear the stored value.
+            weight: ex ? (ex.weight || '') : '',
+            length: ex ? (ex.length || '') : '',
+            width:  ex ? (ex.width  || '') : '',
+            height: ex ? (ex.height || '') : '',
+            pack_units: ex ? (ex.pack_units || '') : '' };
     }
 
     /* Add ONE empty variation and let the merchant pick its combination, the
@@ -6173,7 +6195,49 @@
         if (productData.tax_enabled && v.tax_class !== undefined && v.tax_class !== null && ('' + v.tax_class) !== 'parent') return true;
         if (productData.shipping_class_enabled && v.shipping_class) return true;
         if (productData.vendor_field_enabled && ((parseInt(v.vendor_id, 10) || 0) > 0 || $.trim(v.vendor_sku || '') !== '')) return true;
+        if (productData.weight_enabled && $.trim('' + (v.weight || '')) !== '') return true;
+        if (productData.dimensions_enabled && (v.length || v.width || v.height)) return true;
         return false;
+    }
+
+    /* Whether the product ships nothing (Virtual, or Digital which implies
+       it): then the variations' weight and size boxes hide, as the product's
+       own Shipping weight / dimensions cards do. Without the switches on the
+       page (the Digital section switched off) the stored flag decides. */
+    function varShipsNothing() {
+        var $virtual = $('#bpe-virtual-toggle');
+        var $digital = $('#bpe-digital-toggle');
+        if (!$virtual.length && !$digital.length) {
+            return !!(productData.is_virtual || productData.is_downloadable);
+        }
+        return $virtual.is(':checked') || $digital.is(':checked');
+    }
+
+    /* The grey hint in a variation's empty weight or size box: the main
+       product's value, which an empty variation uses (as in WooCommerce's own
+       variation panel). Read live from the product's box while its section
+       is on the page and switched on; switched off, the product has none. */
+    function varShipHint(key) {
+        var sep = PE.decimal_sep || ',';
+        var toggle = key === 'weight' ? '#bpe-weight-toggle' : '#bpe-dims-toggle';
+        var $toggle = $(toggle);
+        if ($toggle.length) {
+            if (!$toggle.is(':checked')) return '';
+            return $.trim($('#bpe-' + key).val() || '');
+        }
+        var stored = productData['parent_' + key];
+        return (stored === undefined || stored === null || stored === '') ? '' : ('' + stored).replace('.', sep);
+    }
+
+    function refreshVarShipHints() {
+        VAR_SHIP_KEYS.forEach(function (k) {
+            $('#bpe-var-table-body .var-' + k).attr('placeholder', varShipHint(k));
+        });
+    }
+
+    // Shown or hidden with the product's Virtual / Digital switches.
+    function syncVarShipFields() {
+        $('#bpe-var-table-body .var-ship-field').prop('hidden', varShipsNothing());
     }
 
     /* The grey hint in a variation's "Supplier SKU" box: the main product's
@@ -6197,7 +6261,7 @@
 
     function varScopeHasDetails($scope) {
         var filled = false;
-        $scope.find('.var-sale-from, .var-sale-to, .var-sku, .var-gtin, .var-vendor-sku').each(function () {
+        $scope.find('.var-sale-from, .var-sale-to, .var-sku, .var-gtin, .var-vendor-sku, .var-weight, .var-length, .var-width, .var-height').each(function () {
             if ($.trim($(this).val() || '') !== '') { filled = true; }
         });
         var $tax = $scope.find('.var-tax-class');
@@ -6310,6 +6374,9 @@
         var taxClassOpts = productData.tax_class_options || {};
         var hasShipping  = !!productData.shipping_class_enabled;
         var shippingClassOpts = productData.shipping_class_options || {};
+        var hasWeight = !!productData.weight_enabled;
+        var hasDims   = !!productData.dimensions_enabled;
+        var shipOff   = (hasWeight || hasDims) && varShipsNothing();
         var hasVendor = !!productData.vendor_field_enabled;
         var hasBackorderNotify = !!productData.backorder_notify;
         var vendorOpts = Array.isArray(productData.vendor_options) ? productData.vendor_options : [];
@@ -6499,6 +6566,19 @@
                 });
                 fields += detailField(t.var_tax_class, '<select class="var-tax-class">' + taxOptsHtml + '</select>');
             }
+            // The variation's own weight and size, with the main product's as
+            // the grey hint of an empty box (the variation then uses it). The
+            // first of them starts a row, so the four stay side by side with
+            // the shipping class after them. Hidden while the product is
+            // Virtual or Digital, like the product's own shipping cards.
+            var shipFirst = true;
+            VAR_SHIP_KEYS.forEach(function (k) {
+                if (!(k === 'weight' ? hasWeight : hasDims)) return;
+                var own = (v[k] === undefined || v[k] === null) ? '' : ('' + v[k]).replace('.', sep);
+                fields += detailField(t['var_' + k], '<input type="text" class="var-' + k + '" value="' + esc(own) + '" placeholder="' + esc(varShipHint(k)) + '" data-price="1" autocomplete="off">',
+                    'var-ship-field' + (shipFirst ? ' var-ship-start' : ''), shipOff);
+                shipFirst = false;
+            });
             if (hasShipping) {
                 var vsc = (v.shipping_class === undefined || v.shipping_class === null) ? '' : ('' + v.shipping_class);
                 var shipOptsHtml = '';
@@ -7679,6 +7759,13 @@
                 if ($varTax.length) varObj.tax_class = $varTax.val();
                 var $varShip = $scope.find('.var-shipping-class');
                 if ($varShip.length) varObj.shipping_class = $varShip.val();
+                // Weight and size: sent only while their boxes are on the page
+                // (the server leaves a key it is not sent alone). Empty = the
+                // main product's value.
+                VAR_SHIP_KEYS.forEach(function (k) {
+                    var $box = $scope.find('.var-' + k);
+                    if ($box.length) varObj[k] = parsePrice($box.val(), sep);
+                });
                 // Backorder rule: the counted row's "Allow backorders?".
                 varObj.backorders = readVarBackorders($scope, v, varManageStock);
                 // Pack size, sent whatever the switch says: the server keeps it

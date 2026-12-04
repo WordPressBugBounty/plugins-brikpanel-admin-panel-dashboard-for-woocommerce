@@ -306,7 +306,7 @@ class Brikpanel_Store_Summary {
 
 	private function today_start_gmt() {
 		// Today in site timezone, converted to GMT.
-		return get_gmt_from_date( wp_date( 'Y-m-d 00:00:00' ) );
+		return get_gmt_from_date( brikpanel_store_date( 'Y-m-d 00:00:00' ) );
 	}
 
 	private function now_gmt() {
@@ -727,7 +727,7 @@ class Brikpanel_Store_Summary {
 
 		$timezone   = wp_timezone_string();
 		$language   = get_locale();
-		$generated  = wp_date( 'Y-m-d H:i' ) . ' (' . $timezone . ')';
+		$generated  = brikpanel_store_date( 'Y-m-d H:i' ) . ' (' . $timezone . ')';
 
 		$country_setting = get_option( 'woocommerce_default_country', '' );
 		$country = $country_setting ? explode( ':', $country_setting )[0] : '';
@@ -3159,6 +3159,48 @@ class Brikpanel_Store_Summary {
 			if ( isset( $axis[ $r->ym ] ) ) { $axis[ $r->ym ]['ref'] = (float) $r->v; }
 		}
 
+		// --- Refunds on orders that are not sales -----------------------------
+		// Fully refunded, or refunded and then cancelled: in neither figure
+		// above, but the headline puts them on Gross sales and Refunds alike
+		// (brikpanel_profit_refunds_outside_sales()), so the months do too and
+		// keep adding up to it. Gross and Net per month do not move.
+		if ( function_exists( 'brikpanel_profit_outside_sales_skip_statuses' ) ) {
+			$skip    = brikpanel_profit_outside_sales_skip_statuses();
+			$skip_sp = implode( ', ', array_fill( 0, count( $skip ), '%s' ) );
+			if ( $is_hpos ) {
+				$excl     = brikpanel_admin_order_exclusion_sql( true );
+				$excl_sql = empty( $excl['sql'] ) ? '' : str_replace( 'customer_id', 'o.customer_id', $excl['sql'] );
+				$f        = brikpanel_profit_fx_factor_sql( 'bpfx', 'o.total_amount' );
+				$sql      = "SELECT " . brikpanel_month_bucket_sql( 'o.date_created_gmt' ) . " AS ym, COALESCE(SUM(ABS(r.total_amount) * {$f}),0) AS v
+						FROM {$wpdb->prefix}wc_orders r
+						INNER JOIN {$wpdb->prefix}wc_orders o ON o.id = r.parent_order_id
+						LEFT JOIN {$wpdb->prefix}wc_orders_meta bpfx ON bpfx.order_id = o.id AND bpfx.meta_key = %s AND " . brikpanel_sql_first_meta_guard( 'order', 'bpfx' ) . "
+						WHERE r.type='shop_order_refund' AND o.type = 'shop_order' AND o.status IS NOT NULL AND o.status NOT IN ({$skip_sp})
+						  AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s{$excl_sql}
+						GROUP BY ym";
+			} else {
+				$excl     = brikpanel_admin_order_exclusion_sql( false, 'o.ID' );
+				$excl_sql = empty( $excl['sql'] ) ? '' : $excl['sql'];
+				$f        = brikpanel_profit_fx_factor_sql( 'bpfx', "CAST(COALESCE(tot.meta_value, '0') AS DECIMAL(20,4))" );
+				$sql      = "SELECT " . brikpanel_month_bucket_sql( 'o.post_date_gmt' ) . " AS ym, COALESCE(SUM(CAST(IFNULL(ra.meta_value,'0') AS DECIMAL(20,4)) * {$f}),0) AS v
+						FROM {$wpdb->posts} r
+						INNER JOIN {$wpdb->posts} o ON o.ID = r.post_parent
+						LEFT JOIN {$wpdb->postmeta} ra ON ra.post_id = r.ID AND ra.meta_key='_refund_amount' AND " . brikpanel_sql_first_meta_guard( 'post', 'ra' ) . "
+						LEFT JOIN {$wpdb->postmeta} tot ON tot.post_id = o.ID AND tot.meta_key='_order_total' AND " . brikpanel_sql_first_meta_guard( 'post', 'tot' ) . "
+						LEFT JOIN {$wpdb->postmeta} bpfx ON bpfx.post_id = o.ID AND bpfx.meta_key = %s AND " . brikpanel_sql_first_meta_guard( 'post', 'bpfx' ) . "
+						WHERE r.post_type='shop_order_refund' AND o.post_type = 'shop_order' AND o.post_status NOT IN ({$skip_sp})
+						  AND o.post_date_gmt >= %s AND o.post_date_gmt <= %s{$excl_sql}
+						GROUP BY ym";
+			}
+			$args = array_merge( [ $fx_key ], $skip, [ $w['start_gmt'], $w['end_gmt'] ], empty( $excl['sql'] ) ? [] : $excl['args'] );
+			foreach ( $this->fold_to_months( $wpdb->get_results( $wpdb->prepare( $sql, $args ) ), [ 'v' ] ) as $r ) { // phpcs:ignore
+				if ( isset( $axis[ $r->ym ] ) ) {
+					$axis[ $r->ym ]['rev'] += (float) $r->v;
+					$axis[ $r->ym ]['ref'] += (float) $r->v;
+				}
+			}
+		}
+
 		// --- COGS ------------------------------------------------------------
 		$cost = $this->cogs_line_sql();
 		if ( null !== $cost ) {
@@ -3216,6 +3258,10 @@ class Brikpanel_Store_Summary {
 		$revenue      = (float) ( $snap['revenue_raw'] ?? 0 );
 		$revenue_net  = (float) ( $snap['revenue_net_raw'] ?? 0 );
 		$returns      = (float) ( $snap['returns_raw'] ?? 0 );
+		// Refunds on orders that are not sales (fully refunded, refunded then
+		// cancelled) go on Gross sales and Refunds alike, as on the
+		// dashboard's Revenue list, so Net revenue stays the same.
+		$outside      = (float) ( $snap['refunds_outside_sales_raw'] ?? 0 );
 		$cogs         = (float) ( $snap['cogs_raw'] ?? 0 );
 		$expenses     = (float) ( $snap['expenses_total_raw'] ?? 0 );
 		$net          = (float) ( $snap['net_raw'] ?? 0 );
@@ -3227,8 +3273,8 @@ class Brikpanel_Store_Summary {
 		$lines[] = '## ' . __( 'Profitability (last 12 months)', 'brikpanel' );
 		$lines[] = '*' . __( 'Built from the same data as the BrikPanel Dashboard profit card. Tax is counted here as a cost, so revenue and the margins below include tax and can differ from the card. Net = Revenue − Refunds − Cost of goods − every tracked cost (advertising, tax, payment fees, shipping cost, recorded expenses, percentage and per-order costs).', 'brikpanel' ) . '*';
 		$lines[] = '';
-		$lines[] = '- **' . __( 'Gross sales', 'brikpanel' ) . ':** ' . $this->money( $revenue );
-		$lines[] = '- **' . __( 'Refunds', 'brikpanel' ) . ':** ' . $this->money( $returns );
+		$lines[] = '- **' . __( 'Gross sales', 'brikpanel' ) . ':** ' . $this->money( $revenue + $outside );
+		$lines[] = '- **' . __( 'Refunds', 'brikpanel' ) . ':** ' . $this->money( $returns + $outside );
 		$lines[] = '- **' . __( 'Net revenue', 'brikpanel' ) . ':** ' . $this->money( $revenue_net );
 		if ( $has_cogs ) {
 			$lines[] = '- **' . __( 'Cost of goods', 'brikpanel' ) . ':** ' . $this->money( $cogs ) . ' (' . $this->pct( $cogs, $revenue_net ) . ' ' . __( 'of net revenue', 'brikpanel' ) . ')';

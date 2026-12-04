@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.59
+Stable tag: 3.3.60
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -476,7 +476,7 @@ By default, nothing. BrikPanel only contacts an external service for features yo
 * **Newsletter and survey (optional).** The Newsletter row in WooCommerce > Settings > BrikPanel offers occasional emails about new features. Only if you type your email and tick the consent box are that address, your site address, site language and BrikPanel version sent to brksoft.com. Unsubscribe from any email. A dashboard card links to a short survey on brksoft.com, carrying only your admin language. Privacy policy: https://brksoft.com/privacy-policy/ . Terms: https://brksoft.com/terms-and-conditions/
 * **Google Sheets sync and Google / Meta Ads (optional).** If you connect these, BrikPanel exchanges data with Google, Meta and our helper at brksoft.com to run the sync and read your ad spend: Google Sheets uses it only for authentication, while every Google Ads and Meta Ads request (ad account ID and token, site address, date range) passes through it. 
 * **Phone notifications (optional).** Encrypted, via the phone browser's push service (Apple, Google, Mozilla or Microsoft); see Installation.
-* **Exit survey and welcome question (optional).** Nothing is sent until you answer. "Send and deactivate" sends your answer, days in use, BrikPanel, WordPress, WooCommerce and PHP versions and admin language; "slowed down my site" and "did not work" add the speed numbers the window lists. The tour's "Where did you first hear about BrikPanel?" sends the tapped answer, an optional note, BrikPanel version and admin language. Both go to brksoft.com without site address, email or store data; the IP is used only against floods, never stored. Privacy policy: https://brksoft.com/privacy-policy/
+* **Exit survey and welcome questions (optional).** Nothing is sent until you answer. "Send and deactivate" sends your answer, days in use, BrikPanel, WordPress, WooCommerce and PHP versions and admin language; "slowed down my site" and "did not work" add speed numbers. The tour's "Where did you first hear about BrikPanel?" and its follow-up question send the tapped answers, an optional note, BrikPanel version and admin language. All go to brksoft.com without site address, email or store data; the IP is used only against floods, never stored. Privacy policy: https://brksoft.com/privacy-policy/
 
 = Does deleting BrikPanel delete my data? =
 
@@ -519,6 +519,19 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.60 (2026-12-04) =
+* New: **Cart share finds products from a link.** Paste a product link your customer sent, even several in one message, and the product is found with the size in the link already chosen. Paste a cart share link to load its products, quantities, coupon and checkout setting. Search also finds SKUs, barcodes, IDs and a variation by its options, like "tee black xl".
+* New: **Low and sold-out sizes in the products list.** A variable product's Stock cell now shows the sizes that are running low or sold out, and tapping one opens the stock window on that size. The "Low stock" filter finds these products too.
+* New: **Each variation has its own weight and dimensions.** Open a variation's details to set its weight, length, width and height. An empty box uses the main product's value, shown in grey. They show while the Shipping weight and Shipping dimensions sections are on.
+* New: **A green dot on printed orders.** Once an order summary has been printed, its Print buttons show a green dot and when it was last printed. Turn it off with "Printed mark" in WooCommerce → Settings → BrikPanel → Orders.
+* New: **Gift cards on the Revenue card.** With PW Gift Cards or YITH Gift Cards, a line under Coupons shows how much customers paid with gift cards. The totals already include it.
+* New: **One more question after "Where did you first hear about BrikPanel?"** Those who answer it get a second one-tap question, what they will use BrikPanel for most. The search answers offer an optional note too: what you searched for. Nothing is sent unless you tap.
+* Fix: **Refunds show in Gross sales and Returns even when the order is not a sale.** Money refunded on orders that do not count as sales, such as fully refunded or cancelled ones, now appears in both lines of the Revenue card. Revenue, Total sales and Net profit stay the same.
+* Fix: **The dashboard works with Persian calendar plugins.** With WP-Parsidate or Persian WooCommerce the dashboard stopped after its header or showed 0 in every box. BrikPanel now does its date math on the plain calendar and still shows dates in your store's calendar. Visits counted on a Persian calendar date move to the right day after the update.
+* Fix: **Deleting products no longer deletes images that other products use.** "Also delete product images" in the bulk delete now deletes only the images nothing else on the site uses. A copy made with Duplicate shares the original's images, so deleting the copy used to delete the original's images and its category image too.
+* Fix: **Shipping dimensions with a decimal comma keep their value.** In stores that write decimals with a comma, saving a product turned a dimension like 10,5 into 105.
+* Fix: **Stock changes read the right way in right-to-left languages.** In Arabic, stock history drew a change like "10 → 3, -7" backwards. It now reads from the old to the new quantity in every language.
+
 = 3.3.59 (2026-11-29) =
 * New: **Stock history.** Every change of a stock quantity is kept with the quantity before and after, who made it and why: an order, a refund, a return, the products list, the bulk editor, an import, the API and more. See it under Products → Stock history, in the product editor under the stock, and from the stock box of the products list.
 * New: **Staff who cannot delete orders cannot delete their notes or refunds either.** When a role has no permission to delete orders, its users can no longer trash or delete orders from the orders list or the order screen, or delete order notes and refunds.
@@ -554,9 +567,3 @@ The full release history of every version is in changelog.txt, included with the
 * New: **Other plugins' coupon fields in the coupon window.** The discount types, fields, tabs and boxes that other plugins and your theme add to WooCommerce's coupon screen now work in BrikPanel's coupon window. Turn on "Auto-show fields other plugins add" in WooCommerce → Settings → BrikPanel → Coupons, or pick plugins in "Additional coupon data sections".
 * New: **Fields from your other plugins in a folded box.** Fields those settings do not show wait in a folded box at the bottom of the coupon window. Open it to edit them, or use "Always show these fields". A duplicated coupon keeps their values.
 * Tweak: **Coupon types by name in "Copy everything".** The Store Summary lists each coupon's type as WooCommerce names it, such as "Fixed cart discount", instead of its code.
-
-= 3.3.54 (2026-11-19) =
-* Fix: **OpenPOS till sales on the dashboard.** With HPOS, orders whose customer field was left empty, such as OpenPOS till sales, were missing from Total sales, Revenue, Orders, Avg. order value and Net profit. They now count as guest orders, on the dashboard and in Customers.
-* Fix: **The top bar follows "Polling interval".** The top bar, the Store Health shield, the dashboard's Live visitors box and the Orders list now refresh at the pace set in WooCommerce → Settings → BrikPanel → Notifications, but never faster than before. In our test at 120 seconds, one open tab sent 15 BrikPanel requests in 9.5 minutes instead of 34. The default of 30 seconds changes nothing.
-* Fix: **Order status names in Dutch, Brazilian Portuguese and Turkish.** The older "Change" (exchange) status had the wrong word in these languages, and "Return Draft" in Brazilian Portuguese. Stores that got a wrong name are corrected on update, unless you renamed the status yourself.
-* Dev: **New filter `brikpanel_variation_gallery_storefront`.** Return false to keep BrikPanel's variation pictures off the product page, for a plugin that shows them itself. The product editor still saves them.

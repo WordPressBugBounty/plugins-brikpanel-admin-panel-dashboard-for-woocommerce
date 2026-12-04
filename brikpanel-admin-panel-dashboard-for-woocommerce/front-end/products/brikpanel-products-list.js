@@ -841,6 +841,36 @@
             startInlineEdit($(this));
         });
 
+        // A size under the Stock column (3.3.60): the stock window opens with
+        // that size's box ready; "+N" opens it on the first marked size the
+        // line did not show. Focus comes back here when the window closes.
+        $(document).on('click', '.brikpanel-pl-stock-alert, .brikpanel-pl-stock-alert-more', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $btn = $(this);
+            var $row = $btn.closest('tr.brikpanel-pl-row');
+            var productId = parseInt($row.data('id'), 10);
+            if (!productId) {
+                return;
+            }
+            if ($('.brikpanel-pl-var-popup').length) {
+                closeVariationPopup();
+            }
+            closeStockPopover();
+            closePricePopover();
+            var opts = { returnFocus: this };
+            if ($btn.hasClass('brikpanel-pl-stock-alert-more')) {
+                opts.focusFirstAlert = true;
+                opts.skipIds = $btn.siblings('.brikpanel-pl-stock-alert').map(function () {
+                    return String($(this).attr('data-var-id'));
+                }).get();
+            } else {
+                opts.focusVarId = String($btn.attr('data-var-id'));
+            }
+            var $anchor = $row.find('.brikpanel-pl-stock-badge[data-field="stock"]').first();
+            openVariationPopup($anchor.length ? $anchor : $btn, productId, 'stock', opts);
+        });
+
         // Inline edit – save on Enter, cancel on Escape
         $(document).on('keydown', '.brikpanel-pl-inline-input', function (e) {
             if (e.key === 'Enter') {
@@ -1989,7 +2019,8 @@
             '</button>';
 
         var stockCellHtml =
-            '<div class="brikpanel-pl-stock-wrap">' + stockHtml + stockStatusHtml + '</div>';
+            '<div class="brikpanel-pl-stock-wrap">' + stockHtml + stockStatusHtml + '</div>' +
+            stockAlertsHtml(p);
 
         // Prefer the explicit struck-regular + sale markup built server-side
         // for on-sale simple products (immune to 3rd-party get_price_html
@@ -2213,9 +2244,12 @@
         // the price, then the stock with a coloured dot and the number of
         // variations, a status pill first when the product is not published.
         // Hidden on wider screens, where the columns show the same.
-        var mVariations = (isVariable && parseInt(p.variation_count, 10) > 0)
+        // A size that is sold out or running low takes the place of the
+        // variation count (3.3.60): it is what the row has to say.
+        var mAlerts = phoneStockAlertsHtml(p);
+        var mVariations = mAlerts ? mAlerts : ((isVariable && parseInt(p.variation_count, 10) > 0)
             ? '<span class="brikpanel-pl-m-sep" aria-hidden="true">·</span><span>' + escHtml(countText(PL.i18n.variations_count, parseInt(p.variation_count, 10))) + '</span>'
-            : '';
+            : '');
         var phoneLinesHtml = '<span class="brikpanel-pl-m-lines">' +
             '<span class="brikpanel-pl-m-price">' + priceDisplay + '</span>' +
             '<span class="brikpanel-pl-m-meta">' +
@@ -3903,7 +3937,13 @@
     // VARIATION INLINE POPUP
     // =========================================================================
 
-    function openVariationPopup($anchor, productId, field) {
+    // Where focus goes back when the stock window closes (a size under the
+    // Stock column that opened it), or null.
+    var varPopupReturnFocus = null;
+
+    function openVariationPopup($anchor, productId, field, opts) {
+        opts = opts || {};
+        varPopupReturnFocus = opts.returnFocus || null;
         // Create overlay + popup (styles live in brikpanel-products-list.css)
         var $overlay = $('<div class="brikpanel-pl-var-overlay"></div>');
         var popupClass = 'brikpanel-pl-var-popup' + (field === 'price' ? ' is-price' : '');
@@ -3933,7 +3973,7 @@
                     $popup.html('<div class="brikpanel-pl-var-popup-empty">' + escHtml(PL.i18n.no_variations) + '</div>');
                     return;
                 }
-                renderVariationPopup($popup, res.data.variations, field, productId, res.data.parent || null);
+                renderVariationPopup($popup, res.data.variations, field, productId, res.data.parent || null, opts);
             },
             error: function () {
                 $popup.html('<div class="brikpanel-pl-var-popup-empty">' + escHtml(PL.i18n.error) + '</div>');
@@ -3941,7 +3981,13 @@
         });
     }
 
-    function renderVariationPopup($popup, variations, field, productId, parent) {
+    // A size that is sold out or running low (3.3.60), marked in the stock window.
+    function varAlertClass(level) {
+        return level === 'out' ? ' is-out' : (level === 'low' ? ' is-low' : '');
+    }
+
+    function renderVariationPopup($popup, variations, field, productId, parent, opts) {
+        opts = opts || {};
         var title = field === 'stock' ? PL.i18n.stock_by_variation : PL.i18n.price_by_variation;
         var html = '<div class="brikpanel-pl-var-popup-header">' +
             '<span class="brikpanel-pl-var-popup-title">' + escHtml(title) + '</span>' +
@@ -3955,7 +4001,7 @@
         html += '<div class="brikpanel-pl-var-popup-body">';
         if (shared) {
             var sharedVal = (parent.stock === null || parent.stock === undefined) ? '' : String(parseInt(parent.stock, 10));
-            html += '<div class="brikpanel-pl-var-popup-row brikpanel-pl-var-popup-shared">';
+            html += '<div class="brikpanel-pl-var-popup-row brikpanel-pl-var-popup-shared' + varAlertClass(parent.alert) + '">';
             html += '<div class="brikpanel-pl-var-popup-name">' + escHtml(PL.i18n.shared_stock) + '</div>';
             html += '<div class="brikpanel-pl-var-popup-fields">';
             html += '<input type="number" class="brikpanel-pl-var-popup-input" data-field="shared_stock" value="' + escAttr(sharedVal) + '" data-original="' + escAttr(sharedVal) + '" min="0" aria-label="' + escAttr(PL.i18n.shared_stock) + '">';
@@ -3963,7 +4009,7 @@
         }
         for (var i = 0; i < variations.length; i++) {
             var v = variations[i];
-            html += '<div class="brikpanel-pl-var-popup-row" data-var-id="' + v.id + '">';
+            html += '<div class="brikpanel-pl-var-popup-row' + (field === 'stock' ? varAlertClass(v.alert) : '') + '" data-var-id="' + v.id + '">';
             html += '<div class="brikpanel-pl-var-popup-name">' + escHtml(v.name) + '</div>';
 
             if (field === 'stock' && v.shared) {
@@ -3994,6 +4040,53 @@
             '</div>';
 
         $popup.html(html);
+
+        // Opened from a size under the Stock column: that size's box, or with
+        // "+N" the first marked size the line did not show, scrolled into the
+        // window and ready to type in.
+        if (field === 'stock' && (opts.focusVarId || opts.focusFirstAlert)) {
+            var target = null;
+            if (opts.focusVarId === 'shared') {
+                target = $popup.find('.brikpanel-pl-var-popup-shared .brikpanel-pl-var-popup-input')[0] || null;
+            } else if (opts.focusVarId) {
+                var wantId = String(parseInt(opts.focusVarId, 10) || 0);
+                $popup.find('.brikpanel-pl-var-popup-row[data-var-id]').each(function () {
+                    if (String($(this).attr('data-var-id')) === wantId) {
+                        target = $(this).find('.brikpanel-pl-var-popup-input')[0] || null;
+                        return false;
+                    }
+                });
+            } else {
+                var skip = opts.skipIds || [];
+                $popup.find('.brikpanel-pl-var-popup-row.is-low, .brikpanel-pl-var-popup-row.is-out').each(function () {
+                    var key = $(this).hasClass('brikpanel-pl-var-popup-shared') ? 'shared' : String($(this).attr('data-var-id'));
+                    var input = $(this).find('.brikpanel-pl-var-popup-input')[0];
+                    if (input && skip.indexOf(key) === -1) {
+                        target = input;
+                        return false;
+                    }
+                });
+            }
+            if (target) {
+                var body = $popup.find('.brikpanel-pl-var-popup-body')[0];
+                var rowEl = $(target).closest('.brikpanel-pl-var-popup-row')[0];
+                if (body && rowEl) {
+                    var r = rowEl.getBoundingClientRect();
+                    var b = body.getBoundingClientRect();
+                    if (r.top < b.top || r.bottom > b.bottom) {
+                        body.scrollTop += (r.top - b.top) - 8;
+                    }
+                }
+                try {
+                    target.focus({ preventScroll: true });
+                } catch (err) {
+                    target.focus();
+                }
+                if (typeof target.select === 'function') {
+                    target.select();
+                }
+            }
+        }
 
         // Stock status toggle click — update hidden input on selection
         $popup.on('click', '.brikpanel-pl-toggle-opt', function () {
@@ -4082,6 +4175,17 @@
     function closeVariationPopup() {
         $('.brikpanel-pl-var-popup, .brikpanel-pl-var-overlay').remove();
         $(document).off('keydown.varpopup');
+        // Back to the size that opened the window, when it is still there
+        // (Apply redraws the list, and then it is not).
+        var back = varPopupReturnFocus;
+        varPopupReturnFocus = null;
+        if (back && document.body.contains(back)) {
+            try {
+                back.focus({ preventScroll: true });
+            } catch (err) {
+                back.focus();
+            }
+        }
     }
 
     // =========================================================================
@@ -4771,6 +4875,16 @@
         $('#bpl-progress-percent').text(fmtPct(pct));
     }
 
+    // "Also delete product images": once the products are done, the server
+    // checks which of their images nothing else uses and deletes those. The
+    // bar follows that check.
+    function showImagesPhase(pct) {
+        pct = Math.max(0, Math.min(100, Math.floor(parseFloat(pct) || 0)));
+        $('#bpl-progress-fill').css('width', pct + '%');
+        $('#bpl-progress-stats-text').text(PL.i18n.bulk_images_checking || '');
+        $('#bpl-progress-percent').text(fmtPct(pct));
+    }
+
     function finishProgressModal(jobType, processed, errorCount, cancelled) {
         $('#bpl-progress-cancel').hide();
         $('#bpl-progress-done').show().prop('disabled', false);
@@ -4796,6 +4910,15 @@
                 .text(countText(PL.i18n.bulk_translations_skipped, leftToOriginal))
                 .prop('hidden', false);
         }
+
+        // Images of the deleted products that another product, a category or
+        // a page still shows: not deleted, said apart.
+        var imagesKept = (bulkJob && bulkJob.imagesKept) || 0;
+        if (imagesKept > 0) {
+            $('#bpl-progress-note')
+                .text(countText(PL.i18n.bulk_images_kept, imagesKept))
+                .prop('hidden', false);
+        }
     }
 
     function closeProgressModal() {
@@ -4803,7 +4926,7 @@
     }
 
     function runBulkJob(jobType, params) {
-        bulkJob = { id: null, cancelled: false, totalErrors: 0, translationsSkipped: 0 };
+        bulkJob = { id: null, cancelled: false, totalErrors: 0, translationsSkipped: 0, imagesKept: 0 };
         openProgressModal(jobType, 0);
 
         var prepareData = $.extend({
@@ -4872,7 +4995,14 @@
             // The bar follows the products walked. What changed can be fewer
             // (a product already a draft) or more (each variation of a price
             // change counts): the end message gives that number.
-            updateProgressModal(Math.min(d.next_offset || 0, d.total || 0), d.total);
+            if (d.phase === 'images' && !d.done) {
+                showImagesPhase(d.images_pct);
+            } else {
+                updateProgressModal(Math.min(d.next_offset || 0, d.total || 0), d.total);
+            }
+            if (d.images_kept) {
+                bulkJob.imagesKept = parseInt(d.images_kept, 10) || 0;
+            }
 
             if (d.done) {
                 finishProgressModal(jobType, processedSoFar, bulkJob.totalErrors, false);
@@ -4966,6 +5096,67 @@
 
     // "● 12 in stock" (green; amber at the store's low stock threshold or
     // below), "Out of stock" (red), or the status alone when stock is not counted.
+    // The sizes of a variable product that are sold out or running low
+    // (3.3.60), as brikpanel_stock_alerts_pack() sends them: the line under
+    // the Stock column and the phone row. The total alone hid them while the
+    // dashboard's Low stock card listed them. Nothing for a product that is out
+    // of stock as a whole: its red total already says so.
+    function stockAlertsOf(p) {
+        var al = p && p.stock_alerts;
+        if (!al || !al.items || !al.items.length || p.stock_status === 'outofstock') {
+            return null;
+        }
+        return al;
+    }
+    function stockAlertName(a) {
+        return a.shared ? String(PL.i18n.var_shared || '') : String(a.label || '');
+    }
+    // "Black / XL: 1 in stock", "S: Out of stock".
+    function stockAlertText(a) {
+        var state = a.level === 'out' ? String(PL.i18n.out_of_stock || '') : countText(PL.i18n.m_in_stock, a.qty);
+        return BF ? BF.format(PL.i18n.stock_alert_item, [stockAlertName(a), state]) : stockAlertName(a);
+    }
+    // Two sizes at most, then "+N": the Stock column is narrow and a third
+    // one would make the row taller again.
+    function stockAlertsHtml(p) {
+        var al = stockAlertsOf(p);
+        if (!al) {
+            return '';
+        }
+        var shown = al.items.slice(0, 2);
+        var html = '';
+        for (var i = 0; i < shown.length; i++) {
+            var a = shown[i];
+            var text = stockAlertText(a);
+            html += '<button type="button" class="brikpanel-pl-stock-alert" data-var-id="' + (a.shared ? 'shared' : escAttr(String(parseInt(a.id, 10) || 0))) + '" aria-label="' + escAttr(text) + '" title="' + escAttr(text) + '">' +
+                '<span class="brikpanel-pl-stock-alert__name" dir="auto">' + escHtml(stockAlertName(a)) + '</span>' +
+                '<span class="brikpanel-pl-stock-badge brikpanel-pl-stock-badge--sm ' + (a.level === 'out' ? 'out' : 'low') + '" dir="ltr">' + escHtml(fmtNum(a.qty)) + '</span>' +
+                '</button>';
+        }
+        var rest = (parseInt(al.total, 10) || 0) - shown.length;
+        if (rest > 0) {
+            var moreText = countText(PL.i18n.stock_alerts_more, rest);
+            html += '<button type="button" class="brikpanel-pl-stock-alert-more" dir="ltr" aria-label="' + escAttr(moreText) + '" title="' + escAttr(moreText) + '">+' + escHtml(fmtNum(rest)) + '</button>';
+        }
+        return '<div class="brikpanel-pl-stock-alerts" role="group" aria-label="' + escAttr(PL.i18n.stock_alerts_label || '') + '">' + html + '</div>';
+    }
+    // The phone row has room for one: the first size, then "+N". A tap opens
+    // the product as on any other part of the row.
+    function phoneStockAlertsHtml(p) {
+        var al = stockAlertsOf(p);
+        if (!al) {
+            return '';
+        }
+        var a = al.items[0];
+        var rest = (parseInt(al.total, 10) || 0) - 1;
+        // "+N" sits inside the last piece of the line, after the text: the text
+        // gives way with "..." and "+N" stays.
+        return '<span class="brikpanel-pl-m-sep" aria-hidden="true">·</span>' +
+            '<span class="brikpanel-pl-m-stock brikpanel-pl-m-alert ' + (a.level === 'out' ? 'is-out' : 'is-low') + '"><i aria-hidden="true"></i><span class="brikpanel-pl-m-alert__text">' + escHtml(stockAlertText(a)) + '</span>' +
+            (rest > 0 ? '<span class="brikpanel-pl-m-alert-more" dir="ltr" title="' + escAttr(countText(PL.i18n.stock_alerts_more, rest)) + '">+' + escHtml(fmtNum(rest)) + '</span>' : '') +
+            '</span>';
+    }
+
     function phoneStockHtml(p) {
         var n = (p.stock !== null && p.stock !== undefined && p.stock !== '') ? parseInt(p.stock, 10) : null;
         if (n !== null && isNaN(n)) {

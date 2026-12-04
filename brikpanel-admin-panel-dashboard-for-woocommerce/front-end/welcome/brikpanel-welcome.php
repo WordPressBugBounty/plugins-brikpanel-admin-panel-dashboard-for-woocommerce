@@ -125,6 +125,9 @@ add_action( 'admin_enqueue_scripts', function () {
                 'source_thanks' => __( 'Thank you! Your answer was sent anonymously.', 'brikpanel' ),
                 'source_noted'  => __( 'Your note was sent too. Thank you!', 'brikpanel' ),
                 'source_sent'   => _x( 'Sent', 'welcome tour note button', 'brikpanel' ),
+                // The second question under it, "What will you use BrikPanel for most?".
+                'source_more'   => __( 'One more question below, if you like.', 'brikpanel' ),
+                'use_thanks'    => __( 'Thank you! That helps us a lot.', 'brikpanel' ),
             ],
             // "What did you install BrikPanel for?" on the first screen.
             $intent ? brikpanel_welcome_intent_i18n() : []

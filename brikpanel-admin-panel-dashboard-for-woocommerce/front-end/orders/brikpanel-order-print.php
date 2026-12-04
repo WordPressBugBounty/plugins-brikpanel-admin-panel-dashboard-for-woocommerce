@@ -37,6 +37,13 @@
  * BrikPanel › Orders › Order summary, every part on until the store unticks it,
  * plus an optional footer line.
  *
+ * Printed orders carry a green dot on their Print buttons since 4 Dec 2026
+ * (wp.org, Lincoln Cristiano): the print page notes the time on each order it
+ * opens the print window for, and the orders list and the order page show it.
+ * A browser never says whether the person then printed or cancelled, so
+ * "printed" means the print window opened. The same card's "Printed mark"
+ * turns it off (owner's decision: on by default).
+ *
  * @package BrikPanel
  */
 
@@ -74,6 +81,19 @@ const BRIKPANEL_ORDER_PRINT_PART_PREFIX = 'brikpanel_order_print_';
 const BRIKPANEL_ORDER_PRINT_PARTS       = array( 'phone', 'email', 'images', 'sku', 'pick', 'prices' );
 const BRIKPANEL_ORDER_PRINT_FOOTER_OPT  = 'brikpanel_order_print_footer';
 const BRIKPANEL_ORDER_PRINT_FOOTER_MAX  = 2000;
+
+/**
+ * Settings › BrikPanel › Orders › Order summary › "Printed mark": a green dot on
+ * the Print buttons of an order once its summary was printed or saved as PDF
+ * (wp.org, Lincoln Cristiano, 4 Dec 2026). On until the store unticks it.
+ */
+const BRIKPANEL_ORDER_PRINT_MARK_OPT = 'brikpanel_order_print_mark';
+
+/**
+ * Order meta: when the order's summary was last printed, as a Unix time. The
+ * leading underscore keeps it out of the order screen's "Custom fields" box.
+ */
+const BRIKPANEL_ORDER_PRINT_MARK_META = '_brikpanel_printed';
 
 // =============================================================================
 // GATES
@@ -312,11 +332,15 @@ function brikpanel_order_print_fill_column( $column, $order ) {
 	if ( '' === $url ) {
 		return;
 	}
+	// Printed before: the green dot, and the date in the button's name.
+	$printed = brikpanel_order_print_printed_at( $order );
 	printf(
-		'<a href="%1$s" target="_blank" rel="noopener" class="brikpanel-print-list-link" title="%2$s" aria-label="%2$s">%3$s</a>',
+		'<a href="%1$s" target="_blank" rel="noopener" class="%2$s" data-bp-print-order="%3$s" title="%4$s" aria-label="%4$s">%5$s</a>',
 		esc_url( $url ),
-		esc_attr__( 'Print order summary', 'brikpanel' ),
-		wp_kses( brikpanel_order_print_icon_svg( 16 ), brikpanel_order_print_svg_kses() )
+		esc_attr( 'brikpanel-print-list-link' . ( $printed ? ' is-printed' : '' ) ),
+		esc_attr( (string) $order->get_id() ),
+		esc_attr( $printed ? brikpanel_order_print_printed_label( $printed ) : __( 'Print order summary', 'brikpanel' ) ),
+		wp_kses( brikpanel_order_print_icon_svg( 16 ) . ( $printed ? brikpanel_order_print_dot_html() : '' ), brikpanel_order_print_svg_kses() )
 	);
 }
 
@@ -391,12 +415,17 @@ function brikpanel_order_print_icon_svg( $size = 16 ) {
 }
 
 /**
- * What wp_kses() lets through of that glyph.
+ * What wp_kses() lets through of that glyph and of the printed mark's dot
+ * (brikpanel_order_print_dot_html()).
  *
  * @return array
  */
 function brikpanel_order_print_svg_kses() {
 	return array(
+		'span' => array(
+			'class'       => true,
+			'aria-hidden' => true,
+		),
 		'svg'  => array(
 			'width'           => true,
 			'height'          => true,
@@ -441,11 +470,149 @@ function brikpanel_order_print_panel_button( $order ) {
 	if ( '' === $url ) {
 		return '';
 	}
-	$class = 'bp-od-btn bp-od-btn-secondary bp-od-print column-' . BRIKPANEL_ORDER_PRINT_COLUMN . ( brikpanel_order_print_column_shown() ? '' : ' hidden' );
-	return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">'
+	// Printed before: the green dot, and the date on hover. The button keeps its word as its name.
+	$printed = brikpanel_order_print_printed_at( $order );
+	$class   = 'bp-od-btn bp-od-btn-secondary bp-od-print column-' . BRIKPANEL_ORDER_PRINT_COLUMN . ( $printed ? ' is-printed' : '' ) . ( brikpanel_order_print_column_shown() ? '' : ' hidden' );
+	return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener" data-bp-print-order="' . esc_attr( (string) $order->get_id() ) . '"'
+		. ( $printed ? ' title="' . esc_attr( brikpanel_order_print_printed_label( $printed ) ) . '"' : '' ) . '>'
 		. wp_kses( brikpanel_order_print_icon_svg( 16 ), brikpanel_order_print_svg_kses() )
-		. '<span>' . esc_html_x( 'Print', 'button that prints an order summary', 'brikpanel' ) . '</span></a>';
+		. '<span>' . esc_html_x( 'Print', 'button that prints an order summary', 'brikpanel' ) . '</span>'
+		. ( $printed ? wp_kses( brikpanel_order_print_dot_html(), brikpanel_order_print_svg_kses() ) : '' )
+		. '</a>';
 }
+
+// =============================================================================
+// PRINTED MARK (Settings › BrikPanel › Orders › Order summary › Printed mark)
+// =============================================================================
+
+/**
+ * Whether printing marks the orders: the store's "Printed mark" setting, on
+ * until it is unticked. Off, nothing is noted and no dot shows; the notes
+ * already made stay, and show again once it is back on.
+ *
+ * @return bool
+ */
+function brikpanel_order_print_mark_on() {
+	return 'no' !== get_option( BRIKPANEL_ORDER_PRINT_MARK_OPT, 'yes' );
+}
+
+/**
+ * When this order's summary was last printed, or 0: never, or the mark is off.
+ *
+ * @param mixed $order Order.
+ * @return int Unix time.
+ */
+function brikpanel_order_print_printed_at( $order ) {
+	if ( ! $order instanceof WC_Order || ! brikpanel_order_print_mark_on() ) {
+		return 0;
+	}
+	return absint( $order->get_meta( BRIKPANEL_ORDER_PRINT_MARK_META, true ) );
+}
+
+/**
+ * What a printed order's Print button says on hover and, where the printer is
+ * all it shows, to screen readers.
+ *
+ * @param int $time Unix time of the last print.
+ * @return string
+ */
+function brikpanel_order_print_printed_label( $time ) {
+	$format = function_exists( 'brikpanel_datetime_format' ) ? brikpanel_datetime_format() : get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+	return sprintf(
+		/* translators: %s: date and time the order summary was last printed. */
+		__( 'Print order summary. Last printed on %s.', 'brikpanel' ),
+		(string) wp_date( $format, (int) $time )
+	);
+}
+
+/**
+ * The green dot itself: an element of its own, not a ::before/::after, which
+ * the order panel's buttons switch off (front-end/orders/brikpanel-orders.css).
+ * Drawn by front-end/orders/brikpanel-order-print-mark.css.
+ *
+ * @return string
+ */
+function brikpanel_order_print_dot_html() {
+	return '<span class="brikpanel-print-dot" aria-hidden="true"></span>';
+}
+
+/**
+ * Name of the channel the print page tells the store's other tabs about the
+ * orders it marked through: one per site, as the sites of a network share one
+ * address and the same order numbers.
+ *
+ * @return string
+ */
+function brikpanel_order_print_channel() {
+	return 'brikpanel-order-print-' . substr( md5( (string) home_url( '/' ) ), 0, 12 );
+}
+
+/**
+ * Note on these orders that their summary is being printed, now. Only the
+ * meta is written: WooCommerce's own order tables (HPOS) would otherwise save
+ * each whole order again after the write, moving its "last modified" date and
+ * running every "order updated" hook (webhooks, a Google Sheets sync) for an
+ * order nobody changed. brikpanel_order_print_keep_order() says so to
+ * WooCommerce, for these writes only.
+ *
+ * @param WC_Order[] $orders Orders on the print page, already checked.
+ * @param int        $time   Unix time.
+ * @return int[] Ids of the orders marked; none while the mark is off.
+ */
+function brikpanel_order_print_record( array $orders, $time ) {
+	if ( ! brikpanel_order_print_mark_on() ) {
+		return array();
+	}
+	$marked = array();
+	add_filter( 'woocommerce_orders_table_datastore_should_save_after_meta_change', 'brikpanel_order_print_keep_order', PHP_INT_MAX );
+	try {
+		foreach ( $orders as $order ) {
+			if ( ! $order instanceof WC_Order ) {
+				continue;
+			}
+			$order->update_meta_data( BRIKPANEL_ORDER_PRINT_MARK_META, (int) $time );
+			$order->save_meta_data();
+			$marked[] = (int) $order->get_id();
+		}
+	} finally {
+		remove_filter( 'woocommerce_orders_table_datastore_should_save_after_meta_change', 'brikpanel_order_print_keep_order', PHP_INT_MAX );
+	}
+	return $marked;
+}
+
+/**
+ * "Do not save the whole order again" (WooCommerce 8.8+), while
+ * brikpanel_order_print_record() writes its note.
+ *
+ * @return bool
+ */
+function brikpanel_order_print_keep_order() {
+	return false;
+}
+
+/**
+ * The dot's stylesheet, and the script that puts it on an order printed from
+ * another tab without a reload, on the orders list and on a saved order's page.
+ *
+ * @return void
+ */
+function brikpanel_order_print_enqueue_mark() {
+	if ( ! brikpanel_order_print_active() || ! brikpanel_order_print_mark_on() ) {
+		return;
+	}
+	$on_list  = function_exists( 'brikpanel_orders_compact_is_list_screen' ) && brikpanel_orders_compact_is_list_screen();
+	$context  = function_exists( 'brikpanel_order_screen_context' ) ? brikpanel_order_screen_context() : null;
+	$on_order = is_array( $context ) && empty( $context['new'] );
+	if ( ! $on_list && ! $on_order ) {
+		return;
+	}
+	$css = 'front-end/orders/brikpanel-order-print-mark.css';
+	$js  = 'front-end/orders/brikpanel-order-print-mark.js';
+	wp_enqueue_style( 'brikpanel_order_print_mark', BRIKPANEL_URL . $css, array(), brikpanel_order_print_asset_version( $css ) );
+	wp_enqueue_script( 'brikpanel_order_print_mark', BRIKPANEL_URL . $js, array(), brikpanel_order_print_asset_version( $js ), true );
+	wp_localize_script( 'brikpanel_order_print_mark', 'brikpanelPrintMark', array( 'channel' => brikpanel_order_print_channel() ) );
+}
+add_action( 'admin_enqueue_scripts', 'brikpanel_order_print_enqueue_mark', 20 );
 
 // =============================================================================
 // THE PRINT PAGE
@@ -519,6 +686,22 @@ function brikpanel_order_print_output() {
 
 	$args['requested'] = $total;
 	$args['asked']     = min( count( $ids ), BRIKPANEL_ORDER_PRINT_MAX );
+
+	// The print window opens by itself only with print=1, and the page takes the
+	// flag out of its address as it loads (brikpanel-order-print.js): a reload
+	// shows the summary again without marking the orders a second time.
+	if ( $autoprint ) {
+		$now    = time();
+		$marked = brikpanel_order_print_record( $orders, $now );
+		if ( $marked ) {
+			$args['printed'] = array(
+				'channel' => brikpanel_order_print_channel(),
+				'ids'     => $marked,
+				'label'   => brikpanel_order_print_printed_label( $now ),
+			);
+		}
+	}
+
 	brikpanel_order_print_render( $orders, $args );
 	exit;
 }
@@ -1042,6 +1225,14 @@ function brikpanel_order_print_settings_fields( $fields ) {
 		'placeholder' => __( 'Thank you for shopping with us!', 'brikpanel' ),
 		'default'     => '',
 	);
+	// On by default (owner's decision, 4 Dec 2026); a store that never prints never sees a dot.
+	$block[] = array(
+		'name'    => __( 'Printed mark', 'brikpanel' ),
+		'id'      => BRIKPANEL_ORDER_PRINT_MARK_OPT,
+		'type'    => 'checkbox',
+		'desc'    => __( 'Show a green dot on the Print button of orders already printed', 'brikpanel' ),
+		'default' => 'yes',
+	);
 	$block[] = array(
 		'type' => 'sectionend',
 		'id'   => 'brk_order_print_title',
@@ -1118,11 +1309,13 @@ function brikpanel_order_print_asset_version( $file ) {
  * Opening of the document, up to and including the toolbar.
  *
  * @param string $title Page title.
- * @param array  $args  orders_url, autoprint, print_button.
+ * @param array  $args  orders_url, autoprint, print_button, printed (the orders
+ *                      just marked, for the other tabs: channel, ids, label).
  * @return void
  */
 function brikpanel_order_print_render_head( $title, array $args ) {
 	brikpanel_order_print_register_assets();
+	$printed = ! empty( $args['printed'] ) && is_array( $args['printed'] ) ? (string) wp_json_encode( $args['printed'] ) : '';
 	?>
 <!DOCTYPE html>
 <html lang="<?php echo esc_attr( str_replace( '_', '-', determine_locale() ) ); ?>" dir="<?php echo esc_attr( is_rtl() ? 'rtl' : 'ltr' ); ?>">
@@ -1133,7 +1326,7 @@ function brikpanel_order_print_render_head( $title, array $args ) {
 <title><?php echo esc_html( $title ); ?></title>
 	<?php wp_print_styles( array( 'brikpanel_order_print' ) ); ?>
 </head>
-<body class="brikpanel-slip-page" data-bp-autoprint="<?php echo esc_attr( ! empty( $args['autoprint'] ) ? '1' : '0' ); ?>">
+<body class="brikpanel-slip-page" data-bp-autoprint="<?php echo esc_attr( ! empty( $args['autoprint'] ) ? '1' : '0' ); ?>"<?php if ( '' !== $printed ) : ?> data-bp-printed="<?php echo esc_attr( $printed ); ?>"<?php endif; ?>>
 <header class="brikpanel-slip-toolbar">
 	<div class="brikpanel-slip-toolbar__in">
 		<a class="brikpanel-btn brikpanel-btn--secondary brikpanel-slip-toolbar__back" href="<?php echo esc_url( (string) $args['orders_url'] ); ?>">

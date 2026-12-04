@@ -69,7 +69,7 @@ function brikpanel_count_checkout_visit() {
 
     global $wpdb;
     $table_name   = $wpdb->prefix . 'brikpanel_visitors';
-    $current_date = wp_date( 'Y-m-d' );
+    $current_date = brikpanel_store_date( 'Y-m-d' );
 
     $updated = $wpdb->query( $wpdb->prepare(
         "UPDATE {$table_name} SET checkout_count = checkout_count + 1 WHERE date_column = %s",

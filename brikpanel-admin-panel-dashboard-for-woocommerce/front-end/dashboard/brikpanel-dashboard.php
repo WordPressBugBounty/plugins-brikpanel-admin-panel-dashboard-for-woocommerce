@@ -3868,6 +3868,13 @@ class Brikpanel_Dashboard {
         $gross    = (float) $s['revenue_raw'];
         $returns  = (float) $s['returns_raw'];
         $coupons  = (float) $s['coupons_raw'];
+        // Refunds on orders the sales figures leave out (fully refunded, or
+        // refunded and then cancelled). The list below adds them to Gross
+        // sales and Returns alike, so the Revenue they arrive at does not
+        // move. With the Returns field off refunds are ignored, these too.
+        $outside  = $returns_on ? (float) ( $s['refunds_outside_sales_raw'] ?? 0 ) : 0.0;
+        // Paid with gift cards (PW, YITH): already off the order totals.
+        $gift     = (float) ( $s['gift_cards_raw'] ?? 0 );
         $cogs     = (float) $s['cogs_raw'];
         // $tax and $tax_gap were settled above, next to the Returns preference.
         $expenses = (float) $s['expenses_total_raw'] + $tax_gap;
@@ -3893,25 +3900,30 @@ class Brikpanel_Dashboard {
         $margin       = $pctf( $net_raw );
 
         // Revenue breakdown: Gross − Returns = the shown Revenue, with Coupons
-        // as an informational line (the discount is already inside the order
-        // totals, so it is never subtracted again). Only surfaced when there is
-        // something to show, so a clean store keeps the card minimal. `type`
-        // drives how the JS renders the sign: base / deduct / info.
+        // and Gift cards as informational lines (both are already inside the
+        // order totals, so they are never subtracted again). Gross sales and
+        // Returns both carry the money refunded on orders that are not sales,
+        // so Returns shows every refund, full or partial, and the difference
+        // is still the Revenue figure. Only surfaced when there is something to
+        // show, so a clean store keeps the card minimal. `type` drives how the
+        // JS renders the sign: base / deduct / info.
+        $gross_line    = $gross + $outside;
+        $returns_line  = $returns + $outside;
         $rev_breakdown = [];
-        if ( ( $returns_on && $returns > 0 ) || ( $coupons_on && $coupons > 0 ) || ( $tax_excluded && $tax > 0 ) ) {
+        if ( ( $returns_on && $returns_line > 0 ) || ( $coupons_on && ( $coupons > 0 || $gift > 0 ) ) || ( $tax_excluded && $tax > 0 ) ) {
             $rev_breakdown[] = [
                 'key'    => 'gross',
                 'label'  => __( 'Gross sales', 'brikpanel' ),
-                'amount' => wc_price( $gross ),
-                'raw'    => $gross,
+                'amount' => wc_price( $gross_line ),
+                'raw'    => $gross_line,
                 'type'   => 'base',
             ];
-            if ( $returns_on && $returns > 0 ) {
+            if ( $returns_on && $returns_line > 0 ) {
                 $rev_breakdown[] = [
                     'key'    => 'returns',
                     'label'  => __( 'Returns', 'brikpanel' ),
-                    'amount' => wc_price( $returns ),
-                    'raw'    => $returns,
+                    'amount' => wc_price( $returns_line ),
+                    'raw'    => $returns_line,
                     'type'   => 'deduct',
                 ];
             }
@@ -3935,6 +3947,17 @@ class Brikpanel_Dashboard {
                     'type'   => 'info',
                 ];
             }
+            // Right under Coupons and switched with it ("Profit section
+            // fields"), so it needs no setting of its own.
+            if ( $coupons_on && $gift > 0 ) {
+                $rev_breakdown[] = [
+                    'key'    => 'gift_cards',
+                    'label'  => __( 'Gift cards (already in totals)', 'brikpanel' ),
+                    'amount' => wc_price( $gift ),
+                    'raw'    => $gift,
+                    'type'   => 'info',
+                ];
+            }
         }
 
         return [
@@ -3942,11 +3965,16 @@ class Brikpanel_Dashboard {
             'revenue_raw'   => $rev_raw,
             'gross_revenue' => wc_price( $gross ),
             'gross_revenue_raw' => $gross,
+            // `returns_raw` stays the refunds that took Revenue down: the line
+            // under the Revenue figure and the Excel note read it. The two
+            // below are what the list adds on top, for add-ons.
             'returns'       => wc_price( $returns ),
             'returns_raw'   => $returns,
             'returns_on'    => $returns_on,
+            'refunds_outside_sales_raw' => $outside,
             'coupons'       => wc_price( $coupons ),
             'coupons_raw'   => $coupons,
+            'gift_cards_raw' => $gift,
             // Whether the setting took tax out of Revenue and Expenses above,
             // or kept it in Revenue. In that case `tax_note` is the line under
             // the Revenue figure, plain text ready for textContent.
@@ -4242,8 +4270,11 @@ class Brikpanel_Dashboard {
         // a copy holding converted spend must not outlive the rate behind it.
         $fx_for_key = function_exists( 'brikpanel_fx_rates_signature' ) ? brikpanel_fx_rates_signature() : '0';
         // "g8": the payload carries the orders in statuses nobody decided on
-        // yet, for the question above the store cards (3.3.58).
-        $cache_key  = 'bp_dash_g8_' . $cache_ver . '_' . $range_key . '_mp' . $exclude_mp_for_key . '_sc' . $shipping_for_key . '_pf' . $fees_for_key . '_tx' . $tax_for_key . '_fl' . $fields_for_key . '_' . $locale_for_key . '_rf' . $focus_for_key . '_fx' . $fx_for_key;
+        // yet, for the question above the store cards (3.3.58). "g9": Gross
+        // sales and Returns in the Revenue list also count money refunded on
+        // orders outside the valid-sales statuses, and the list may carry a
+        // gift card line (3.3.60).
+        $cache_key  = 'bp_dash_g9_' . $cache_ver . '_' . $range_key . '_mp' . $exclude_mp_for_key . '_sc' . $shipping_for_key . '_pf' . $fees_for_key . '_tx' . $tax_for_key . '_fl' . $fields_for_key . '_' . $locale_for_key . '_rf' . $focus_for_key . '_fx' . $fx_for_key;
         $cached    = get_transient( $cache_key );
         if ( false !== $cached ) {
             wp_send_json_success( $this->with_data_ver( $this->with_tracking_state( $this->with_today( $cached ) ), $cache_ver ) );
@@ -4746,12 +4777,17 @@ class Brikpanel_Dashboard {
     // =========================================================================
 
     private function calculate_dates( $range, $custom_start = null, $custom_end = null ) {
-        $now_ts = wp_date( 'U' );
-
+        // Every date here is math, so none of it goes through wp_date(): a
+        // calendar plugin rewrites that one (WP-Parsidate, Persian
+        // WooCommerce: "1405-09-13", maybe in Persian digits), which left
+        // every window 621 years back, or stopped the page at the month start
+        // below (brikpanel_store_date_at() in includes/brikpanel-helpers.php).
+        // The day shifts run on the store's clock, so "-6 days" is six store
+        // days across a daylight-saving change as well.
         switch ( $range ) {
             case 'yesterday':
-                $start_local = wp_date( 'Y-m-d 00:00:00', strtotime( '-1 day', $now_ts ) );
-                $end_local   = wp_date( 'Y-m-d 23:59:59', strtotime( '-1 day', $now_ts ) );
+                $start_local = brikpanel_store_date( 'Y-m-d 00:00:00', '-1 day' );
+                $end_local   = brikpanel_store_date( 'Y-m-d 23:59:59', '-1 day' );
                 $days_span   = 1;
                 break;
 
@@ -4761,29 +4797,29 @@ class Brikpanel_Dashboard {
             // compared an 8-day current window against the 7-day previous one
             // built from $days_span below, biasing every delta on the page.
             case '7days':
-                $start_local = wp_date( 'Y-m-d 00:00:00', strtotime( '-6 days', $now_ts ) );
-                $end_local   = wp_date( 'Y-m-d 23:59:59' );
+                $start_local = brikpanel_store_date( 'Y-m-d 00:00:00', '-6 days' );
+                $end_local   = brikpanel_store_date( 'Y-m-d 23:59:59' );
                 $days_span   = 7;
                 break;
 
             case '30days':
-                $start_local = wp_date( 'Y-m-d 00:00:00', strtotime( '-29 days', $now_ts ) );
-                $end_local   = wp_date( 'Y-m-d 23:59:59' );
+                $start_local = brikpanel_store_date( 'Y-m-d 00:00:00', '-29 days' );
+                $end_local   = brikpanel_store_date( 'Y-m-d 23:59:59' );
                 $days_span   = 30;
                 break;
 
             case '90days':
-                $start_local = wp_date( 'Y-m-d 00:00:00', strtotime( '-89 days', $now_ts ) );
-                $end_local   = wp_date( 'Y-m-d 23:59:59' );
+                $start_local = brikpanel_store_date( 'Y-m-d 00:00:00', '-89 days' );
+                $end_local   = brikpanel_store_date( 'Y-m-d 23:59:59' );
                 $days_span   = 90;
                 break;
 
             // From the first of this month to the end of today. Its previous
             // period is the same days of the month before (below).
             case 'mtd':
-                $start_local = wp_date( 'Y-m-01 00:00:00' );
-                $end_local   = wp_date( 'Y-m-d 23:59:59' );
-                $days_span   = (int) wp_date( 'j' );
+                $start_local = brikpanel_store_date( 'Y-m-01 00:00:00' );
+                $end_local   = brikpanel_store_date( 'Y-m-d 23:59:59' );
+                $days_span   = (int) brikpanel_store_date( 'j' );
                 break;
 
             case 'custom':
@@ -4791,10 +4827,10 @@ class Brikpanel_Dashboard {
                 // fall back to the AJAX POST body the dashboard JS sends.
                 $start_str   = $custom_start !== null
                     ? sanitize_text_field( $custom_start )
-                    : ( isset( $_POST['start_date'] ) ? sanitize_text_field( wp_unslash( $_POST['start_date'] ) ) : wp_date( 'Y-m-d' ) );
+                    : ( isset( $_POST['start_date'] ) ? sanitize_text_field( wp_unslash( $_POST['start_date'] ) ) : brikpanel_store_date( 'Y-m-d' ) );
                 $end_str     = $custom_end !== null
                     ? sanitize_text_field( $custom_end )
-                    : ( isset( $_POST['end_date'] ) ? sanitize_text_field( wp_unslash( $_POST['end_date'] ) ) : wp_date( 'Y-m-d' ) );
+                    : ( isset( $_POST['end_date'] ) ? sanitize_text_field( wp_unslash( $_POST['end_date'] ) ) : brikpanel_store_date( 'Y-m-d' ) );
                 // Last line of defence for the date math. A value that looks
                 // like a date but is not one ("2026-13-45") makes strtotime()
                 // return false, which the arithmetic below reads as the epoch
@@ -4802,10 +4838,10 @@ class Brikpanel_Dashboard {
                 // already validate what they pass in; this also covers the
                 // legacy $_POST fallback directly above.
                 if ( ! self::is_valid_ymd( $start_str ) ) {
-                    $start_str = wp_date( 'Y-m-d' );
+                    $start_str = brikpanel_store_date( 'Y-m-d' );
                 }
                 if ( ! self::is_valid_ymd( $end_str ) ) {
-                    $end_str = wp_date( 'Y-m-d' );
+                    $end_str = brikpanel_store_date( 'Y-m-d' );
                 }
                 // Guard against an inverted range (end before start).
                 if ( strtotime( $end_str ) < strtotime( $start_str ) ) {
@@ -4817,8 +4853,8 @@ class Brikpanel_Dashboard {
                 break;
 
             default: // today
-                $start_local = wp_date( 'Y-m-d 00:00:00' );
-                $end_local   = wp_date( 'Y-m-d 23:59:59' );
+                $start_local = brikpanel_store_date( 'Y-m-d 00:00:00' );
+                $end_local   = brikpanel_store_date( 'Y-m-d 23:59:59' );
                 $days_span   = 1;
                 break;
         }
@@ -4945,7 +4981,9 @@ class Brikpanel_Dashboard {
      * @return string
      */
     private static function period_short_label( $start_date, $end_date ) {
-        $year      = wp_date( 'Y' );
+        // Compared with the Y-m-d days, so the store's plain year, never
+        // wp_date()'s (a calendar plugin answers 1405).
+        $year      = brikpanel_store_date( 'Y' );
         $this_year = substr( (string) $start_date, 0, 4 ) === $year && substr( (string) $end_date, 0, 4 ) === $year;
         $fmt       = $this_year ? brikpanel_day_month_format() : brikpanel_short_date_format();
         $from      = brikpanel_local_label_date( $start_date, $fmt );

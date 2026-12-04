@@ -20,7 +20,7 @@ function brikpanel_record_product_view( $apply_gate = true ) {
 
     global $wpdb;
     $table = $wpdb->prefix . 'brikpanel_visitors';
-    $today = wp_date( 'Y-m-d' );
+    $today = brikpanel_store_date( 'Y-m-d' );
 
     $updated = $wpdb->query( $wpdb->prepare(
         "UPDATE {$table} SET product_count = product_count + 1 WHERE date_column = %s",

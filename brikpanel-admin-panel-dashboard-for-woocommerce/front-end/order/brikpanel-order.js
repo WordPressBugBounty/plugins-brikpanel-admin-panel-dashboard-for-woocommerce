@@ -177,6 +177,19 @@
 			printLabel.className = 'brikpanel-order-header__print-label';
 			printLabel.textContent = cfg.i18n.print || '';
 			printLink.appendChild(printLabel);
+			// The printed mark (the "Printed mark" setting): the green dot, and the
+			// date in the button's name. A print from another tab adds it live
+			// (front-end/orders/brikpanel-order-print-mark.js finds the button by its order).
+			printLink.setAttribute('data-bp-print-order', String(cfg.order_id || ''));
+			if (cfg.print_printed) {
+				printLink.classList.add('is-printed');
+				printLink.title = cfg.print_printed;
+				printLink.setAttribute('aria-label', cfg.print_printed);
+				var printDot = document.createElement('span');
+				printDot.className = 'brikpanel-print-dot';
+				printDot.setAttribute('aria-hidden', 'true');
+				printLink.appendChild(printDot);
+			}
 			right.appendChild(printLink);
 		}
 

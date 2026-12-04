@@ -380,6 +380,15 @@ class Brikpanel_Products_List {
     const BULK_JOB_TRANSIENT     = 'brikpanel_bulk_job_';
     const BULK_JOB_TTL           = HOUR_IN_SECONDS;
 
+    // "Also delete product images": the images a delete job may remove and
+    // their check, one option per job, never autoloaded. An option, not a
+    // transient: a persistent object cache may drop a large transient, and
+    // the list of images must not get lost between the job's requests. The
+    // unused images scan skips the prefix (it lists image ids).
+    const BULK_IMAGES_OPTION     = 'brikpanel_bulk_images_';
+    // Seconds one request of the image step works (the check, then deletes).
+    const BULK_IMAGES_BUDGET     = 8;
+
     // =========================================================================
     // PAGE REGISTRATION & REDIRECT
     // =========================================================================
@@ -571,6 +580,7 @@ class Brikpanel_Products_List {
         $qty          = null;
         $manage_stock = false;
         $backorders   = false;
+        $alerts       = null;
 
         if ($product->is_type('variable')) {
             // A variation that leaves its stock to the product reports the
@@ -580,10 +590,15 @@ class Brikpanel_Products_List {
             // variation (status private) is not for sale and not counted. The
             // rule lives in brikpanel_variable_stock_summary(), shared with the
             // Stock column on WooCommerce's own product list.
-            $summary      = brikpanel_variable_stock_summary($product);
+            //
+            // The same pass names the variations that are sold out or running
+            // low (3.3.60): the line under the Stock column. The total alone
+            // hid them, while the dashboard's Low stock card listed them.
+            $summary      = brikpanel_variable_stock_summary($product, true);
             $qty          = $summary['qty'];
             $manage_stock = $summary['manage_stock'];
             $backorders   = $summary['backorders'];
+            $alerts       = $summary['alerts'];
         } else {
             $manage_stock = (bool) $product->get_manage_stock();
             $qty          = $manage_stock ? $product->get_stock_quantity() : null;
@@ -594,6 +609,8 @@ class Brikpanel_Products_List {
             'qty'          => $qty,
             'manage_stock' => $manage_stock,
             'backorders'   => $backorders,
+            // Variable products only; null for every other type.
+            'alerts'       => $alerts,
         ];
     }
 
@@ -2787,6 +2804,7 @@ class Brikpanel_Products_List {
                                     <input type="checkbox" id="bpl-del-images">
                                     <?php esc_html_e('Also delete product images', 'brikpanel'); ?>
                                 </label>
+                                <p class="brikpanel-pl-modal-hint"><?php esc_html_e('Images that another product, a category or a page uses are kept.', 'brikpanel'); ?></p>
                             </div>
                             <div class="brikpanel-pl-modal-divider"></div>
                             <div class="brikpanel-pl-modal-field-label"><?php esc_html_e('Also wipe taxonomies (optional)', 'brikpanel'); ?></div>
@@ -3200,27 +3218,13 @@ class Brikpanel_Products_List {
                 'compare' => '=',
             ];
         } elseif ($stock_filter === 'lowstock') {
-            $low_stock_amount = absint(get_option('woocommerce_notify_low_stock_amount', 2));
-            $args['meta_query'][] = [
-                'relation' => 'AND',
-                [
-                    'key'     => '_manage_stock',
-                    'value'   => 'yes',
-                    'compare' => '=',
-                ],
-                [
-                    'key'     => '_stock',
-                    'value'   => $low_stock_amount,
-                    'compare' => '<=',
-                    'type'    => 'NUMERIC',
-                ],
-                [
-                    'key'     => '_stock',
-                    'value'   => 0,
-                    'compare' => '>',
-                    'type'    => 'NUMERIC',
-                ],
-            ];
+            // Products running low, and since 3.3.60 also variable products
+            // with a size that is sold out or running low while the product
+            // still sells (brikpanel_low_stock_product_ids()). The product's
+            // own stock alone missed every one of those. No match must mean no
+            // products: WordPress ignores an empty post__in and lists them all.
+            $low_ids          = brikpanel_low_stock_product_ids();
+            $args['post__in'] = $low_ids ? $low_ids : [0];
         }
 
         return ['args' => $args, 'search' => $search ? $search : ''];
@@ -3511,6 +3515,9 @@ class Brikpanel_Products_List {
                     'stock_status'   => $product->get_stock_status(),
                     'manage_stock'   => $stock_info['manage_stock'],
                     'backorders'     => $stock_info['backorders'],
+                    // Variations that are sold out or running low, shown under
+                    // the Stock column (brikpanel_stock_alerts_pack()).
+                    'stock_alerts'   => $stock_info['alerts'],
                     'status'         => $post->post_status,
                     // Publish date + time in the site timezone/format. Merchants who
                     // order category pages by date rely on seeing (and re-dating)
@@ -4102,6 +4109,7 @@ class Brikpanel_Products_List {
                 'stock_status'    => $product->get_stock_status(),
                 'manage_stock'    => $stock_info_qe['manage_stock'],
                 'backorders'      => $stock_info_qe['backorders'],
+                'stock_alerts'    => $stock_info_qe['alerts'],
                 'status'          => get_post_status($product_id),
                 'image'           => $image_url,
                 'categories'      => $cat_names,
@@ -4725,6 +4733,7 @@ class Brikpanel_Products_List {
                 'delete_attrs'  => ($_POST['delete_attrs'] ?? '0') === '1',
                 'delete_brands' => ($_POST['delete_brands'] ?? '0') === '1',
             ];
+            self::bulk_images_sweep();
         }
 
         $job_id = function_exists('wp_generate_uuid4') ? wp_generate_uuid4() : md5(uniqid('', true));
@@ -4781,6 +4790,13 @@ class Brikpanel_Products_List {
             wp_send_json_error(['message' => __('Permission denied.', 'brikpanel')]);
         }
 
+        // Every product of the job is done: what is left is "Also delete
+        // product images", checked and deleted a part per request.
+        if ($job_type === 'delete' && !empty($payload['images_phase'])) {
+            $this->bulk_images_step($job_id, $payload);
+            return;
+        }
+
         $total  = count($payload['ids']);
         $offset = max(0, intval($_POST['offset'] ?? 0));
 
@@ -4813,7 +4829,7 @@ class Brikpanel_Products_List {
         } elseif ($is_fast) {
             $result = $this->process_delete_batch_fast($allowed);
         } else {
-            $result = $this->process_delete_batch($allowed, $payload['params']);
+            $result = $this->process_delete_batch($allowed, $payload['params'], $job_id);
         }
 
         wp_defer_term_counting(false);
@@ -4823,13 +4839,36 @@ class Brikpanel_Products_List {
         $done        = $next_offset >= $total;
 
         if ($done) {
-            delete_transient(self::BULK_JOB_TRANSIENT . $job_id);
             wc_delete_product_transients();
             if ($job_type === 'delete') {
                 $this->purge_taxonomies($payload['params']);
             }
             if ($is_fast) {
                 $this->fast_delete_finalize();
+            }
+
+            // The products are gone; their images follow in the next requests,
+            // the ones nothing else on the site uses. The job lives on without
+            // its product list, which has been walked.
+            if ($job_type === 'delete' && !$is_fast && !empty($payload['params']['delete_images']) && $this->bulk_images_start($job_id)) {
+                $payload['ids']          = [];
+                $payload['total']        = $total;
+                $payload['images_phase'] = true;
+                set_transient(self::BULK_JOB_TRANSIENT . $job_id, $payload, self::BULK_JOB_TTL);
+                wp_send_json_success([
+                    'processed'   => $result['processed'],
+                    'next_offset' => $next_offset,
+                    'total'       => $total,
+                    'done'        => false,
+                    'errors'      => $result['errors'],
+                    'phase'       => 'images',
+                    'images_pct'  => 0,
+                ]);
+            }
+
+            delete_transient(self::BULK_JOB_TRANSIENT . $job_id);
+            if ($job_type === 'delete' && !$is_fast) {
+                delete_option(self::BULK_IMAGES_OPTION . $job_id);
             }
         }
 
@@ -4860,6 +4899,8 @@ class Brikpanel_Products_List {
             $was_fast = (($payload['type'] ?? '') === 'delete') && !empty($payload['params']['fast']);
 
             delete_transient(self::BULK_JOB_TRANSIENT . $job_id);
+            // Images not deleted yet stay: a stopped job deletes none of them.
+            delete_option(self::BULK_IMAGES_OPTION . $job_id);
 
             // A cancelled fast job used to skip the end-of-job work entirely,
             // leaving category counts permanently wrong for everything it had
@@ -5619,44 +5660,47 @@ class Brikpanel_Products_List {
     /**
      * Per-batch worker for bulk delete (trash or permanent).
      * Extracted from the old ajax_bulk_delete() loop.
+     *
+     * "Also delete product images" deletes nothing here. Up to 3.3.59 it
+     * deleted each product's images on the spot, also the ones another
+     * product, a category or a page still showed: a copy made with Duplicate
+     * shares the original's images, so deleting the copy took the original's
+     * photos and its category's image with it (wp.org, 30 Nov 2026). The
+     * images are only written down; once every product of the job is done,
+     * bulk_images_step() deletes the ones nothing else on the site uses.
+     *
+     * @param int[]  $parent_ids Products of this batch the user may delete.
+     * @param array  $params     The job's delete options.
+     * @param string $job_id     The job, for its list of images.
+     * @return array{processed:int, errors:array}
      */
-    private function process_delete_batch(array $parent_ids, array $params) {
+    private function process_delete_batch(array $parent_ids, array $params, $job_id = '') {
         $permanent   = !empty($params['permanent']);
         $delete_imgs = !empty($params['delete_images']);
 
         $processed = 0;
         $errors    = [];
+        $images    = [];
+        $trashed   = [];
 
         foreach ($parent_ids as $pid) {
             try {
                 if (!current_user_can('delete_post', $pid)) continue;
 
                 if ($delete_imgs) {
-                    $thumb_id = get_post_thumbnail_id($pid);
-                    if ($thumb_id) wp_delete_attachment($thumb_id, true);
-                    $gallery = get_post_meta($pid, '_product_image_gallery', true);
-                    if ($gallery) {
-                        foreach (explode(',', $gallery) as $att_id) {
-                            $att_id = (int) $att_id;
-                            if ($att_id > 0) wp_delete_attachment($att_id, true);
-                        }
-                    }
+                    $images = array_merge($images, self::product_image_ids((int) $pid, $permanent));
                 }
 
                 if ($permanent) {
                     $product = wc_get_product($pid);
                     if ($product && $product->get_type() === 'variable') {
                         foreach (brikpanel_variation_ids($product) as $vid) {
-                            if ($delete_imgs) {
-                                $vimg = get_post_thumbnail_id($vid);
-                                if ($vimg) wp_delete_attachment($vimg, true);
-                            }
                             wp_delete_post($vid, true);
                         }
                     }
                     wp_delete_post($pid, true);
-                } else {
-                    wp_trash_post($pid);
+                } elseif (wp_trash_post($pid)) {
+                    $trashed[] = (int) $pid;
                 }
                 $processed++;
             } catch (\Throwable $e) {
@@ -5664,7 +5708,302 @@ class Brikpanel_Products_List {
             }
         }
 
+        if ($delete_imgs && '' !== (string) $job_id && ($images || $trashed)) {
+            self::bulk_images_note((string) $job_id, $images, $trashed);
+        }
+
         return ['processed' => $processed, 'errors' => $errors];
+    }
+
+    // =========================================================================
+    // BULK DELETE: "Also delete product images"
+    // =========================================================================
+    //
+    // A delete job writes down the images of the products it deletes
+    // (bulk_images_note()). When its last product is done, the job does not
+    // end: the same requests go on with an image step (bulk_images_start(),
+    // bulk_images_step()). It asks Store Health's unused images scan, run on
+    // these images only, which of them nothing else on the site uses (another
+    // product or variation, a category or brand, a page, a page builder, a
+    // setting, a menu, the theme...), and deletes those. Every other image
+    // stays, and the window says how many. The products the job moved to the
+    // trash, and their variations, do not count as a use: the merchant asked
+    // for their images to go. A stopped job deletes no image.
+
+    /**
+     * The images a product shows: its main image, its gallery and, when its
+     * variations are deleted with it, theirs.
+     *
+     * @param int  $product_id
+     * @param bool $with_variations
+     * @return int[]
+     */
+    private static function product_image_ids($product_id, $with_variations) {
+        $ids = [(int) get_post_thumbnail_id($product_id)];
+        foreach (explode(',', (string) get_post_meta($product_id, '_product_image_gallery', true)) as $id) {
+            $ids[] = (int) $id;
+        }
+        if ($with_variations) {
+            $product = wc_get_product($product_id);
+            if ($product && $product->get_type() === 'variable') {
+                foreach (brikpanel_variation_ids($product, ['publish', 'private', 'trash']) as $vid) {
+                    $ids[] = (int) get_post_thumbnail_id($vid);
+                }
+            }
+        }
+        return self::id_list(implode(',', $ids));
+    }
+
+    /**
+     * Unique positive ids from a comma separated list.
+     *
+     * @param string $csv
+     * @return int[]
+     */
+    private static function id_list($csv) {
+        $ids = [];
+        foreach (explode(',', (string) $csv) as $id) {
+            $id = (int) $id;
+            if ($id > 0) {
+                $ids[$id] = true;
+            }
+        }
+        return array_keys($ids);
+    }
+
+    /**
+     * Write down, for a delete job with "Also delete product images", the
+     * images of the products a batch deleted and the products it moved to
+     * the trash.
+     *
+     * @param string $job_id
+     * @param int[]  $images
+     * @param int[]  $trashed
+     * @return void
+     */
+    private static function bulk_images_note($job_id, array $images, array $trashed) {
+        $key  = self::BULK_IMAGES_OPTION . $job_id;
+        $note = get_option($key, []);
+        if (!is_array($note)) {
+            $note = [];
+        }
+        $note += ['created' => time(), 'images' => '', 'trashed' => ''];
+        foreach (['images' => $images, 'trashed' => $trashed] as $field => $list) {
+            $list = array_filter(array_map('intval', $list));
+            if ($list) {
+                $note[$field] = ('' === (string) $note[$field] ? '' : $note[$field] . ',') . implode(',', $list);
+            }
+        }
+        update_option($key, $note, false);
+    }
+
+    /**
+     * Store Health's unused images scan, which may be loaded only with its
+     * module. The class file declares the class and nothing else.
+     *
+     * @return bool
+     */
+    private static function load_image_scanner() {
+        if (!class_exists('Brikpanel_BrikControl_Unused_Images_Scanner')) {
+            $file = BRIKPANEL_PATH . 'front-end/brikcontrol/class-brikpanel-brikcontrol-unused-images-scanner.php';
+            if (is_readable($file)) {
+                require_once $file;
+            }
+        }
+        return class_exists('Brikpanel_BrikControl_Unused_Images_Scanner')
+            && method_exists('Brikpanel_BrikControl_Unused_Images_Scanner', 'for_images');
+    }
+
+    /**
+     * Once every product of a delete job is done: start the check of the
+     * images it wrote down. False when there is nothing to check.
+     *
+     * @param string $job_id
+     * @return bool
+     */
+    private function bulk_images_start($job_id) {
+        $key  = self::BULK_IMAGES_OPTION . $job_id;
+        $note = get_option($key, null);
+        $ids  = is_array($note) ? self::id_list($note['images'] ?? '') : [];
+        if (empty($ids) || !self::load_image_scanner()) {
+            delete_option($key);
+            return false;
+        }
+
+        $note['images'] = implode(',', $ids);
+        $note['stage']  = 'scan';
+        $note['scan']   = Brikpanel_BrikControl_Unused_Images_Scanner::for_images(
+            $ids,
+            self::trashed_with_variations(self::id_list($note['trashed'] ?? ''))
+        );
+        update_option($key, $note, false);
+        return true;
+    }
+
+    /**
+     * The products a job moved to the trash that are still there, with their
+     * variations. One brought back meanwhile counts as a use again.
+     *
+     * @param int[] $ids
+     * @return int[]
+     */
+    private static function trashed_with_variations(array $ids) {
+        global $wpdb;
+        $out = [];
+        foreach (array_chunk($ids, 1000) as $part) {
+            $marks = implode(',', array_fill(0, count($part), '%d'));
+            $still = array_map('intval', (array) $wpdb->get_col($wpdb->prepare(
+                "SELECT ID FROM {$wpdb->posts} WHERE ID IN ({$marks}) AND post_type = 'product' AND post_status = 'trash'",
+                $part
+            )));
+            if (empty($still)) {
+                continue;
+            }
+            $marks = implode(',', array_fill(0, count($still), '%d'));
+            $kids  = array_map('intval', (array) $wpdb->get_col($wpdb->prepare(
+                "SELECT ID FROM {$wpdb->posts} WHERE post_parent IN ({$marks}) AND post_type = 'product_variation'",
+                $still
+            )));
+            $out = array_merge($out, $still, $kids);
+        }
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * How many of these ids are still in the Media Library.
+     *
+     * @param int[] $ids
+     * @return int
+     */
+    private static function count_attachments(array $ids) {
+        global $wpdb;
+        $n = 0;
+        foreach (array_chunk($ids, 1000) as $part) {
+            $marks = implode(',', array_fill(0, count($part), '%d'));
+            $n += (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->posts} WHERE ID IN ({$marks}) AND post_type = 'attachment'",
+                $part
+            ));
+        }
+        return $n;
+    }
+
+    /**
+     * One request of a delete job's image step: the check (the unused images
+     * scan, of the job's images only), then the deletes. Sends the answer and
+     * ends the request.
+     *
+     * The answer keeps the products' count (the window's bar stays full) and
+     * adds `phase` and `images_pct` while it works, `images_kept` at the end:
+     * how many of the images are still in the Media Library because something
+     * else uses them.
+     *
+     * @param string $job_id
+     * @param array  $payload The job.
+     * @return void
+     */
+    private function bulk_images_step($job_id, array $payload) {
+        $key   = self::BULK_IMAGES_OPTION . $job_id;
+        $total = (int) ($payload['total'] ?? 0);
+        $note  = get_option($key, null);
+        $until = microtime(true) + self::BULK_IMAGES_BUDGET;
+        $stage = is_array($note) ? (string) ($note['stage'] ?? '') : '';
+        $pct   = 0.0;
+
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(120);
+        }
+
+        if ('scan' === $stage) {
+            // Only a scan of the job's own images may decide (for_images()
+            // keeps `only`); anything else keeps every image.
+            if (!self::load_image_scanner()
+                || !Brikpanel_BrikControl_Unused_Images_Scanner::is_state($note['scan'] ?? null)
+                || !isset($note['scan']['only'])) {
+                $stage = 'done';
+            } else {
+                $scanner = new Brikpanel_BrikControl_Unused_Images_Scanner();
+                if ($scanner->step($note['scan'], self::BULK_IMAGES_BUDGET)) {
+                    $asked  = self::id_list($note['images'] ?? '');
+                    $unused = array_map('intval', array_keys(Brikpanel_BrikControl_Unused_Images_Scanner::unused_of($note['scan'])));
+                    // Never an image the job did not write down.
+                    $delete = array_values(array_intersect($unused, $asked));
+                    $note['delete']       = implode(',', $delete);
+                    $note['delete_total'] = count($delete);
+                    unset($note['scan']);
+                    $stage = 'delete';
+                } else {
+                    $progress = Brikpanel_BrikControl_Unused_Images_Scanner::progress($note['scan']);
+                    $pct      = 0.9 * (float) $progress['pct'];
+                }
+            }
+        }
+
+        if ('delete' === $stage) {
+            $left = self::id_list($note['delete'] ?? '');
+            while ($left && microtime(true) < $until) {
+                $id = (int) array_shift($left);
+                if ('attachment' === get_post_type($id) && current_user_can('delete_post', $id)) {
+                    wp_delete_attachment($id, true);
+                }
+            }
+            $note['delete'] = implode(',', $left);
+            if (empty($left)) {
+                $stage = 'done';
+            } else {
+                $all = max(1, (int) ($note['delete_total'] ?? 0));
+                $pct = 90 + 10 * (1 - count($left) / $all);
+            }
+        }
+
+        if ('scan' === $stage || 'delete' === $stage) {
+            $note['stage'] = $stage;
+            update_option($key, $note, false);
+            // The job's record lives as long as its requests keep coming.
+            set_transient(self::BULK_JOB_TRANSIENT . $job_id, $payload, self::BULK_JOB_TTL);
+            wp_send_json_success([
+                'processed'   => 0,
+                'next_offset' => $total,
+                'total'       => $total,
+                'done'        => false,
+                'errors'      => [],
+                'phase'       => 'images',
+                'images_pct'  => (int) floor(min(99, max(0, $pct))),
+            ]);
+        }
+
+        $kept = is_array($note) ? self::count_attachments(self::id_list($note['images'] ?? '')) : 0;
+        delete_option($key);
+        delete_transient(self::BULK_JOB_TRANSIENT . $job_id);
+
+        wp_send_json_success([
+            'processed'   => 0,
+            'next_offset' => $total,
+            'total'       => $total,
+            'done'        => true,
+            'errors'      => [],
+            'images_kept' => $kept,
+        ]);
+    }
+
+    /**
+     * Drop the image lists of delete jobs that stopped without a word (the
+     * tab closed and the cancel never arrived). Run when a delete job starts.
+     *
+     * @return void
+     */
+    private static function bulk_images_sweep() {
+        global $wpdb;
+        $names = (array) $wpdb->get_col($wpdb->prepare(
+            "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s LIMIT 20",
+            $wpdb->esc_like(self::BULK_IMAGES_OPTION) . '%'
+        ));
+        foreach ($names as $name) {
+            $note = get_option($name);
+            if (!is_array($note) || (int) ($note['created'] ?? 0) < time() - DAY_IN_SECONDS) {
+                delete_option($name);
+            }
+        }
     }
 
     /**
@@ -5995,23 +6334,16 @@ class Brikpanel_Products_List {
                 $any_follows = true;
             }
 
-            $attrs = $v->get_attributes();
-            $parts = [];
-            foreach ($attrs as $key => $val) {
-                if ($val === '') { $parts[] = __('Any', 'brikpanel'); continue; }
-                // The key of a non-ASCII taxonomy is its encoded name.
-                $tax = brikpanel_attr_taxonomy_from_key(str_starts_with($key, 'pa_') ? $key : 'pa_' . $key);
-                if ($tax !== '') {
-                    $term = get_term_by('slug', $val, $tax);
-                    $parts[] = $term ? html_entity_decode($term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $val;
-                } else {
-                    $parts[] = $val;
-                }
-            }
+            // A size that is sold out or running low is marked in the window
+            // (3.3.60), the same rule as the line under the Stock column. Only
+            // a published variation that counts its own stock can be.
+            $alert = ($own_count && 'publish' === $v->get_status()) ? brikpanel_stock_alert_level($v) : '';
 
             $variations[] = [
                 'id'            => $v->get_id(),
-                'name'          => implode(' / ', $parts) ?: ('#' . $v->get_id()),
+                // The same name the alerts under the Stock column use.
+                'name'          => brikpanel_variation_short_label($v),
+                'alert'         => $alert,
                 'sku'           => $v->get_sku() ?? '',
                 'regular_price' => $v->get_regular_price(),
                 'sale_price'    => $v->get_sale_price(),
@@ -6040,6 +6372,8 @@ class Brikpanel_Products_List {
             'parent'     => [
                 'shared' => $any_follows && true === $product->get_manage_stock('edit'),
                 'stock'  => $product->get_stock_quantity('edit'),
+                // The shared stock itself sold out or running low.
+                'alert'  => ($any_follows && true === $product->get_manage_stock('edit')) ? brikpanel_stock_alert_level($product) : '',
             ],
         ]);
     }

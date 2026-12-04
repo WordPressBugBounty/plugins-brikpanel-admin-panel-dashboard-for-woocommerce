@@ -65,7 +65,7 @@ if ( ! class_exists( 'Brikpanel_Dashboard_Regions' ) ) {
 			// get_option() keeps the row for the rest of the request.
 			$sig    = self::focus_signature( $is_hpos, $exclude_mp );
 			$stored = get_option( self::FOCUS_OPTION );
-			$today  = wp_date( 'Y-m-d' );
+			$today  = brikpanel_store_date( 'Y-m-d' );
 			if ( is_array( $stored ) && $today === ( $stored['day'] ?? '' ) && $sig === ( $stored['sig'] ?? '' ) ) {
 				return ! empty( $stored['on'] ) && self::data( (string) $stored['cc'] ) ? (string) $stored['cc'] : '';
 			}

@@ -365,8 +365,8 @@ class Brikpanel_Ads_Sync {
 
 	/** First day of the historical import, as a store date. */
 	private static function history_start() {
-		// self::today() is wp_date()-based, so the start has to be a store day
-		// too or the two ends of one range sit on different clocks.
+		// self::today() is a store day, so the start has to be one too or the
+		// two ends of one range sit on different clocks.
 		return brikpanel_store_date( 'Y-m-d', '-' . (int) BRIKPANEL_ADS_BACKFILL_DAYS . ' days' );
 	}
 
@@ -1211,8 +1211,12 @@ class Brikpanel_Ads_Sync {
 		return $chunks;
 	}
 
-	/** Today as YYYY-MM-DD in site-local time. */
+	/**
+	 * Today as YYYY-MM-DD in site-local time. Not wp_date(): a calendar plugin
+	 * rewrites that one to "1405-09-13" and the ad platforms refuse the range
+	 * (brikpanel_store_date_at()).
+	 */
 	private static function today() {
-		return wp_date( 'Y-m-d' );
+		return brikpanel_store_date( 'Y-m-d' );
 	}
 }

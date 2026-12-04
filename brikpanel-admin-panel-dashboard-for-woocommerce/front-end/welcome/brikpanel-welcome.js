@@ -575,9 +575,15 @@
     // admin-ajax (front-end/welcome/brikpanel-welcome-source.php), which passes
     // it on without the site address. sendBeacon so a tap followed at once by a
     // link to another screen still arrives.
+    // The first tap also brings the second question under it, "What will you
+    // use BrikPanel for most?" (one tap again): the answered question shrinks
+    // to its pick and a Change button, so the panel does not grow, and every
+    // request carries the tour's whole state (answer, note, feature), as
+    // brksoft.com keeps only the newest one.
     var source = one('[data-bw-source]');
     var sourceAnswer = '';
     var sourceNoteSent = '';
+    var sourceUse = '';
     var sourceToken = '';
     var sourceInput = null;
     var sourceMore = null;
@@ -612,6 +618,7 @@
         fd.append('answer', sourceAnswer);
         fd.append('token', sourceToken);
         fd.append('detail', note || '');
+        fd.append('feature', sourceUse);
         sourceSeq += 1;
         fd.append('seq', String(sourceSeq));
         if (navigator.sendBeacon) {
@@ -656,9 +663,38 @@
         var arrow = box.querySelector('[data-bw-source-arrow]');
         var tick = box.querySelector('[data-bw-source-tick]');
         var said = box.querySelector('[data-bw-source-live]');
+        var change = box.querySelector('[data-bw-source-change]');
+        var useBox = box.querySelector('[data-bw-use-box]');
+        var useGrid = box.querySelector('[data-bw-use-grid]');
+        var useAsk = box.querySelector('[data-bw-use-ask]');
+        var useThanks = box.querySelector('[data-bw-use-thanks]');
+        var uses = Array.prototype.slice.call(box.querySelectorAll('[data-bw-use]'));
         var sendLabel = send ? send.textContent : '';
         sourceInput = box.querySelector('[data-bw-source-input]');
         sourceToken = sourceTokenFor();
+
+        // Every tour sees the features in its own order, "Something else" last:
+        // the first places of a fixed list get taps of their own.
+        if (useGrid && uses.length > 2) {
+            var rest = uses.slice(0, -1);
+            for (var i = rest.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var swap = rest[i];
+                rest[i] = rest[j];
+                rest[j] = swap;
+            }
+            rest.concat([uses[uses.length - 1]]).forEach(function (el) {
+                useGrid.appendChild(el);
+            });
+        }
+
+        // Answered: only the pick and Change stay in the grid.
+        function collapse(on) {
+            box.classList.toggle('is-collapsed', on);
+            if (change) {
+                change.hidden = !on;
+            }
+        }
 
         function announce(text) {
             if (said && text) {
@@ -680,7 +716,12 @@
         opts.forEach(function (opt) {
             opt.addEventListener('click', function () {
                 var key = opt.getAttribute('data-bw-answer') || '';
-                if (!key || key === sourceAnswer) {
+                if (!key) {
+                    return;
+                }
+                if (key === sourceAnswer) {
+                    // Opened with Change and the same answer again: nothing new to send.
+                    collapse(true);
                     return;
                 }
                 var first = !sourceAnswer;
@@ -690,6 +731,10 @@
                     o.setAttribute('aria-pressed', o === opt ? 'true' : 'false');
                 });
                 box.classList.add('is-answered');
+                collapse(true);
+                if (useBox) {
+                    useBox.hidden = false;
+                }
 
                 var prompt = opt.getAttribute('data-bw-prompt') || '';
                 if (more && sourceInput) {
@@ -712,9 +757,45 @@
                     if (tick) {
                         tick.removeAttribute('hidden');
                     }
-                    announce(i18n.source_thanks);
+                    announce(useBox && i18n.source_more ? i18n.source_thanks + ' ' + i18n.source_more : i18n.source_thanks);
                 }
                 sourcePost('');
+            });
+        });
+
+        if (change) {
+            change.addEventListener('click', function () {
+                collapse(false);
+                var picked = box.querySelector('[data-bw-answer][aria-pressed="true"]');
+                if (picked) {
+                    picked.focus();
+                }
+            });
+        }
+
+        // The second answer: one tap, sent with the first answer and its note
+        // (the note box sends a typed note itself, or the tour does on closing).
+        uses.forEach(function (opt) {
+            opt.addEventListener('click', function () {
+                var key = opt.getAttribute('data-bw-use') || '';
+                if (!key || key === sourceUse || !sourceAnswer) {
+                    return;
+                }
+                var first = !sourceUse;
+                sourceUse = key;
+                uses.forEach(function (o) {
+                    o.setAttribute('aria-pressed', o === opt ? 'true' : 'false');
+                });
+                if (first) {
+                    if (useAsk) {
+                        useAsk.hidden = true;
+                    }
+                    if (useThanks) {
+                        useThanks.hidden = false;
+                    }
+                }
+                announce(i18n.use_thanks);
+                sourcePost(sourceNoteSent);
             });
         });
 

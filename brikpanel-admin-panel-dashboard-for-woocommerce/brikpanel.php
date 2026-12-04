@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BrikPanel: WooCommerce Admin Dashboard Theme
  * Description: Beautiful and modern Shopify-style WooCommerce admin panel & dashboard, fully free, forever.
- * Version: 3.3.59
+ * Version: 3.3.60
  * Author: Brksoft
  * Author URI: https://brksoft.com/
  * Text Domain: brikpanel
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 // =============================================================================
 // CONSTANTS
 // =============================================================================
-define('BRIKPANEL_VERSION', '3.3.59');
+define('BRIKPANEL_VERSION', '3.3.60');
 define('BRIKPANEL_PATH', plugin_dir_path(__FILE__));
 define('BRIKPANEL_URL', plugin_dir_url(__FILE__));
 define('BRIKPANEL_BASENAME', plugin_basename(__FILE__));
@@ -1407,6 +1407,10 @@ brikpanel_require('includes/brikpanel-bot-filter.php');
 // =============================================================================
 brikpanel_require('includes/brikpanel-datacenter.php');
 brikpanel_require('includes/brikpanel-human-proof.php');
+// Visit counts a calendar plugin dated in the Persian calendar, moved to the
+// right day once after the update (3.3.60). Outside is_admin(): the job runs
+// on the Action Scheduler queue.
+brikpanel_require('includes/brikpanel-calendar-repair.php');
 // The visitor's country, from the list that ships with the plugin (3.3.40).
 brikpanel_require('includes/brikpanel-ip-country.php');
 
@@ -1985,7 +1989,7 @@ function brikpanel_create_table() {
     // The store day visitor countries started being counted: the dashboard
     // says "Counted since" for a period that starts earlier. add_option()
     // writes nothing when it is already there, so only the first run sets it.
-    add_option( 'brikpanel_visitor_countries_since', wp_date( 'Y-m-d' ), '', false );
+    add_option( 'brikpanel_visitor_countries_since', brikpanel_store_date( 'Y-m-d' ), '', false );
 }
 
 /**
@@ -2346,6 +2350,11 @@ function brikpanel_maybe_upgrade_db() {
     brikpanel_enable_payment_fees_default();
     brikpanel_cartab_dedupe_recovery_credit();
     brikpanel_timezone_fix_rebuild();
+    // Visit counts a calendar plugin dated in the Persian calendar move to
+    // their right day in the background (includes/brikpanel-calendar-repair.php).
+    if (function_exists('brikpanel_calendar_repair_schedule')) {
+        brikpanel_calendar_repair_schedule();
+    }
     // A saved sidebar layout keeps its shape when a screen it lists was merged
     // into another; read-time rewriting covers the requests before this runs.
     if (function_exists('brikpanel_nav_config_migrate_stored')) {

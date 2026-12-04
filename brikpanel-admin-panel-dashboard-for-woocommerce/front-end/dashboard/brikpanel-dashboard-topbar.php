@@ -1083,8 +1083,9 @@ class Brikpanel_Dashboard_Topbar {
     private function get_notification_counts() {
         $ver    = function_exists( 'brikpanel_data_cache_ver' ) ? (int) brikpanel_data_cache_ver() : 0;
         // "Today" is part of the key: at midnight the new-customer count starts
-        // again from zero on the next poll, not a minute later.
-        $day    = wp_date( 'Y-m-d' );
+        // again from zero on the next poll, not a minute later. Dates here are
+        // math, never wp_date() (brikpanel_store_date_at() says why).
+        $day    = brikpanel_store_date( 'Y-m-d' );
         $cached = get_transient( self::COUNTS_TRANSIENT );
         if ( is_array( $cached ) && isset( $cached['ver'], $cached['data'], $cached['day'] ) && (int) $cached['ver'] === $ver
             && $cached['day'] === $day && is_array( $cached['data'] ) ) {
@@ -1121,8 +1122,8 @@ class Brikpanel_Dashboard_Topbar {
         // counted by the same code. Without the Customers page, first-time buyers
         // from WooCommerce's stats table, or registrations when it is missing.
         global $wpdb;
-        $start_local   = wp_date( 'Y-m-d 00:00:00' );
-        $end_local     = wp_date( 'Y-m-d 23:59:59' );
+        $start_local   = brikpanel_store_date( 'Y-m-d 00:00:00' );
+        $end_local     = brikpanel_store_date( 'Y-m-d 23:59:59' );
         $start_gmt     = get_gmt_from_date( $start_local );
         $end_gmt       = get_gmt_from_date( $end_local );
         $stats_table   = $wpdb->prefix . 'wc_order_stats';

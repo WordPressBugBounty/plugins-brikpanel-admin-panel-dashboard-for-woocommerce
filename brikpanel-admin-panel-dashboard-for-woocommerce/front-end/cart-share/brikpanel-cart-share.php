@@ -31,6 +31,11 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// The builder's product search: links, IDs, SKUs, words.
+if ( is_readable( __DIR__ . '/class-brikpanel-cart-share-search.php' ) ) {
+    require_once __DIR__ . '/class-brikpanel-cart-share-search.php';
+}
+
 class Brikpanel_Cart_Share {
 
     /** Query variable that carries the shared cart payload. */
@@ -448,8 +453,8 @@ class Brikpanel_Cart_Share {
                     <h2 class="brikpanel-cs-card-title"><?php esc_html_e( 'Products', 'brikpanel' ); ?></h2>
 
                     <div class="brikpanel-cs-search-field">
-                        <input type="text" id="bpcs-search" class="brikpanel-cs-search brikpanel-control" autocomplete="off" placeholder="<?php esc_attr_e( 'Search products by name or SKU…', 'brikpanel' ); ?>">
-                        <div class="brikpanel-cs-suggestions" id="bpcs-suggestions" hidden></div>
+                        <input type="text" id="bpcs-search" class="brikpanel-cs-search brikpanel-control" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bpcs-suggestions" aria-label="<?php esc_attr_e( 'Products', 'brikpanel' ); ?>" placeholder="<?php esc_attr_e( 'Search by name, SKU or link…', 'brikpanel' ); ?>">
+                        <div class="brikpanel-cs-suggestions" id="bpcs-suggestions" role="listbox" aria-label="<?php esc_attr_e( 'Products', 'brikpanel' ); ?>" hidden></div>
                     </div>
 
                     <div class="brikpanel-cs-items" id="bpcs-items">
@@ -581,7 +586,8 @@ class Brikpanel_Cart_Share {
     }
 
     // =========================================================================
-    // AJAX: product search (name / SKU), mirrors the coupons picker
+    // AJAX: product search: links, IDs, SKUs, words
+    // (class-brikpanel-cart-share-search.php)
     // =========================================================================
 
     public function ajax_search_products() {
@@ -590,60 +596,16 @@ class Brikpanel_Cart_Share {
         if ( ! current_user_can( self::CAPABILITY ) ) {
             wp_send_json_error( [ 'message' => __( 'Permission denied.', 'brikpanel' ) ] );
         }
-
-        $term = isset( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : '';
-        if ( strlen( $term ) < 2 ) {
-            wp_send_json_success( [ 'items' => [] ] );
+        if ( ! class_exists( 'Brikpanel_Cart_Share_Search' ) ) {
+            wp_send_json_error( [ 'message' => __( 'Something went wrong. Please try again.', 'brikpanel' ) ] );
         }
 
-        $ids = [];
-        if ( class_exists( 'WC_Data_Store' ) ) {
-            $data_store = WC_Data_Store::load( 'product' );
-            if ( method_exists( $data_store, 'search_products' ) ) {
-                $ids = $data_store->search_products( $term, '', false, false, 20 );
-                $ids = array_filter( array_map( 'intval', $ids ) );
-            }
-        }
+        // Tags out, the rest as sent: a link keeps its %-encoded parts, which
+        // sanitize_text_field() would strip. The search cleans it further, and
+        // every value reaches the database through $wpdb->prepare().
+        $raw = isset( $_POST['q'] ) && is_string( $_POST['q'] ) ? wp_strip_all_tags( wp_unslash( $_POST['q'] ) ) : '';
 
-        if ( empty( $ids ) ) {
-            $query = new WP_Query( [
-                'post_type'      => [ 'product' ],
-                'post_status'    => 'publish',
-                's'              => $term,
-                'posts_per_page' => 20,
-                'fields'         => 'ids',
-                'no_found_rows'  => true,
-            ] );
-            $ids = $query->posts;
-        }
-
-        $items = [];
-        foreach ( $ids as $pid ) {
-            $product = wc_get_product( $pid );
-            if ( ! $product ) {
-                continue;
-            }
-            // Only parents / simple products surface in search; variations are
-            // reached through the per-row variation picker.
-            if ( $product->is_type( 'variation' ) ) {
-                continue;
-            }
-            if ( ! $product->is_purchasable() && ! $product->is_type( 'variable' ) ) {
-                continue;
-            }
-
-            $items[] = [
-                'id'         => (int) $product->get_id(),
-                'label'      => $this->format_product_label( $product ),
-                'type'       => $product->get_type(),
-                'is_variable' => $product->is_type( 'variable' ),
-                // Decode the currency HTML entity (e.g. &#36;) so the JS can set
-                // it via textContent without showing the raw entity.
-                'price'      => html_entity_decode( wp_strip_all_tags( wc_price( (float) wc_get_price_to_display( $product ) ) ), ENT_QUOTES, 'UTF-8' ),
-            ];
-        }
-
-        wp_send_json_success( [ 'items' => $items ] );
+        wp_send_json_success( Brikpanel_Cart_Share_Search::run( $raw ) );
     }
 
     // =========================================================================
@@ -660,40 +622,16 @@ class Brikpanel_Cart_Share {
         $product_id = isset( $_POST['product_id'] ) ? (int) $_POST['product_id'] : 0;
         $product    = $product_id ? wc_get_product( $product_id ) : null;
 
-        if ( ! $product || ! $product->is_type( 'variable' ) ) {
+        if ( ! $product || ! $product->is_type( 'variable' ) || ! class_exists( 'Brikpanel_Cart_Share_Search' ) ) {
             wp_send_json_error( [ 'message' => __( 'This product has no variations.', 'brikpanel' ) ] );
         }
 
-        // Only variations that can be bought: a switched-off (private) one
-        // cannot go into a cart, so a link to it would not work.
-        $variations = [];
-        foreach ( brikpanel_variation_ids( $product, array( 'publish' ) ) as $variation_id ) {
-            $variation = wc_get_product( $variation_id );
-            if ( ! $variation || ! $variation->is_type( 'variation' ) ) {
-                continue;
-            }
-
-            $attrs = [];
-            foreach ( $variation->get_variation_attributes() as $key => $value ) {
-                if ( $value === '' ) {
-                    // "Any …" attribute — cannot build a deterministic link, skip.
-                    continue 2;
-                }
-                // Decoded first: a taxonomy named outside ASCII is keyed
-                // `attribute_pa_%d0%b2…`, so the slug used to be listed.
-                $taxonomy = brikpanel_attr_taxonomy_from_key( $key );
-                $term     = '' !== $taxonomy ? get_term_by( 'slug', $value, $taxonomy ) : false;
-                $attrs[]  = $term && ! is_wp_error( $term ) ? brikpanel_plain_name( $term->name ) : $value;
-            }
-
-            $variations[] = [
-                'id'    => (int) $variation_id,
-                'label' => implode( ' / ', $attrs ),
-                'price' => html_entity_decode( wp_strip_all_tags( wc_price( (float) wc_get_price_to_display( $variation ) ) ), ENT_QUOTES, 'UTF-8' ),
-            ];
-        }
-
-        wp_send_json_success( [ 'variations' => $variations ] );
+        // Only variations that can be bought: a switched-off (private) one, one
+        // without a price or with an "Any …" option cannot go into a cart from
+        // a link. The search offers the same set.
+        wp_send_json_success( [
+            'variations' => Brikpanel_Cart_Share_Search::picker_variations( Brikpanel_Cart_Share_Search::shareable_variations( $product ) ),
+        ] );
     }
 
     // =========================================================================
@@ -855,7 +793,7 @@ class Brikpanel_Cart_Share {
      * @param WC_Coupon $coupon
      * @return array{id:int,code:string,summary:string,state:string,note:string}
      */
-    private static function coupon_payload( $coupon ) {
+    public static function coupon_payload( $coupon ) {
         $state = '';
         $note  = '';
 
@@ -1005,7 +943,14 @@ class Brikpanel_Cart_Share {
     // HELPERS
     // =========================================================================
 
-    private function format_product_label( $product ) {
+    /**
+     * A product's name for the builder: "Name (SKU)", or "Name (#ID)" when it
+     * has no SKU.
+     *
+     * @param WC_Product $product
+     * @return string
+     */
+    public static function product_label( $product ) {
         // Plain text for the builder (textContent); stored names can hold "&amp;".
         $name = brikpanel_plain_label( $product->get_name() );
         $sku  = $product->get_sku();

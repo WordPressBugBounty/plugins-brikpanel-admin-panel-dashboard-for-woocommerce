@@ -108,5 +108,5 @@ function brikpanel_returns_format_moment( $utc ) {
 	}
 	$format = function_exists( 'brikpanel_datetime_format' ) ? brikpanel_datetime_format() : get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 	/* translators: 1: date and time, 2: offset to UTC such as +03:00 */
-	return sprintf( __( '%1$s (UTC%2$s)', 'brikpanel' ), wp_date( $format, $ts ), wp_date( 'P', $ts ) );
+	return sprintf( __( '%1$s (UTC%2$s)', 'brikpanel' ), wp_date( $format, $ts ), brikpanel_store_date_at( 'P', $ts ) );
 }

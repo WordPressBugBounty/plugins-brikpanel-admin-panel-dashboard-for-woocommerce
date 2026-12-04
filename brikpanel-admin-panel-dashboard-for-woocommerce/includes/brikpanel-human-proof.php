@@ -78,12 +78,13 @@ function brikpanel_human_cookie_name() {
 }
 
 /**
- * The store's calendar day, the one every counter writes.
+ * The store's calendar day, the one every counter writes. Not wp_date():
+ * a calendar plugin rewrites that one (brikpanel_store_date_at()).
  *
  * @return string Y-m-d.
  */
 function brikpanel_human_today() {
-    return wp_date( 'Y-m-d' );
+    return brikpanel_store_date( 'Y-m-d' );
 }
 
 /**

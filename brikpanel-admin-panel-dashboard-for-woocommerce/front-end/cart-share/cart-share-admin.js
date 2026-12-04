@@ -12,11 +12,17 @@
     var i18n = cfg.i18n || {};
 
     var els = {};
-    var rows = [];          // [{ uid, productId, name, isVariable, variationId, variationLabel, variations, qty }]
+    var rows = [];          // [{ uid, productId, name, isVariable, variationId, variations, loadingVariations, qty }]
     var uidSeq = 0;
+
+    // Product search.
     var searchTimer = null;
+    var searchSeq = 0;          // a slower, older answer never replaces a newer one
+    var searching = false;      // typed or pasted, answer not in yet
+    var pendingEnter = false;   // Enter pressed before the answer came
     var activeSuggestion = -1;
-    var lastResults = [];
+    var searchRows = [];        // rows on screen: { kind: 'bundle', bundle } or { kind: 'item', item }
+    var searchItems = [];       // every product of the answer: "Add all" adds them
 
     // Coupon box.
     var coupon = null;          // the coupon on the link: { id, code, summary }
@@ -86,164 +92,366 @@
     }
 
     // ---------------------------------------------------------------------
-    // Search
+    // Search: words, an ID or SKU, or links (a product's, a cart link, a
+    // whole customer message). The server reads them all
+    // (class-brikpanel-cart-share-search.php); this draws the answer.
     // ---------------------------------------------------------------------
 
-    function onSearchInput() {
+    function onSearchInput( e ) {
         var term = els.search.value.trim();
         clearTimeout( searchTimer );
+        // The rows on screen answer the old text: Enter must not take one.
+        activeSuggestion = -1;
+        highlight( false );
         if ( term.length < 2 ) {
+            searchSeq++;
+            searching = false;
+            pendingEnter = false;
             hideSuggestions();
             return;
         }
+        searching = true;
+        // A paste is complete at once; typing waits for a pause.
+        var wait = e && e.inputType === 'insertFromPaste' ? 0 : 220;
         searchTimer = setTimeout( function () {
             runSearch( term );
-        }, 220 );
+        }, wait );
+    }
+
+    // A customer's message pasted whole: its line breaks become spaces.
+    // Chrome drops them in a one-line box, which glues two links together.
+    function onSearchPaste( e ) {
+        var data = e.clipboardData;
+        var text = data && data.getData ? data.getData( 'text/plain' ) : '';
+        if ( ! text || ! /[\r\n]/.test( text ) ) {
+            return;
+        }
+        e.preventDefault();
+        var flat = text.replace( /\s*[\r\n]+\s*/g, ' ' ).trim();
+        var el = els.search;
+        var start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+        var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+        el.value = el.value.slice( 0, start ) + flat + el.value.slice( end );
+        el.setSelectionRange( start + flat.length, start + flat.length );
+        onSearchInput( { inputType: 'insertFromPaste' } );
     }
 
     function runSearch( term ) {
-        renderSuggestions( [ { loading: true } ] );
+        var seq = ++searchSeq;
+        // Keep the rows on screen while typing; only an empty box says "Searching".
+        if ( els.suggestions.hidden ) {
+            renderMessage( t( 'searching' ) );
+        }
         ajax( 'brikpanel_cartshare_search_products', { q: term } ).then( function ( res ) {
-            if ( ! res || ! res.success ) {
+            if ( seq !== searchSeq ) {
+                return;
+            }
+            var enter = pendingEnter;
+            searching = false;
+            pendingEnter = false;
+            // The box was left meanwhile.
+            if ( document.activeElement !== els.search || ! res || ! res.success || ! res.data ) {
                 hideSuggestions();
                 return;
             }
-            lastResults = res.data.items || [];
-            renderSuggestions( lastResults );
+            renderSuggestions( res.data );
+            if ( enter && activeSuggestion >= 0 ) {
+                chooseSuggestion( activeSuggestion );
+            }
         } ).catch( function () {
-            hideSuggestions();
+            if ( seq === searchSeq ) {
+                searching = false;
+                pendingEnter = false;
+                hideSuggestions();
+            }
         } );
     }
 
-    function renderSuggestions( items ) {
-        var box = els.suggestions;
-        box.innerHTML = '';
+    function mutedRow( text ) {
+        var row = document.createElement( 'div' );
+        row.className = 'brikpanel-cs-suggestion is-muted';
+        row.textContent = text;
+        return row;
+    }
+
+    function renderMessage( text ) {
+        els.suggestions.innerHTML = '';
+        searchRows = [];
         activeSuggestion = -1;
+        els.search.removeAttribute( 'aria-activedescendant' );
+        els.suggestions.appendChild( mutedRow( text ) );
+        showSuggestions();
+    }
 
-        if ( items.length === 1 && items[ 0 ].loading ) {
-            var l = document.createElement( 'div' );
-            l.className = 'brikpanel-cs-suggestion is-muted';
-            l.textContent = t( 'searching' );
-            box.appendChild( l );
-            box.hidden = false;
-            return;
+    function renderSuggestions( data ) {
+        var box = els.suggestions;
+        var items = Array.isArray( data.items ) ? data.items : [];
+
+        box.innerHTML = '';
+        searchRows = [];
+        searchItems = items;
+        activeSuggestion = -1;
+        els.search.removeAttribute( 'aria-activedescendant' );
+
+        if ( data.bundle && items.length ) {
+            searchRows.push( { kind: 'bundle', bundle: data.bundle } );
         }
-
-        if ( ! items.length ) {
-            var none = document.createElement( 'div' );
-            none.className = 'brikpanel-cs-suggestion is-muted';
-            none.textContent = t( 'no_results' );
-            box.appendChild( none );
-            box.hidden = false;
-            return;
-        }
-
-        items.forEach( function ( item, idx ) {
-            var row = document.createElement( 'div' );
-            row.className = 'brikpanel-cs-suggestion';
-            row.setAttribute( 'data-idx', String( idx ) );
-
-            var name = document.createElement( 'span' );
-            name.className = 'brikpanel-cs-suggestion-name';
-            name.textContent = item.label;
-            row.appendChild( name );
-
-            var meta = document.createElement( 'span' );
-            meta.className = 'brikpanel-cs-suggestion-meta';
-            meta.textContent = item.is_variable ? t( 'variable_badge' ) : item.price;
-            row.appendChild( meta );
-
-            row.addEventListener( 'mousedown', function ( e ) {
-                e.preventDefault();
-                addProduct( item );
-            } );
-            box.appendChild( row );
+        items.forEach( function ( item ) {
+            searchRows.push( { kind: 'item', item: item } );
         } );
-        box.hidden = false;
+
+        if ( ! searchRows.length ) {
+            renderMessage( data.empty || t( 'no_results' ) );
+            return;
+        }
+
+        searchRows.forEach( function ( row, idx ) {
+            box.appendChild( row.kind === 'bundle' ? buildBundleRow( row.bundle, idx ) : buildItemRow( row.item, idx ) );
+        } );
+        if ( data.notice ) {
+            box.appendChild( mutedRow( data.notice ) );
+        }
+        box.scrollTop = 0;
+        showSuggestions();
+
+        // A link, an ID or an exact SKU names what was meant: Enter takes it.
+        if ( data.strong ) {
+            activeSuggestion = 0;
+            highlight( false );
+        }
+    }
+
+    function optionRow( idx, className ) {
+        var row = document.createElement( 'div' );
+        row.id = 'bpcs-option-' + idx;
+        row.className = className;
+        row.setAttribute( 'role', 'option' );
+        row.setAttribute( 'aria-selected', 'false' );
+        row.setAttribute( 'data-idx', String( idx ) );
+        row.addEventListener( 'mousedown', function ( e ) {
+            e.preventDefault();
+            chooseSuggestion( idx );
+        } );
+        return row;
+    }
+
+    function textSpan( className, text ) {
+        var span = document.createElement( 'span' );
+        span.className = className;
+        span.textContent = text;
+        return span;
+    }
+
+    // Name (with "2 ×" from a cart link) over the variation it adds; the
+    // price and "Out of stock" at the end.
+    function buildItemRow( item, idx ) {
+        var row = optionRow( idx, 'brikpanel-cs-suggestion' );
+
+        var main = textSpan( 'brikpanel-cs-suggestion-main', '' );
+        main.appendChild( textSpan( 'brikpanel-cs-suggestion-name', item.qty_label ? item.qty_label + ' ' + item.label : item.label ) );
+        if ( item.variation_label ) {
+            main.appendChild( textSpan( 'brikpanel-cs-suggestion-sub', item.variation_label ) );
+        }
+        row.appendChild( main );
+
+        var end = textSpan( 'brikpanel-cs-suggestion-end', '' );
+        end.appendChild( textSpan( 'brikpanel-cs-suggestion-meta', item.is_variable && ! item.variation_id ? t( 'variable_badge' ) : item.price ) );
+        if ( item.note ) {
+            end.appendChild( textSpan( 'brikpanel-cs-suggestion-note', item.note ) );
+        }
+        row.appendChild( end );
+
+        return row;
+    }
+
+    // "Add all 3 products" over what else the link carries (its coupon,
+    // "Send straight to checkout"); a coupon that cannot be used is red.
+    function buildBundleRow( bundle, idx ) {
+        var row = optionRow( idx, 'brikpanel-cs-suggestion brikpanel-cs-suggestion-all' );
+        row.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+        var main = textSpan( 'brikpanel-cs-suggestion-main', '' );
+        main.appendChild( textSpan( 'brikpanel-cs-suggestion-name', bundle.label ) );
+        if ( Array.isArray( bundle.detail ) && bundle.detail.length ) {
+            var sub = textSpan( 'brikpanel-cs-suggestion-sub', '' );
+            bundle.detail.forEach( function ( part, i ) {
+                if ( i ) {
+                    sub.appendChild( document.createTextNode( ' · ' ) );
+                }
+                sub.appendChild( textSpan( part.warn ? 'brikpanel-cs-suggestion-warn' : '', part.text ) );
+            } );
+            main.appendChild( sub );
+        }
+        row.appendChild( main );
+
+        return row;
+    }
+
+    function showSuggestions() {
+        els.suggestions.hidden = false;
+        els.search.setAttribute( 'aria-expanded', 'true' );
     }
 
     function hideSuggestions() {
         els.suggestions.hidden = true;
         els.suggestions.innerHTML = '';
+        searchRows = [];
         activeSuggestion = -1;
+        els.search.setAttribute( 'aria-expanded', 'false' );
+        els.search.removeAttribute( 'aria-activedescendant' );
     }
 
     function onSearchKeydown( e ) {
-        var box = els.suggestions;
-        if ( box.hidden ) {
+        if ( e.key === 'Escape' ) {
+            hideSuggestions();
             return;
         }
-        var options = box.querySelectorAll( '.brikpanel-cs-suggestion:not(.is-muted)' );
-        if ( ! options.length ) {
+        if ( e.key === 'Enter' ) {
+            if ( ! els.suggestions.hidden && activeSuggestion >= 0 && searchRows[ activeSuggestion ] ) {
+                e.preventDefault();
+                chooseSuggestion( activeSuggestion );
+            } else if ( searching ) {
+                // Pasted, then Enter before the answer: a sure match is taken when it comes.
+                e.preventDefault();
+                pendingEnter = true;
+            }
+            return;
+        }
+        if ( els.suggestions.hidden || ! searchRows.length ) {
             return;
         }
         if ( e.key === 'ArrowDown' ) {
             e.preventDefault();
-            activeSuggestion = Math.min( activeSuggestion + 1, options.length - 1 );
-            highlight( options );
+            activeSuggestion = Math.min( activeSuggestion + 1, searchRows.length - 1 );
+            highlight( true );
         } else if ( e.key === 'ArrowUp' ) {
             e.preventDefault();
             activeSuggestion = Math.max( activeSuggestion - 1, 0 );
-            highlight( options );
-        } else if ( e.key === 'Enter' ) {
-            if ( activeSuggestion >= 0 && options[ activeSuggestion ] ) {
-                e.preventDefault();
-                var idx = parseInt( options[ activeSuggestion ].getAttribute( 'data-idx' ), 10 );
-                if ( lastResults[ idx ] ) {
-                    addProduct( lastResults[ idx ] );
-                }
-            }
-        } else if ( e.key === 'Escape' ) {
-            hideSuggestions();
+            highlight( true );
         }
     }
 
-    function highlight( options ) {
-        options.forEach( function ( o, i ) {
-            o.classList.toggle( 'is-active', i === activeSuggestion );
+    // `scroll`: keyboard moves bring the row into view inside the list; a
+    // row picked for the keyboard on arrival never scrolls the page.
+    function highlight( scroll ) {
+        var active = null;
+        Array.prototype.forEach.call( els.suggestions.querySelectorAll( '[data-idx]' ), function ( row ) {
+            var on = parseInt( row.getAttribute( 'data-idx' ), 10 ) === activeSuggestion;
+            row.classList.toggle( 'is-active', on );
+            row.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+            if ( on ) {
+                active = row;
+            }
         } );
+        if ( active ) {
+            els.search.setAttribute( 'aria-activedescendant', active.id );
+            if ( scroll ) {
+                active.scrollIntoView( { block: 'nearest' } );
+            }
+        } else {
+            els.search.removeAttribute( 'aria-activedescendant' );
+        }
+    }
+
+    function chooseSuggestion( idx ) {
+        var row = searchRows[ idx ];
+        if ( ! row ) {
+            return;
+        }
+        if ( row.kind === 'bundle' ) {
+            addItems( searchItems, row.bundle );
+        } else {
+            addItems( [ row.item ], null );
+        }
     }
 
     // ---------------------------------------------------------------------
     // Rows
     // ---------------------------------------------------------------------
 
-    function addProduct( item ) {
-        // Collapse duplicates of a simple product into a quantity bump.
-        if ( ! item.is_variable ) {
-            var existing = rows.filter( function ( r ) {
-                return r.productId === item.id && ! r.isVariable;
-            } )[ 0 ];
-            if ( existing ) {
-                existing.qty += 1;
-                els.search.value = '';
-                hideSuggestions();
-                renderRows();
-                updateLink();
-                return;
+    /**
+     * Products picked in the search, with the variation and quantity they
+     * came with. "Add all" from a cart link also brings its coupon and
+     * checkout switch.
+     */
+    function addItems( items, bundle ) {
+        var load = [];
+        items.forEach( function ( item ) {
+            var uid = addRow( item );
+            if ( uid ) {
+                load.push( uid );
+            }
+        } );
+
+        // An answer still on its way is no longer wanted.
+        searchSeq++;
+        clearTimeout( searchTimer );
+        searching = false;
+        pendingEnter = false;
+        els.search.value = '';
+        hideSuggestions();
+        els.search.focus();
+
+        if ( bundle ) {
+            if ( bundle.coupon && els.couponSearch ) {
+                if ( els.couponNew && ! els.couponNew.hidden ) {
+                    closeCreateForm();
+                }
+                setCoupon( bundle.coupon );
+            }
+            if ( bundle.checkout && els.checkout ) {
+                els.checkout.checked = true;
             }
         }
 
-        rows.push( {
+        renderRows();
+        updateLink();
+        load.forEach( loadVariations );
+    }
+
+    /**
+     * One product into the list; the same product (and variation) again is
+     * more of it, not a second line. Returns the new row's uid when its
+     * variations still have to be loaded.
+     */
+    function addRow( item ) {
+        var qty = Math.max( 1, parseInt( item.qty, 10 ) || 1 );
+        var variationId = parseInt( item.variation_id, 10 ) || 0;
+        var existing = rows.filter( function ( r ) {
+            if ( r.productId !== item.id ) {
+                return false;
+            }
+            return item.is_variable ? variationId > 0 && r.variationId === variationId : ! r.isVariable;
+        } )[ 0 ];
+        if ( existing ) {
+            existing.qty += qty;
+            return 0;
+        }
+
+        var row = {
             uid: ++uidSeq,
             productId: item.id,
             name: item.label,
             isVariable: !! item.is_variable,
-            variationId: 0,
-            variationLabel: '',
-            variations: null,
+            variationId: item.is_variable ? variationId : 0,
+            variations: item.is_variable && Array.isArray( item.variations ) ? item.variations : null,
             loadingVariations: false,
-            qty: 1,
-        } );
+            qty: qty,
+        };
+        if ( row.variations ) {
+            keepListedVariation( row );
+        }
+        rows.push( row );
 
-        els.search.value = '';
-        hideSuggestions();
-        els.search.focus();
-        renderRows();
-        updateLink();
+        return row.isVariable && ! row.variations ? row.uid : 0;
+    }
 
-        if ( item.is_variable ) {
-            loadVariations( uidSeq );
+    // A variation the picker does not offer (switched off meanwhile) is not kept.
+    function keepListedVariation( row ) {
+        if ( row.variationId && ! ( row.variations || [] ).some( function ( v ) {
+            return v.id === row.variationId;
+        } ) ) {
+            row.variationId = 0;
         }
     }
 
@@ -262,11 +470,15 @@
             } else {
                 row.variations = [];
             }
+            keepListedVariation( row );
             renderRows();
+            updateLink();
         } ).catch( function () {
             row.loadingVariations = false;
             row.variations = [];
+            row.variationId = 0;
             renderRows();
+            updateLink();
         } );
     }
 
@@ -406,7 +618,8 @@
         ( row.variations || [] ).forEach( function ( v ) {
             var opt = document.createElement( 'option' );
             opt.value = String( v.id );
-            opt.textContent = v.label + ' · ' + v.price;
+            // "Out of stock" too: the customer could not buy it from the link.
+            opt.textContent = v.label + ' · ' + v.price + ( v.note ? ' · ' + v.note : '' );
             if ( v.id === row.variationId ) {
                 opt.selected = true;
             }
@@ -1009,9 +1222,22 @@
         cfg.canNativeShare = !! navigator.share;
 
         els.search.addEventListener( 'input', onSearchInput );
+        els.search.addEventListener( 'paste', onSearchPaste );
         els.search.addEventListener( 'keydown', onSearchKeydown );
         els.search.addEventListener( 'blur', function () {
-            setTimeout( hideSuggestions, 150 );
+            setTimeout( function () {
+                if ( document.activeElement !== els.search ) {
+                    hideSuggestions();
+                }
+            }, 150 );
+        } );
+        // Back in the box with text still in it: its answer again.
+        els.search.addEventListener( 'focus', function () {
+            var term = els.search.value.trim();
+            if ( term.length >= 2 && els.suggestions.hidden ) {
+                searching = true;
+                runSearch( term );
+            }
         } );
         els.copy.addEventListener( 'click', copyLink );
         if ( els.nativeShare ) {

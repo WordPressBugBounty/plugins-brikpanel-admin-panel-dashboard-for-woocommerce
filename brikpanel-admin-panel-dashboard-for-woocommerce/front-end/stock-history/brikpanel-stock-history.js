@@ -49,9 +49,12 @@
 			});
 	}
 
-	// "12 → 9" with the change as its own badge.
+	// "12 → 9" with the change as its own badge. The box always runs left to
+	// right, like the numbers in it: a right-to-left admin (Arabic) drew it
+	// backwards, "3- 9 → 12", the arrow pointing at the old quantity and the
+	// sign behind the number. dir="ltr" also isolates it from the row.
 	function changeNode(row) {
-		var box = el('span', { className: 'brikpanel-sh-change' });
+		var box = el('span', { className: 'brikpanel-sh-change', dir: 'ltr' });
 		box.appendChild(el('span', { className: 'brikpanel-sh-qty' }, row.old));
 		box.appendChild(el('span', { className: 'brikpanel-sh-arrow', 'aria-hidden': 'true' }, '→')); // i18n-ignore: arrow sign, not text.
 		box.appendChild(el('span', { className: 'brikpanel-sh-qty brikpanel-sh-qty--new' }, row.new));

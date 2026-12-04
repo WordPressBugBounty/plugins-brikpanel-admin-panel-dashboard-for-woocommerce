@@ -928,7 +928,7 @@ function brikpanel_order_export_download() {
 	}
 
 	$ext   = 'xlsx' === $job['format'] ? 'xlsx' : 'csv';
-	$stamp = wp_date( 'Y-m-d-Hi' );
+	$stamp = brikpanel_store_date( 'Y-m-d-Hi' );
 	/* translators: File name of the orders export, before the date: lowercase, no spaces. */
 	$base  = sanitize_file_name( _x( 'orders', 'export file name', 'brikpanel' ) );
 	$ascii = sanitize_file_name( remove_accents( $base ) );

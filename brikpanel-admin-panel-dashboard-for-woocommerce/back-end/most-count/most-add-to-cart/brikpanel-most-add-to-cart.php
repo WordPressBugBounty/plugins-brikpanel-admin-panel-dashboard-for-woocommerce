@@ -71,7 +71,7 @@ function brikpanel_cart_addition_ledger( $product_id ) {
         return $unknown;
     }
 
-    $today = wp_date( 'Y-m-d' );
+    $today = brikpanel_store_date( 'Y-m-d' );
     $raw   = $wc->session->get( BRIKPANEL_CART_LEDGER_KEY );
 
     // Our stamp, not the day: a session carried over from yesterday belongs to
@@ -218,7 +218,7 @@ function brikpanel_count_product_cart_addition( $product_id ) {
 
     global $wpdb;
     $table_name   = $wpdb->prefix . 'brikpanel_cart_tracking';
-    $current_date = wp_date( 'Y-m-d' );
+    $current_date = brikpanel_store_date( 'Y-m-d' );
     $day_start    = $current_date . ' 00:00:00';
     $day_end      = $current_date . ' 23:59:59';
 

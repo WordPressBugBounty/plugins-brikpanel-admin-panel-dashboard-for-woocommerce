@@ -254,14 +254,16 @@ class Brikpanel_Sheets_Reports_Sync {
 		$rows = [];
 		foreach ( $windows as $label => $seconds ) {
 			$end_gmt     = gmdate( 'Y-m-d H:i:s' );
-			$end_local   = wp_date( 'Y-m-d H:i:s' );
+			// Store-clock bounds for the date math, never wp_date(): a calendar
+			// plugin rewrites that one (brikpanel_store_date_at()).
+			$end_local   = brikpanel_store_date( 'Y-m-d H:i:s' );
 			if ( $seconds === null ) {
 				$start_gmt   = '1970-01-01 00:00:00';
 				$start_local = '1970-01-01 00:00:00';
 				$rev_start   = null; // brikpanel_get_total_revenue: null = all time
 			} else {
 				$start_gmt   = gmdate( 'Y-m-d H:i:s', time() - $seconds );
-				$start_local = wp_date( 'Y-m-d H:i:s', time() - $seconds );
+				$start_local = brikpanel_store_date_at( 'Y-m-d H:i:s', time() - $seconds );
 				$rev_start   = $start_gmt;
 			}
 

@@ -198,6 +198,9 @@ function brikpanel_prime_keys_admin() {
 		'brikpanel_nav_index_transients_cleared',
 		'brikpanel_var_stock_fix2_done',
 		'brikpanel_var_stock_fix2_cursor',
+		// Visit dates repair state, read by brikpanel_calendar_repair_nudge()
+		// on admin_init (includes/brikpanel-calendar-repair.php).
+		'brikpanel_calendar_days_repair',
 
 		// Review nag, newsletter lead outbox, and what the one-ask-at-a-time
 		// rule reads on every admin screen (includes/brikpanel-asks.php).
@@ -387,6 +390,9 @@ function brikpanel_option_autoload_map() {
 		'brikpanel_ea_subscribed'                   => true,
 		// Written once, when the first sequential order number is given.
 		'brikpanel_order_numbers_used'              => true,
+		// Visit dates repair (3.3.60): 'pending', then 'done'. Read on every
+		// admin request while a move is pending.
+		'brikpanel_calendar_days_repair'            => true,
 	);
 }
 

@@ -159,7 +159,7 @@ function brikpanel_classify_traffic_source( $referrer, $landing_url = '', $site_
 function brikpanel_record_traffic_source( $channel, $host ) {
     global $wpdb;
     $table = $wpdb->prefix . 'brikpanel_referrers';
-    $today = wp_date( 'Y-m-d' );
+    $today = brikpanel_store_date( 'Y-m-d' );
 
     // Keep the indexed host column within bounds (190 chars, utf8mb4-safe).
     if ( strlen( $host ) > 190 ) {
@@ -200,7 +200,7 @@ function brikpanel_record_visitor_country( $country ) {
         "INSERT INTO {$table} (date_column, country, visitors)
          VALUES (%s, %s, 1)
          ON DUPLICATE KEY UPDATE visitors = visitors + 1",
-        wp_date( 'Y-m-d' ),
+        brikpanel_store_date( 'Y-m-d' ),
         $country
     ) );
     $wpdb->suppress_errors( $quiet );
@@ -254,7 +254,7 @@ function brikpanel_record_campaign_visit( $raw ) {
     }
 
     $table = $wpdb->prefix . 'brikpanel_campaign_visits';
-    $today = wp_date( 'Y-m-d' );
+    $today = brikpanel_store_date( 'Y-m-d' );
 
     // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     $updated = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET hits = hits + 1 WHERE date_column = %s AND campaign = %s", $today, $campaign ) );
@@ -316,7 +316,7 @@ function brikpanel_record_visitor_view( $referrer = '', $landing_url = '', $appl
 
     global $wpdb;
     $table       = $wpdb->prefix . 'brikpanel_visitors';
-    $today       = wp_date( 'Y-m-d' );
+    $today       = brikpanel_store_date( 'Y-m-d' );
     $device      = brikpanel_detect_device_type();
     $device_col  = $device . '_count';
     $valid_cols  = [ 'mobile_count', 'tablet_count', 'desktop_count' ];

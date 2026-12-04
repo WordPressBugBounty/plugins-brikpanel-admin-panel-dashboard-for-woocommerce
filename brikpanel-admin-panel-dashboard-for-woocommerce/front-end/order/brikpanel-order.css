@@ -728,6 +728,12 @@ body.brikpanel-modern-edit.bp-order-ready #poststuff {
 	height: 16px;
 }
 
+/* Printed before: the green dot (span.brikpanel-print-dot, drawn by
+   front-end/orders/brikpanel-order-print-mark.css) sits on the button's top corner. */
+.brikpanel-order-header__print.is-printed {
+	position: relative;
+}
+
 /* ---- Header levels (field test B10) ----
    Set by front-end/shared/brikpanel-fit-row.js from the bar's real width, in
    this order: Screen Options keeps only its icon, the date goes, the back link

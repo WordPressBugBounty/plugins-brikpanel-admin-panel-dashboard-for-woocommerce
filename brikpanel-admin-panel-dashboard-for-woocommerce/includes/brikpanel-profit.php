@@ -646,6 +646,251 @@ function brikpanel_profit_coupons( $start_gmt, $end_gmt, $exclude_marketplace = 
 }
 
 /**
+ * Order statuses whose refunds brikpanel_profit_refunds_outside_sales() leaves
+ * out: the valid-sales list (their refunds are already in Returns) and records
+ * that are not real orders. A trashed order drops out of every figure while
+ * its refunds are not trashed with it; drafts and checkout drafts never took
+ * money.
+ *
+ * @return string[]
+ */
+function brikpanel_profit_outside_sales_skip_statuses() {
+	return array_values( array_unique( array_merge(
+		brikpanel_paid_order_statuses(),
+		[ 'trash', 'wc-trash', 'auto-draft', 'wc-auto-draft', 'draft', 'wc-draft', 'checkout-draft', 'wc-checkout-draft' ]
+	) ) );
+}
+
+/**
+ * Money handed back on orders the sales figures leave out, for orders created
+ * inside [$start_gmt, $end_gmt], in the store currency.
+ *
+ * A fully refunded order (status Refunded) or an order refunded and then
+ * cancelled is not a sale, so Revenue never counts it, and Returns
+ * (brikpanel_profit_refund_totals()) only takes refunds on sales. It still was
+ * money that came in and went back: the Revenue list adds this amount to BOTH
+ * Gross sales and Returns, so those two lines match what came in and what was
+ * refunded, while the Revenue they arrive at stays the same (wp.org, Andy,
+ * December 2026). An order cancelled without ever being paid has no refund and
+ * adds nothing.
+ *
+ * Same basis as the refund query: by the order's creation date, at the order's
+ * rate, admin orders (and, when asked, marketplace orders) left out.
+ *
+ * @param string $start_gmt           Y-m-d H:i:s (UTC)
+ * @param string $end_gmt             Y-m-d H:i:s (UTC)
+ * @param bool   $exclude_marketplace Match the order basis of the revenue.
+ * @return float POSITIVE amount.
+ */
+function brikpanel_profit_refunds_outside_sales( $start_gmt, $end_gmt, $exclude_marketplace = false ) {
+	global $wpdb;
+
+	$is_hpos = get_option( 'woocommerce_custom_orders_table_enabled' ) === 'yes';
+	$skip    = brikpanel_profit_outside_sales_skip_statuses();
+	$sp      = implode( ', ', array_fill( 0, count( $skip ), '%s' ) );
+
+	if ( $is_hpos ) {
+		$f    = brikpanel_profit_fx_factor_sql( 'bpfx', 'o.total_amount' );
+		$sql  = "SELECT COALESCE(SUM(ABS(r.total_amount) * {$f}), 0)
+			FROM {$wpdb->prefix}wc_orders r
+			INNER JOIN {$wpdb->prefix}wc_orders o ON o.id = r.parent_order_id
+			LEFT JOIN {$wpdb->prefix}wc_orders_meta bpfx ON bpfx.order_id = o.id AND bpfx.meta_key = %s AND " . brikpanel_sql_first_meta_guard( 'order', 'bpfx' ) . "
+			WHERE r.type = 'shop_order_refund'
+			  AND o.type = 'shop_order' AND o.status IS NOT NULL AND o.status NOT IN ($sp)
+			  AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s";
+		$excl = brikpanel_admin_order_exclusion_sql( true );
+		// Both wc_orders rows own a customer_id column (NULL on the refund).
+		if ( ! empty( $excl['sql'] ) ) {
+			$excl['sql'] = str_replace( 'customer_id', 'o.customer_id', $excl['sql'] );
+		}
+	} else {
+		$f    = brikpanel_profit_fx_factor_sql( 'bpfx', "CAST(COALESCE(tot.meta_value, '0') AS DECIMAL(20,4))" );
+		$sql  = "SELECT COALESCE(SUM(CAST(IFNULL(ra.meta_value, '0') AS DECIMAL(20,4)) * {$f}), 0)
+			FROM {$wpdb->posts} r
+			INNER JOIN {$wpdb->posts} o ON o.ID = r.post_parent
+			LEFT JOIN {$wpdb->postmeta} ra ON ra.post_id = r.ID AND ra.meta_key = '_refund_amount' AND " . brikpanel_sql_first_meta_guard( 'post', 'ra' ) . "
+			LEFT JOIN {$wpdb->postmeta} tot ON tot.post_id = o.ID AND tot.meta_key = '_order_total' AND " . brikpanel_sql_first_meta_guard( 'post', 'tot' ) . "
+			LEFT JOIN {$wpdb->postmeta} bpfx ON bpfx.post_id = o.ID AND bpfx.meta_key = %s AND " . brikpanel_sql_first_meta_guard( 'post', 'bpfx' ) . "
+			WHERE r.post_type = 'shop_order_refund'
+			  AND o.post_type = 'shop_order' AND o.post_status NOT IN ($sp)
+			  AND o.post_date_gmt >= %s AND o.post_date_gmt <= %s";
+		$excl = brikpanel_admin_order_exclusion_sql( false, 'o.ID' );
+	}
+	// The meta key's placeholder sits in a JOIN, ahead of the WHERE's.
+	$args = array_merge( [ brikpanel_profit_fx_meta_key() ], $skip, [ $start_gmt, $end_gmt ] );
+
+	if ( ! empty( $excl['sql'] ) ) {
+		$sql .= $excl['sql'];
+		$args = array_merge( $args, $excl['args'] );
+	}
+
+	$mp = brikpanel_profit_marketplace_excl( $exclude_marketplace, $is_hpos, $is_hpos ? 'o.id' : 'o.ID' );
+	if ( ! empty( $mp['sql'] ) ) {
+		$sql .= $mp['sql'];
+		$args = array_merge( $args, $mp['args'] );
+	}
+
+	// Rounded to the shop's decimals: the same amount lands on two lines, and
+	// the two printed figures must still subtract to the printed Revenue.
+	$decimals = function_exists( 'wc_get_price_decimals' ) ? wc_get_price_decimals() : 2;
+	$amount   = round( (float) $wpdb->get_var( $wpdb->prepare( $sql, $args ) ), $decimals ); // phpcs:ignore
+
+	/**
+	 * Filter the money refunded on orders outside the valid-sales statuses,
+	 * which the Revenue list adds to both Gross sales and Returns.
+	 *
+	 * @param float  $amount    Refunded amount for the window (positive).
+	 * @param string $start_gmt Y-m-d H:i:s (UTC)
+	 * @param string $end_gmt   Y-m-d H:i:s (UTC)
+	 */
+	return (float) apply_filters( 'brikpanel_profit_refunds_outside_sales', $amount, $start_gmt, $end_gmt );
+}
+
+/**
+ * Gift card plugins whose redemptions BrikPanel reads.
+ *
+ * Both take the card's part off the order total and keep it outside the coupon
+ * fields, so it shows nowhere else on the dashboard. Gift card plugins that
+ * issue real WooCommerce coupons are already inside Coupons.
+ *
+ * @return array<string, bool> Source key => whether to read it.
+ */
+function brikpanel_profit_gift_card_sources() {
+	$sources = [
+		// PW WooCommerce Gift Cards (Pimwick), free and Pro: one order item of
+		// type pw_gift_card per card, its `amount` in the store's currency.
+		'pw'   => defined( 'PWGC_VERSION' ) || class_exists( 'PW_Gift_Card', false ) || class_exists( 'WC_Order_Item_PW_Gift_Card', false ),
+		// YITH WooCommerce Gift Cards: the order's total in one meta row.
+		'yith' => defined( 'YITH_YWGC_VERSION' ),
+	];
+
+	/**
+	 * Filter which gift card plugins' redemptions the Profit section reads.
+	 *
+	 * @param array<string, bool> $sources 'pw' and 'yith'.
+	 */
+	$sources = (array) apply_filters( 'brikpanel_profit_gift_card_sources', $sources );
+
+	return [
+		'pw'   => ! empty( $sources['pw'] ),
+		'yith' => ! empty( $sources['yith'] ),
+	];
+}
+
+/**
+ * What customers paid with gift cards on paid orders inside
+ * [$start_gmt, $end_gmt], in the store currency.
+ *
+ * Informational, like Coupons: the order total is already after the card, so
+ * this is never taken off anything. Same order basis as Coupons. No query runs
+ * on a store without a supported gift card plugin.
+ *
+ * @param string $start_gmt           Y-m-d H:i:s (UTC)
+ * @param string $end_gmt             Y-m-d H:i:s (UTC)
+ * @param bool   $exclude_marketplace Match the order basis of the revenue.
+ * @return float
+ */
+function brikpanel_profit_gift_cards( $start_gmt, $end_gmt, $exclude_marketplace = false ) {
+	$total = 0.0;
+	foreach ( brikpanel_profit_gift_card_sources() as $source => $on ) {
+		if ( $on ) {
+			// One query per plugin, added up here: one joined query would count
+			// a YITH total twice on an order that also holds two PW cards.
+			$total += brikpanel_profit_gift_card_sum( $source, $start_gmt, $end_gmt, $exclude_marketplace );
+		}
+	}
+
+	$decimals = function_exists( 'wc_get_price_decimals' ) ? wc_get_price_decimals() : 2;
+	$total    = round( $total, $decimals );
+
+	/**
+	 * Filter the gift card total shown (info only) in the Profit section.
+	 *
+	 * @param float  $total     Paid with gift cards in the window.
+	 * @param string $start_gmt Y-m-d H:i:s (UTC)
+	 * @param string $end_gmt   Y-m-d H:i:s (UTC)
+	 */
+	return (float) apply_filters( 'brikpanel_profit_gift_cards', $total, $start_gmt, $end_gmt );
+}
+
+/**
+ * One gift card plugin's part of brikpanel_profit_gift_cards().
+ *
+ * @param string $source              'pw' or 'yith'.
+ * @param string $start_gmt           Y-m-d H:i:s (UTC)
+ * @param string $end_gmt             Y-m-d H:i:s (UTC)
+ * @param bool   $exclude_marketplace Match the order basis of the revenue.
+ * @return float
+ */
+function brikpanel_profit_gift_card_sum( $source, $start_gmt, $end_gmt, $exclude_marketplace = false ) {
+	global $wpdb;
+
+	if ( 'pw' !== $source && 'yith' !== $source ) {
+		return 0.0;
+	}
+
+	$is_hpos  = get_option( 'woocommerce_custom_orders_table_enabled' ) === 'yes';
+	$statuses = brikpanel_paid_order_statuses();
+	$sp       = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+	$oid      = $is_hpos ? 'o.id' : 'o.ID';
+	$args     = [];
+
+	if ( 'pw' === $source ) {
+		// The amount is written in the store's default currency, so no rate.
+		$select = 'SELECT COALESCE(SUM(ABS(CAST(gm.meta_value AS DECIMAL(20,4)))), 0)';
+		$joins  = "INNER JOIN {$wpdb->prefix}woocommerce_order_items gi ON gi.order_id = {$oid} AND gi.order_item_type = 'pw_gift_card'
+			INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta gm ON gm.order_item_id = gi.order_item_id AND gm.meta_key = 'amount' AND " . brikpanel_sql_first_meta_guard( 'order_item', 'gm' );
+	} elseif ( $is_hpos ) {
+		// In the order's own currency, like a discount: the order's rate.
+		$f      = brikpanel_profit_fx_factor_sql( 'bpfx', 'o.total_amount' );
+		$select = "SELECT COALESCE(SUM(CAST(COALESCE(NULLIF(yg.meta_value, ''), '0') AS DECIMAL(20,4)) * {$f}), 0)";
+		$joins  = "INNER JOIN {$wpdb->prefix}wc_orders_meta yg ON yg.order_id = o.id AND yg.meta_key = '_ywgc_applied_gift_cards_totals' AND " . brikpanel_sql_first_meta_guard( 'order', 'yg' ) . "
+			LEFT JOIN {$wpdb->prefix}wc_orders_meta bpfx ON bpfx.order_id = o.id AND bpfx.meta_key = %s AND " . brikpanel_sql_first_meta_guard( 'order', 'bpfx' );
+		$args[] = brikpanel_profit_fx_meta_key();
+	} else {
+		$f      = brikpanel_profit_fx_factor_sql( 'bpfx', "CAST(COALESCE(tot.meta_value, '0') AS DECIMAL(20,4))" );
+		$select = "SELECT COALESCE(SUM(CAST(COALESCE(NULLIF(yg.meta_value, ''), '0') AS DECIMAL(20,4)) * {$f}), 0)";
+		$joins  = "INNER JOIN {$wpdb->postmeta} yg ON yg.post_id = o.ID AND yg.meta_key = '_ywgc_applied_gift_cards_totals' AND " . brikpanel_sql_first_meta_guard( 'post', 'yg' ) . "
+			LEFT JOIN {$wpdb->postmeta} tot ON tot.post_id = o.ID AND tot.meta_key = '_order_total' AND " . brikpanel_sql_first_meta_guard( 'post', 'tot' ) . "
+			LEFT JOIN {$wpdb->postmeta} bpfx ON bpfx.post_id = o.ID AND bpfx.meta_key = %s AND " . brikpanel_sql_first_meta_guard( 'post', 'bpfx' );
+		$args[] = brikpanel_profit_fx_meta_key();
+	}
+
+	if ( $is_hpos ) {
+		$sql  = "{$select}
+			FROM {$wpdb->prefix}wc_orders o
+			{$joins}
+			WHERE o.type = 'shop_order' AND o.status IN ($sp)
+			  AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s";
+		$excl = brikpanel_admin_order_exclusion_sql( true );
+		if ( ! empty( $excl['sql'] ) ) {
+			$excl['sql'] = str_replace( 'customer_id', 'o.customer_id', $excl['sql'] );
+		}
+	} else {
+		$sql  = "{$select}
+			FROM {$wpdb->posts} o
+			{$joins}
+			WHERE o.post_type = 'shop_order' AND o.post_status IN ($sp)
+			  AND o.post_date_gmt >= %s AND o.post_date_gmt <= %s";
+		$excl = brikpanel_admin_order_exclusion_sql( false, 'o.ID' );
+	}
+	$args = array_merge( $args, $statuses, [ $start_gmt, $end_gmt ] );
+
+	if ( ! empty( $excl['sql'] ) ) {
+		$sql .= $excl['sql'];
+		$args = array_merge( $args, $excl['args'] );
+	}
+
+	$mp = brikpanel_profit_marketplace_excl( $exclude_marketplace, $is_hpos, $oid );
+	if ( ! empty( $mp['sql'] ) ) {
+		$sql .= $mp['sql'];
+		$args = array_merge( $args, $mp['args'] );
+	}
+
+	return (float) $wpdb->get_var( $wpdb->prepare( $sql, $args ) ); // phpcs:ignore
+}
+
+/**
  * Tax charged on paid orders inside [$start_gmt, $end_gmt], item and shipping
  * tax, in the store currency, before any refund. Admin orders excluded to
  * match the revenue/COGS basis.
@@ -2225,6 +2470,11 @@ function brikpanel_profit_snapshot( $revenue, $start_gmt, $end_gmt, $start_local
 	$fees      = brikpanel_profit_payment_fees( $start_gmt, $end_gmt, $exclude_marketplace );
 	$returns   = brikpanel_profit_returns( $start_gmt, $end_gmt, $exclude_marketplace, $refunds );
 	$coupons  = brikpanel_profit_coupons( $start_gmt, $end_gmt, $exclude_marketplace );
+	// Shown on the Revenue list only, never taken off anything: refunds on
+	// orders that are not sales go into Gross sales and Returns alike, and
+	// gift cards sit under Coupons as information.
+	$outside  = brikpanel_profit_refunds_outside_sales( $start_gmt, $end_gmt, $exclude_marketplace );
+	$gift     = brikpanel_profit_gift_cards( $start_gmt, $end_gmt, $exclude_marketplace );
 	// One read of the spend rows feeds the split, the total and the two
 	// currency lists below.
 	$ads_fx   = brikpanel_profit_ad_spend_details( $start_local, $end_local );
@@ -2267,6 +2517,12 @@ function brikpanel_profit_snapshot( $revenue, $start_gmt, $end_gmt, $start_local
 		'revenue_net_raw'    => $revenue_net,    // gross − returns (what the Revenue card shows)
 		'returns_raw'        => $returns,
 		'coupons_raw'        => $coupons,
+		// Refunds on orders outside the valid-sales statuses (fully refunded,
+		// refunded then cancelled). Not in revenue_raw nor returns_raw; the
+		// Revenue list adds it to both, so the net is unchanged.
+		'refunds_outside_sales_raw' => $outside,
+		// Paid with gift cards (PW, YITH). Already off the order totals: info only.
+		'gift_cards_raw'     => $gift,
 		'cogs_raw'           => $cogs,
 		'tax_raw'            => $tax,        // charged minus refunded: what the store still owes
 		// The two parts of tax_raw. A dashboard that ignores refunds (its

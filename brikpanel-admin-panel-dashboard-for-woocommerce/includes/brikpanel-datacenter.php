@@ -120,7 +120,7 @@ function brikpanel_datacenter_rule_active() {
  * @return void
  */
 function brikpanel_datacenter_note( $ip, $refused ) {
-    $today = wp_date( 'Y-m-d' );
+    $today = brikpanel_store_date( 'Y-m-d' );
     $stats = get_option( 'brikpanel_dc_stats', [] );
     if ( ! is_array( $stats ) || ( $stats['day'] ?? '' ) !== $today ) {
         $stats = [ 'day' => $today, 'ok' => 0, 'dc' => 0, 'ips' => [], 'fps' => [] ];

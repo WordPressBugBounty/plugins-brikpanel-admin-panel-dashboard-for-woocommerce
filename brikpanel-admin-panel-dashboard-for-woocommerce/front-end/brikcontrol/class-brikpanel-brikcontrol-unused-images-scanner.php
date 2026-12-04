@@ -122,8 +122,11 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
         '_limit', '_percent', '_level',
     ];
 
-    /** Options this scan never reads: caches, jobs, and its own and Store Health's records of image ids. */
-    const SKIP_OPTION_PREFIXES = [ '_transient_', '_site_transient_', '_wp_session_', 'brikpanel_unused_images_', 'brikpanel_image_cleanup_backup' ];
+    /**
+     * Options this scan never reads: caches, jobs, and its own, Store Health's
+     * and the products list's bulk delete's records of image ids.
+     */
+    const SKIP_OPTION_PREFIXES = [ '_transient_', '_site_transient_', '_wp_session_', 'brikpanel_unused_images_', 'brikpanel_image_cleanup_backup', 'brikpanel_bulk_images_' ];
     const SKIP_OPTIONS         = [ 'cron', 'rewrite_rules', 'brikpanel_brikcontrol_results', 'brikpanel_brikcontrol_image_partial' ];
 
     /** User meta that never names an image and makes up most rows on a store. */
@@ -145,6 +148,19 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
     const SKIP_TABLE_PATTERN = '~(?:^|_)(?:logs?|sessions?|stats?|statistics|visits?|visitors?|hits?|analytics|cache|caches|queue|actionscheduler|audit|activity|history|lookup|transients?|backups?|mails?|emails?|notifications?|tokens?|events?|tracking|reports?|crawl|404s?|redirects?|redirections?)(?:_|$)~i';
     const SKIP_TABLE_PREFIXES = [ 'wf', 'brikpanel_', 'wc_admin', 'woocommerce_sessions', 'woocommerce_api_keys', 'woocommerce_payment_token', 'woocommerce_shipping_zone', 'woocommerce_tax_rate', 'woocommerce_downloadable_product_permissions', 'wc_rate_limits', 'wc_reserved_stock', 'wc_webhooks', 'wc_tax_rate_classes', 'wc_download_log' ];
     const SKIP_TABLES = [ 'wc_orders', 'wc_order_addresses', 'wc_order_operational_data', 'wc_order_stats', 'wc_customer_lookup', 'woocommerce_order_items', 'woocommerce_attribute_taxonomies' ];
+
+    /**
+     * Other tables an SEO plugin keeps one row per post in, with the post's
+     * images (Yoast's social images, All in One SEO's): name without the site
+     * prefix => [post id column, column naming the kind of row ('' when every
+     * row is a post's), value of that column for a post]. Read like any other
+     * table; only a scan of given images (for_images()) skips the rows of the
+     * posts it leaves out, since a trashed product keeps its row there.
+     */
+    const POST_ROW_TABLES = [
+        'yoast_indexable' => [ 'object_id', 'object_type', 'post' ],
+        'aioseo_posts'    => [ 'post_id', '', '' ],
+    ];
 
     /** Theme files read for addresses, and folders that hold none of the site's own. */
     const THEME_EXT       = [ 'php', 'css', 'scss', 'less', 'js', 'html', 'htm', 'twig', 'json', 'svg' ];
@@ -207,6 +223,42 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
             'tables'    => null,
             'counts'    => [ 'images' => 0, 'candidates' => 0, 'recent' => 0 ],
         ];
+    }
+
+    /**
+     * A scan of these images only, for a caller about to delete them: the
+     * products list's bulk delete with "Also delete product images" (3.3.60,
+     * after a copy's delete took the original's image and its category's).
+     * Same passes and same rules as the full scan, with two differences: an
+     * image uploaded in the last day is a candidate too (it belongs to a
+     * product being deleted, not to one on its way in), and the posts in
+     * $ignore_posts are not read (the products the same delete has just moved
+     * to the trash, and their variations). What unused_of() returns is the
+     * part of $image_ids nothing else uses.
+     *
+     * The list is kept in `only` even when it is empty: a state without it is
+     * a scan of the whole Media Library.
+     *
+     * @param int[] $image_ids    Images to look for.
+     * @param int[] $ignore_posts Posts whose contents and meta do not count.
+     * @param int   $now          Time the scan starts.
+     * @return array
+     */
+    public static function for_images( array $image_ids, array $ignore_posts = [], $now = 0 ) {
+        $ids = array_values( array_unique( array_filter( array_map( 'intval', $image_ids ), static function ( $id ) {
+            return $id > 0;
+        } ) ) );
+        sort( $ids );
+        $ignore = [];
+        foreach ( $ignore_posts as $post_id ) {
+            if ( (int) $post_id > 0 ) {
+                $ignore[ (int) $post_id ] = true;
+            }
+        }
+        $state           = self::new_state( $now );
+        $state['only']   = $ids;
+        $state['ignore'] = $ignore;
+        return $state;
     }
 
     /**
@@ -400,7 +452,9 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
         }
         $state['shared'] = $shared;
 
-        $images = (int) $db->get_var( "SELECT COUNT(*) FROM {$db->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE 'image/%' AND post_status IN ('inherit','private')" );
+        $images = isset( $state['only'] )
+            ? count( (array) $state['only'] )
+            : (int) $db->get_var( "SELECT COUNT(*) FROM {$db->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE 'image/%' AND post_status IN ('inherit','private')" );
         $state['counts']['images'] = $images;
         $state['win_total']        = max( 1, (int) ceil( $images / self::WINDOW ) );
 
@@ -438,6 +492,48 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
         $db     = $this->db;
         $cursor = max( (int) $state['win_from'], (int) $state['cursor'] );
 
+        // A scan of given images (for_images()): the next part of its list.
+        if ( isset( $state['only'] ) ) {
+            $next = [];
+            foreach ( (array) $state['only'] as $only_id ) {
+                if ( (int) $only_id > $cursor ) {
+                    $next[] = (int) $only_id;
+                    if ( count( $next ) >= self::CHUNK_ATTACHMENTS ) {
+                        break;
+                    }
+                }
+            }
+            $marks = implode( ',', array_fill( 0, max( 1, count( $next ) ), '%d' ) );
+            $rows  = empty( $next ) ? [] : $db->get_results( $db->prepare(
+                "SELECT ID, post_parent, post_date_gmt FROM {$db->posts}
+                 WHERE post_type = 'attachment' AND post_mime_type LIKE %s AND post_status IN ('inherit','private') AND ID IN ({$marks})
+                 ORDER BY ID ASC",
+                array_merge( [ 'image/%' ], $next )
+            ), ARRAY_A );
+            $this->take_candidates( $state, (array) $rows, false );
+
+            // Ids that are not images any more (or no longer exist) move the cursor too.
+            if ( ! empty( $next ) ) {
+                $state['cursor'] = max( (int) $state['cursor'], (int) end( $next ) );
+            }
+            $state['done']['candidates'] = (int) $state['win_seen'];
+
+            $rest = false;
+            foreach ( (array) $state['only'] as $only_id ) {
+                if ( (int) $only_id > (int) $state['cursor'] ) {
+                    $rest = true;
+                    break;
+                }
+            }
+            if ( ! $rest || $state['win_seen'] >= self::WINDOW ) {
+                $state['more']     = $rest;
+                $state['win_to']   = (int) $state['cursor'];
+                $state['win_seen'] = 0;
+                $this->next_phase( $state, 'quick' );
+            }
+            return;
+        }
+
         $rows = $db->get_results( $db->prepare(
             "SELECT ID, post_parent, post_date_gmt FROM {$db->posts}
              WHERE post_type = 'attachment' AND post_mime_type LIKE %s AND post_status IN ('inherit','private') AND ID > %d
@@ -451,6 +547,45 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
             $state['more']   = false;
             $state['win_to'] = $cursor;
             $this->next_phase( $state, 'quick' );
+            return;
+        }
+
+        $this->take_candidates( $state, $rows, true );
+
+        $state['done']['candidates'] = (int) $state['win_seen'];
+
+        if ( $state['win_seen'] >= self::WINDOW ) {
+            $state['more']   = count( $rows ) >= self::CHUNK_ATTACHMENTS || (int) $db->get_var( $db->prepare(
+                "SELECT COUNT(*) FROM {$db->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE %s AND ID > %d",
+                'image/%',
+                (int) $state['cursor']
+            ) ) > 0;
+            $state['win_to']   = (int) $state['cursor'];
+            $state['win_seen'] = 0;
+            $this->next_phase( $state, 'quick' );
+            return;
+        }
+
+        if ( count( $rows ) < self::CHUNK_ATTACHMENTS ) {
+            $state['more']     = false;
+            $state['win_to']   = (int) $state['cursor'];
+            $state['win_seen'] = 0;
+            $this->next_phase( $state, 'quick' );
+        }
+    }
+
+    /**
+     * Make candidates of these Media Library rows (ID, post_parent,
+     * post_date_gmt), those that may be listed at all (class comment, rule 1),
+     * with the file names they can be referred to by.
+     *
+     * @param array $state
+     * @param array $rows
+     * @param bool  $recent_waits Whether an image uploaded in the last day is left out.
+     * @return void
+     */
+    private function take_candidates( array &$state, array $rows, $recent_waits ) {
+        if ( empty( $rows ) ) {
             return;
         }
 
@@ -473,7 +608,7 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
             $state['cursor'] = $id;
 
             $uploaded = ( '0000-00-00 00:00:00' !== $row['post_date_gmt'] ) ? strtotime( $row['post_date_gmt'] . ' UTC' ) : 0;
-            if ( $uploaded > $since ) {
+            if ( $recent_waits && $uploaded > $since ) {
                 $state['counts']['recent']++;
                 continue;
             }
@@ -508,27 +643,6 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
                 self::add_stem( $state, $stem, $id );
             }
         }
-
-        $state['done']['candidates'] = (int) $state['win_seen'];
-
-        if ( $state['win_seen'] >= self::WINDOW ) {
-            $state['more']   = count( $rows ) >= self::CHUNK_ATTACHMENTS || (int) $db->get_var( $db->prepare(
-                "SELECT COUNT(*) FROM {$db->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE %s AND ID > %d",
-                'image/%',
-                (int) $state['cursor']
-            ) ) > 0;
-            $state['win_to']   = (int) $state['cursor'];
-            $state['win_seen'] = 0;
-            $this->next_phase( $state, 'quick' );
-            return;
-        }
-
-        if ( count( $rows ) < self::CHUNK_ATTACHMENTS ) {
-            $state['more']     = false;
-            $state['win_to']   = (int) $state['cursor'];
-            $state['win_seen'] = 0;
-            $this->next_phase( $state, 'quick' );
-        }
     }
 
     /**
@@ -551,7 +665,7 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
         }
 
         $rows = $db->get_results( $db->prepare(
-            "SELECT meta_id, meta_value FROM {$db->postmeta} WHERE meta_key = %s AND meta_id > %d ORDER BY meta_id ASC LIMIT %d",
+            "SELECT meta_id, post_id, meta_value FROM {$db->postmeta} WHERE meta_key = %s AND meta_id > %d ORDER BY meta_id ASC LIMIT %d",
             $keys[ $sub ],
             (int) $state['cursor'],
             self::CHUNK_REFS
@@ -560,6 +674,9 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
         $ids = [];
         foreach ( (array) $rows as $row ) {
             $state['cursor'] = (int) $row['meta_id'];
+            if ( isset( $state['ignore'][ (int) $row['post_id'] ] ) ) {
+                continue;
+            }
             foreach ( preg_split( '~\s*,\s*~', trim( (string) $row['meta_value'] ) ) as $token ) {
                 if ( ctype_digit( $token ) ) {
                     $ids[ (int) $token ] = true;
@@ -601,9 +718,12 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
 
         $ids = [];
         foreach ( $rows as $row ) {
-            $ids[] = (int) $row['ID'];
+            // A post the scan was told to leave out (for_images()) is not read.
+            if ( ! isset( $state['ignore'][ (int) $row['ID'] ] ) ) {
+                $ids[] = (int) $row['ID'];
+            }
         }
-        $meta_rows = $db->get_results(
+        $meta_rows = empty( $ids ) ? [] : $db->get_results(
             "SELECT post_id, meta_key, meta_value FROM {$db->postmeta} WHERE post_id IN (" . implode( ',', $ids ) . ')',
             ARRAY_A
         );
@@ -615,6 +735,11 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
 
         foreach ( $rows as $row ) {
             $id         = (int) $row['ID'];
+            if ( isset( $state['ignore'][ $id ] ) ) {
+                $state['cursor'] = $id;
+                $state['done']['posts'] = (int) ( $state['done']['posts'] ?? 0 ) + 1;
+                continue;
+            }
             $self_id    = 0;
             $self_stems = [];
             $fields     = $meta[ $id ] ?? [];
@@ -887,6 +1012,25 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
         $match = '( ' . implode( ' OR ', $where ) . ' )';
         $cols  = implode( ', ', array_map( $quote, (array) $table['cols'] ) );
 
+        // A table that keeps a copy of each post's data (POST_ROW_TABLES):
+        // the rows of the posts this scan leaves out (for_images()) do not count.
+        $owner = ( ! empty( $state['ignore'] ) && ! empty( $table['post'] ) ) ? (array) $table['post'] : [];
+        if ( $owner ) {
+            $cols .= ', ' . $quote( $owner[0] ) . ' AS bp_unused_post';
+            if ( '' !== (string) $owner[1] ) {
+                $cols .= ', ' . $quote( $owner[1] ) . ' AS bp_unused_type';
+            }
+        }
+        $skip = static function ( array &$row ) use ( $state, $owner ) {
+            if ( ! $owner ) {
+                return false;
+            }
+            $post = (int) ( $row['bp_unused_post'] ?? 0 );
+            $type = (string) ( $row['bp_unused_type'] ?? '' );
+            unset( $row['bp_unused_post'], $row['bp_unused_type'] );
+            return isset( $state['ignore'][ $post ] ) && ( '' === (string) $owner[1] || $type === (string) $owner[2] );
+        };
+
         // Built without prepare(): the LIKE patterns carry literal % signs;
         // the names come from SHOW TABLES and SHOW COLUMNS (plan_tables()
         // keeps only plain ones) and the numbers are cast.
@@ -901,6 +1045,9 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
             foreach ( (array) $rows as $row ) {
                 $state['cursor'] = (int) $row['bp_unused_pk'];
                 unset( $row['bp_unused_pk'] );
+                if ( $skip( $row ) ) {
+                    continue;
+                }
                 $this->read_row( $state, $row );
             }
         } else {
@@ -910,6 +1057,9 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
                 ARRAY_A
             );
             foreach ( (array) $rows as $row ) {
+                if ( $skip( $row ) ) {
+                    continue;
+                }
                 $this->read_row( $state, $row );
             }
             $state['cursor'] = $offset + self::CHUNK_TABLE_ROWS;
@@ -961,14 +1111,16 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
                 continue;
             }
 
-            $cols = [];
-            $pks  = [];
+            $cols   = [];
+            $pks    = [];
+            $fields = [];
             foreach ( (array) $db->get_results( 'SHOW COLUMNS FROM `' . $table . '`', ARRAY_A ) as $col ) {
                 $field = (string) ( $col['Field'] ?? '' );
                 $type  = strtolower( (string) ( $col['Type'] ?? '' ) );
                 if ( '' === $field || ! preg_match( '~^[A-Za-z0-9_$]+$~', $field ) ) {
                     continue;
                 }
+                $fields[ $field ] = true;
                 if ( 'PRI' === ( $col['Key'] ?? '' ) ) {
                     $pks[] = [ $field, $type ];
                 }
@@ -980,10 +1132,17 @@ class Brikpanel_BrikControl_Unused_Images_Scanner {
                 continue;
             }
 
+            // Whose post a row is, when the table keeps one row per post.
+            $owner = self::POST_ROW_TABLES[ strtolower( $short ) ] ?? null;
+            if ( $owner && ( ! isset( $fields[ $owner[0] ] ) || ( '' !== $owner[1] && ! isset( $fields[ $owner[1] ] ) ) ) ) {
+                $owner = null;
+            }
+
             $out[] = [
                 'name' => $table,
                 // A single whole-number key is read in key order; anything else page by page.
                 'pk'   => ( 1 === count( $pks ) && preg_match( '~int~', $pks[0][1] ) ) ? $pks[0][0] : '',
+                'post' => $owner,
                 'cols' => $cols,
             ];
         }

@@ -920,7 +920,10 @@ class Brikpanel_BrikControl_Bot_Traffic_Check extends Brikpanel_BrikControl_Chec
 
         // Window bounds are built in the site's timezone: the counters write
         // local dates, so a UTC-derived boundary would slice the wrong day off.
-        $from = wp_date( 'Y-m-d', strtotime( '-' . $window . ' days', (int) current_time( 'timestamp' ) ) );
+        // On the store's clock and not through wp_date(), which a calendar
+        // plugin rewrites (brikpanel_store_date_at()); the old current_time()
+        // stamp also added the site offset twice.
+        $from = brikpanel_store_date( 'Y-m-d', '-' . (int) $window . ' days' );
 
         return [ 'window' => $window, 'multiplier' => $multiplier, 'floor' => $floor, 'from' => $from ];
     }
@@ -1811,7 +1814,7 @@ class Brikpanel_BrikControl_Bot_Traffic_Check extends Brikpanel_BrikControl_Chec
         if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $day, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
             return false;
         }
-        return $day >= $this->settings()['from'] && $day <= wp_date( 'Y-m-d' );
+        return $day >= $this->settings()['from'] && $day <= brikpanel_store_date( 'Y-m-d' );
     }
 
     /**
@@ -2669,7 +2672,7 @@ class Brikpanel_BrikControl_Bot_Traffic_Check extends Brikpanel_BrikControl_Chec
 
         $totals = [ 'figures' => 0, 'entries' => 0, 'removed' => 0, 'left' => 0 ];
         try {
-            $today  = wp_date( 'Y-m-d' );
+            $today  = brikpanel_store_date( 'Y-m-d' );
             $orders = null;
             for ( $round = 0; $round < self::AUTO_ROUNDS; $round++ ) {
                 $findings = (array) $this->scan_findings();
@@ -2807,7 +2810,7 @@ class Brikpanel_BrikControl_Bot_Traffic_Check extends Brikpanel_BrikControl_Chec
             if ( false === $ts ) {
                 continue;
             }
-            $day          = wp_date( 'Y-m-d', $ts );
+            $day          = brikpanel_store_date_at( 'Y-m-d', $ts );
             $days[ $day ] = ( $days[ $day ] ?? 0 ) + (int) $row['c'];
         }
 
@@ -2815,7 +2818,7 @@ class Brikpanel_BrikControl_Bot_Traffic_Check extends Brikpanel_BrikControl_Chec
         $values = [];
         try {
             $cursor = new DateTimeImmutable( $s['from'] . ' 12:00:00', wp_timezone() );
-            $end    = wp_date( 'Y-m-d' );
+            $end    = brikpanel_store_date( 'Y-m-d' );
             for ( $i = 0; $i < 3660; $i++ ) {
                 $day = $cursor->format( 'Y-m-d' );
                 if ( $day >= $end ) {
