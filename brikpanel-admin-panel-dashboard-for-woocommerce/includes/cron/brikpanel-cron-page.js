@@ -89,6 +89,12 @@
 	}
 
 	function ajax(data) {
+		// The counts and the first page were asked for from the top of the
+		// page (3.3.61, includes/brikpanel-first-data.php): taken when it is
+		// exactly this request, else asked for here.
+		var FD = window.brikpanelFirstData;
+		var early = FD && typeof FD.json === 'function' && data && data.action ? FD.json(data.action, data) : null;
+		if (early) return early;
 		data._ajax_nonce = cfg.nonce;
 		var body = new URLSearchParams(data).toString();
 		return fetch(cfg.ajax_url, {

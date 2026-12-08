@@ -44,6 +44,9 @@ defined( 'ABSPATH' ) || exit;
 const BRIKPANEL_ORDER_EXPORT_NONCE = 'brikpanel_order_export';
 const BRIKPANEL_ORDER_EXPORT_JOB   = 'brikpanel_oexp_';
 
+/** User option (per site): the columns a person turned off in the window. */
+const BRIKPANEL_ORDER_EXPORT_COLUMNS_OPTION = 'brikpanel_orders_export_columns';
+
 /** Most orders that can be ticked on one list page (WordPress allows 999 per page). */
 const BRIKPANEL_ORDER_EXPORT_MAX_SELECTED = 1000;
 
@@ -132,14 +135,28 @@ function brikpanel_order_export_enqueue() {
 	// phpcs:enable WordPress.PHP.NoSilencedErrors.Discouraged
 
 	$can_xlsx = brikpanel_order_export_can_xlsx();
+	// The columns the window offers, by group, and the ones this person had on.
+	$all_cols = brikpanel_order_export_columns();
+	$offer    = [ 'order' => [], 'line' => [] ];
+	foreach ( $all_cols['orders'] as $col ) {
+		$offer['order'][] = [ $col['key'], $col['label'] ];
+	}
+	foreach ( $all_cols['items'] as $col ) {
+		if ( ! in_array( $col['key'], brikpanel_order_export_identity_keys(), true ) ) {
+			$offer['line'][] = [ $col['key'], $col['label'] ];
+		}
+	}
 	wp_localize_script( 'brikpanel_order_export', 'brikpanelOrderExportConfig', [
 		'ajax_url'     => admin_url( 'admin-ajax.php' ),
 		'download_url' => admin_url( 'admin-post.php?action=brikpanel_order_export_download' ),
 		'nonce'        => wp_create_nonce( BRIKPANEL_ORDER_EXPORT_NONCE ),
 		'can_xlsx'     => $can_xlsx,
+		'columns'      => $offer,
+		'chosen'       => brikpanel_order_export_column_choice(),
 		// Filled in on admin_footer, once the list has been read.
 		'total'        => 0,
 		'filtered'     => false,
+		'status_label' => '',
 		'i18n'         => [
 			'export'        => __( 'Export', 'brikpanel' ),
 			'title'         => __( 'Export orders', 'brikpanel' ),
@@ -157,6 +174,33 @@ function brikpanel_order_export_enqueue() {
 			'xlsx_hint'     => __( 'Orders and products on separate sheets', 'brikpanel' ),
 			'csv'           => __( 'CSV', 'brikpanel' ),
 			'csv_hint'      => __( 'One row per order, for other programs', 'brikpanel' ),
+			'csv_lines'     => __( 'CSV, one row per product', 'brikpanel' ),
+			'csv_lines_hint' => __( 'For accounting programs: every product line with its order', 'brikpanel' ),
+			'in_list_plain' => __( 'Orders in this list', 'brikpanel' ),
+			'all_plain'     => __( 'All orders', 'brikpanel' ),
+			/* translators: %s: an order status, the one the orders list shows now, e.g. "Processing". */
+			'status_line'   => __( 'Status: %s', 'brikpanel' ),
+			'date'          => _x( 'Date', 'export window: which orders by date', 'brikpanel' ),
+			'any_date'      => __( 'Any date', 'brikpanel' ),
+			'today'         => __( 'Today', 'brikpanel' ),
+			'yesterday'     => __( 'Yesterday', 'brikpanel' ),
+			'last_7'        => __( 'Last 7 days', 'brikpanel' ),
+			'last_30'       => __( 'Last 30 days', 'brikpanel' ),
+			'this_month'    => __( 'This month', 'brikpanel' ),
+			'last_month'    => __( 'Last month', 'brikpanel' ),
+			'custom'        => __( 'Custom range', 'brikpanel' ),
+			'from'          => _x( 'From', 'start of a date range', 'brikpanel' ),
+			'to'            => _x( 'To', 'end of a date range', 'brikpanel' ),
+			'columns'       => __( 'Columns', 'brikpanel' ),
+			/* translators: 1: columns ticked, 2: columns there are. */
+			'columns_count' => __( '%1$s of %2$s', 'brikpanel' ),
+			'cols_order'    => _x( 'Order', 'export columns group: the order\'s own columns', 'brikpanel' ),
+			'cols_line'     => __( 'Product lines', 'brikpanel' ),
+			'cols_all'      => _x( 'All', 'tick every column', 'brikpanel' ),
+			'cols_none'     => _x( 'None', 'untick every column', 'brikpanel' ),
+			'cols_unused'   => __( 'This file type has no product lines.', 'brikpanel' ),
+			'cols_empty'    => __( 'Tick at least one column.', 'brikpanel' ),
+			'err_dates'     => __( 'Pick a start and an end date, the start not after the end.', 'brikpanel' ),
 			'no_zip'        => __( 'This server cannot write Excel files (the PHP zip extension is missing). CSV works.', 'brikpanel' ),
 			'preparing'     => __( 'Reading the list…', 'brikpanel' ),
 			/* translators: 1: orders written so far, 2: orders to export. */
@@ -189,11 +233,35 @@ function brikpanel_order_export_footer() {
 	$total = brikpanel_order_export_list_total();
 	wp_add_inline_script(
 		'brikpanel_order_export',
-		'if(window.brikpanelOrderExportConfig){window.brikpanelOrderExportConfig.total=' . (int) $total . ';window.brikpanelOrderExportConfig.filtered=' . ( brikpanel_order_export_list_is_filtered() ? 'true' : 'false' ) . ';}',
+		'if(window.brikpanelOrderExportConfig){window.brikpanelOrderExportConfig.total=' . (int) $total
+			. ';window.brikpanelOrderExportConfig.filtered=' . ( brikpanel_order_export_list_is_filtered() ? 'true' : 'false' )
+			. ';window.brikpanelOrderExportConfig.status_label=' . wp_json_encode( brikpanel_order_export_list_status_label() ) . ';}',
 		'before'
 	);
 }
 add_action( 'admin_footer', 'brikpanel_order_export_footer', 5 );
+
+/**
+ * The status tab the list shows now, by name ("Processing"), or '' for "All".
+ * The window says it under "Orders in this list": the export takes its orders
+ * from that tab, so the status is chosen there.
+ *
+ * @return string
+ */
+function brikpanel_order_export_list_status_label() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only look at the list's own tab.
+	$key    = isset( $_GET['status'] ) ? 'status' : 'post_status';
+	$status = isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] ) ? sanitize_key( wp_unslash( $_GET[ $key ] ) ) : '';
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	if ( '' === $status || 'all' === $status ) {
+		return '';
+	}
+	$object = get_post_status_object( $status );
+	if ( $object && ! empty( $object->label ) ) {
+		return brikpanel_order_export_plain( $object->label );
+	}
+	return brikpanel_order_export_status_name( $status );
+}
 
 /**
  * The number of orders the list said it holds.
@@ -258,14 +326,27 @@ function brikpanel_order_export_is_prepare_request() {
 }
 
 /**
- * Whether the start request carries a valid nonce. Not check_ajax_referer():
- * WooCommerce sets its list screens up on that action.
+ * The start request's fields, read only once its nonce checks out; null when
+ * it does not. Every read of the start request happens here, right after
+ * wp_verify_nonce(), and every value is sanitized on the way in. Not
+ * check_ajax_referer(): WooCommerce sets its list screens up on that action.
  *
- * @return bool
+ * @return array<string, string|null>|null
  */
-function brikpanel_order_export_prepare_nonce_ok() {
+function brikpanel_order_export_posted() {
 	$nonce = isset( $_POST['brikpanel_oexp_nonce'] ) && is_string( $_POST['brikpanel_oexp_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['brikpanel_oexp_nonce'] ) ) : '';
-	return '' !== $nonce && false !== wp_verify_nonce( $nonce, BRIKPANEL_ORDER_EXPORT_NONCE );
+	if ( '' === $nonce || false === wp_verify_nonce( $nonce, BRIKPANEL_ORDER_EXPORT_NONCE ) ) {
+		return null;
+	}
+	$fields = [];
+	foreach ( [ 'format', 'scope', 'date_range' ] as $key ) {
+		$fields[ $key ] = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_key( wp_unslash( $_POST[ $key ] ) ) : '';
+	}
+	// Null when the field was not sent at all: an older window sends no columns.
+	foreach ( [ 'ids', 'date_from', 'date_to', 'cols_order', 'cols_line' ] as $key ) {
+		$fields[ $key ] = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : null;
+	}
+	return $fields;
 }
 
 /**
@@ -282,21 +363,22 @@ function brikpanel_order_export_fail( $code, $status = 400 ) {
 /**
  * The start request's own fields, checked; answers and stops when one is wrong.
  *
- * @return array{format: string, scope: string, ids: int[]}
+ * @return array{format: string, scope: string, ids: int[], dates: ?array, cols: array}
  */
 function brikpanel_order_export_prepare_input() {
-	if ( ! brikpanel_order_export_prepare_nonce_ok() ) {
+	$posted = brikpanel_order_export_posted();
+	if ( null === $posted ) {
 		brikpanel_order_export_fail( 'expired', 403 );
 	}
 	if ( ! brikpanel_order_export_enabled() ) {
 		brikpanel_order_export_fail( 'denied', 403 );
 	}
-	// phpcs:disable WordPress.Security.NonceVerification.Missing -- checked above.
-	$format = isset( $_POST['format'] ) && is_string( $_POST['format'] ) ? sanitize_key( wp_unslash( $_POST['format'] ) ) : '';
-	$scope  = isset( $_POST['scope'] ) && is_string( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : '';
-	$raw    = isset( $_POST['ids'] ) && is_string( $_POST['ids'] ) ? sanitize_text_field( wp_unslash( $_POST['ids'] ) ) : '';
-	// phpcs:enable WordPress.Security.NonceVerification.Missing
-	if ( ! in_array( $format, [ 'xlsx', 'csv' ], true ) || ! in_array( $scope, [ 'selected', 'list' ], true ) ) {
+	$format = $posted['format'];
+	$scope  = $posted['scope'];
+	$raw    = (string) $posted['ids'];
+	$order  = $posted['cols_order'];
+	$line   = $posted['cols_line'];
+	if ( ! in_array( $format, [ 'xlsx', 'csv', 'csv_lines' ], true ) || ! in_array( $scope, [ 'selected', 'list' ], true ) ) {
 		brikpanel_order_export_fail( 'bad' );
 	}
 	if ( 'xlsx' === $format && ! brikpanel_order_export_can_xlsx() ) {
@@ -309,11 +391,140 @@ function brikpanel_order_export_prepare_input() {
 			brikpanel_order_export_fail( 'bad' );
 		}
 	}
+
+	// A date range narrows the list; the orders ticked one by one are taken as
+	// they are.
+	$dates = 'list' === $scope ? brikpanel_order_export_requested_dates( $posted ) : null;
+	if ( false === $dates ) {
+		brikpanel_order_export_fail( 'dates' );
+	}
+
+	// The columns: a request without them (an older window still open) gets
+	// the ones this person exported with last time.
+	$cols = brikpanel_order_export_column_choice();
+	if ( null !== $order || null !== $line ) {
+		$cols = [
+			'order' => brikpanel_order_export_clean_keys( explode( ',', (string) $order ), 'order' ),
+			'line'  => brikpanel_order_export_clean_keys( explode( ',', (string) $line ), 'line' ),
+		];
+	}
+	$used = 'csv_lines' === $format ? array_merge( $cols['order'], $cols['line'] ) : $cols['order'];
+	if ( empty( $used ) ) {
+		brikpanel_order_export_fail( 'columns' );
+	}
+	brikpanel_order_export_save_column_choice( $cols );
+
 	return [
 		'format' => $format,
 		'scope'  => $scope,
 		'ids'    => $ids,
+		'dates'  => $dates,
+		'cols'   => $cols,
 	];
+}
+
+/**
+ * The date range asked for in the window, as half-open UTC bounds of whole
+ * store days ([start, end)), the way every BrikPanel date range is built.
+ * "Today" and "Last month" are the store's days, whatever the time zone of
+ * the browser.
+ *
+ * @param array $posted brikpanel_order_export_posted().
+ * @return array{start: string, end: string, from: string, to: string}|null|false
+ *         Null for any date, false for a range that is not one.
+ */
+function brikpanel_order_export_requested_dates( array $posted ) {
+	$range = (string) ( $posted['date_range'] ?? '' );
+	$from  = (string) ( $posted['date_from'] ?? '' );
+	$to    = (string) ( $posted['date_to'] ?? '' );
+
+	switch ( $range ) {
+		case '':
+		case 'any':
+			return null;
+		case 'today':
+			$from = brikpanel_store_date( 'Y-m-d' );
+			$to   = $from;
+			break;
+		case 'yesterday':
+			$from = brikpanel_store_date( 'Y-m-d', '-1 day' );
+			$to   = $from;
+			break;
+		case 'last_7_days':
+			$from = brikpanel_store_date( 'Y-m-d', '-6 days' );
+			$to   = brikpanel_store_date( 'Y-m-d' );
+			break;
+		case 'last_30_days':
+			$from = brikpanel_store_date( 'Y-m-d', '-29 days' );
+			$to   = brikpanel_store_date( 'Y-m-d' );
+			break;
+		case 'this_month':
+			$from = brikpanel_store_date( 'Y-m-d', 'first day of this month' );
+			$to   = brikpanel_store_date( 'Y-m-d' );
+			break;
+		case 'last_month':
+			$from = brikpanel_store_date( 'Y-m-d', 'first day of last month' );
+			$to   = brikpanel_store_date( 'Y-m-d', 'last day of last month' );
+			break;
+		case 'custom':
+			break;
+		default:
+			return false;
+	}
+	if ( null === brikpanel_local_day_object( $from ) || null === brikpanel_local_day_object( $to ) || $from > $to ) {
+		return false;
+	}
+	$bounds = brikpanel_local_range_bounds_utc( $from, $to );
+	return [
+		'start' => $bounds['start'],
+		'end'   => $bounds['end_exclusive'],
+		'from'  => $from,
+		'to'    => $to,
+	];
+}
+
+/**
+ * Date clauses for a list query: created on or after the first day's start,
+ * before the day after the last. ANDed with whatever the list already asks,
+ * its month filter included.
+ *
+ * @param mixed  $existing The query's own date_query.
+ * @param array  $dates    brikpanel_order_export_requested_dates().
+ * @param string $column   date_created_gmt (HPOS) or post_date_gmt (posts storage).
+ * @return array
+ */
+function brikpanel_order_export_date_query( $existing, array $dates, $column ) {
+	// As parts, not as text: WP_Date_Query reads a "Y-m-d H:i:s" string in the
+	// site's time zone, which moves a UTC bound that falls in the hour skipped
+	// when clocks go forward. Parts are written into the SQL as they are.
+	$parts = static function ( $utc ) {
+		$p = sscanf( (string) $utc, '%d-%d-%d %d:%d:%d' );
+		return [
+			'year'   => (int) $p[0],
+			'month'  => (int) $p[1],
+			'day'    => (int) $p[2],
+			'hour'   => (int) $p[3],
+			'minute' => (int) $p[4],
+			'second' => (int) $p[5],
+		];
+	};
+	$query = [
+		'relation' => 'AND',
+		[
+			'column'    => $column,
+			'after'     => $parts( $dates['start'] ),
+			'inclusive' => true,
+		],
+		[
+			'column'    => $column,
+			'before'    => $parts( $dates['end'] ),
+			'inclusive' => false,
+		],
+	];
+	if ( is_array( $existing ) && ! empty( $existing ) ) {
+		$query[] = $existing;
+	}
+	return $query;
 }
 
 /**
@@ -336,7 +547,7 @@ function brikpanel_order_export_prepare_hpos() {
 	if ( 'selected' === $input['scope'] ) {
 		$ids = brikpanel_order_export_selected_ids( $input['ids'] );
 	} else {
-		$ids = brikpanel_order_export_hpos_list_ids();
+		$ids = brikpanel_order_export_hpos_list_ids( $input['dates'] );
 		if ( null === $ids ) {
 			brikpanel_order_export_fail( 'list', 500 );
 		}
@@ -371,9 +582,10 @@ function brikpanel_order_export_hpos_table() {
  * the chain hands the result over and lets the list's own page query fetch a
  * single row, then all ids are read in one query.
  *
+ * @param array|null $dates The window's date range (brikpanel_order_export_requested_dates()).
  * @return int[]|null Null when the list could not be read.
  */
-function brikpanel_order_export_hpos_list_ids() {
+function brikpanel_order_export_hpos_list_ids( $dates = null ) {
 	$table = brikpanel_order_export_hpos_table();
 	if ( ! $table || ! method_exists( $table, 'prepare_items' ) ) {
 		return null;
@@ -400,6 +612,9 @@ function brikpanel_order_export_hpos_list_ids() {
 	unset( $captured['page'], $captured['paged'], $captured['offset'], $captured['paginate'], $captured['no_found_rows'] );
 	$captured['limit']  = -1;
 	$captured['return'] = 'ids';
+	if ( is_array( $dates ) ) {
+		$captured['date_query'] = brikpanel_order_export_date_query( $captured['date_query'] ?? null, $dates, 'date_created_gmt' );
+	}
 
 	try {
 		$ids = wc_get_orders( $captured );
@@ -426,13 +641,21 @@ function brikpanel_order_export_prepare_legacy_query( $query ) {
 		return;
 	}
 	// The nonce first: a forged post must not get a query without paging.
-	if ( ! brikpanel_order_export_prepare_nonce_ok() ) {
+	$posted = brikpanel_order_export_posted();
+	if ( null === $posted ) {
 		return;
 	}
 	$query->set( 'fields', 'ids' );
 	$query->set( 'posts_per_page', -1 );
 	$query->set( 'nopaging', true );
 	$query->set( 'no_found_rows', true );
+	// The window's date range, read here: this runs before the start request's
+	// fields are checked on the `wp` action, which refuses a range that is not
+	// one before anything is exported.
+	$dates = 'list' === $posted['scope'] ? brikpanel_order_export_requested_dates( $posted ) : null;
+	if ( is_array( $dates ) ) {
+		$query->set( 'date_query', brikpanel_order_export_date_query( $query->get( 'date_query' ), $dates, 'post_date_gmt' ) );
+	}
 }
 add_action( 'pre_get_posts', 'brikpanel_order_export_prepare_legacy_query', PHP_INT_MAX );
 
@@ -513,23 +736,42 @@ function brikpanel_order_export_start( array $ids, array $input ) {
 
 	$token = bin2hex( random_bytes( 16 ) );
 	$files = brikpanel_order_export_files( $dir, $token, $input['format'] );
-	$cols  = brikpanel_order_export_columns();
+	$job   = [
+		'user'    => get_current_user_id(),
+		'created' => time(),
+		'format'  => $input['format'],
+		'cols'    => $input['cols'],
+		'total'   => count( $ids ),
+		'done'    => 0,
+		'rows'    => [ 'orders' => 1, 'items' => 1 ],
+		'bytes'   => [ 'orders' => 0, 'items' => 0 ],
+		'capped'  => [],
+		'ready'   => false,
+	];
+	$cols  = brikpanel_order_export_job_columns( $job );
+	$parts = brikpanel_order_export_parts( $job );
 
 	$ok = false !== file_put_contents( $files['ids'], wp_json_encode( array_values( $ids ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-	if ( 'csv' === $input['format'] ) {
+	if ( 'xlsx' !== $input['format'] ) {
 		$handle = $ok ? fopen( $files['orders'], 'wb' ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( $handle ) {
 			// UTF-8 BOM so Excel opens non-Latin text cleanly, then the header row.
 			fwrite( $handle, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-			fputcsv( $handle, wp_list_pluck( $cols['orders'], 'label' ) );
+			fputcsv( $handle, brikpanel_csv_safe_row( wp_list_pluck( $cols[ 'csv_lines' === $input['format'] ? 'lines' : 'orders' ], 'label' ) ) );
 			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		} else {
 			$ok = false;
 		}
 	} elseif ( $ok ) {
 		require_once BRIKPANEL_PATH . 'includes/brikpanel-xlsx-writer.php';
-		foreach ( [ 'orders', 'items' ] as $sheet ) {
-			$head = Brikpanel_XLSX_Writer::sheet_head_xml( wp_list_pluck( $cols[ $sheet ], 'width' ), true );
+		foreach ( $parts as $sheet ) {
+			// The writer numbers columns from 1; wp_list_pluck() from 0 (until
+			// 8 December 2026 every width landed one column to the left).
+			$widths = [];
+			foreach ( array_values( $cols[ $sheet ] ) as $i => $col ) {
+				$widths[ $i + 1 ] = $col['width'];
+			}
+			$head = Brikpanel_XLSX_Writer::sheet_head_xml( $widths, true );
 			$row  = [];
 			foreach ( $cols[ $sheet ] as $col ) {
 				$row[] = [ $col['label'], Brikpanel_XLSX_Writer::S_HEADER ];
@@ -547,20 +789,9 @@ function brikpanel_order_export_start( array $ids, array $input ) {
 	}
 
 	clearstatcache();
-	$job = [
-		'user'    => get_current_user_id(),
-		'created' => time(),
-		'format'  => $input['format'],
-		'total'   => count( $ids ),
-		'done'    => 0,
-		'rows'    => [ 'orders' => 1, 'items' => 1 ],
-		'bytes'   => [
-			'orders' => (int) filesize( $files['orders'] ),
-			'items'  => 'xlsx' === $input['format'] ? (int) filesize( $files['items'] ) : 0,
-		],
-		'capped'  => [],
-		'ready'   => false,
-	];
+	foreach ( $parts as $part ) {
+		$job['bytes'][ $part ] = (int) filesize( $files[ $part ] );
+	}
 	set_transient( BRIKPANEL_ORDER_EXPORT_JOB . $token, $job, BRIKPANEL_EXPORT_FILE_MAX_AGE );
 	brikpanel_export_schedule_sweep();
 
@@ -575,11 +806,11 @@ function brikpanel_order_export_start( array $ids, array $input ) {
  *
  * @param string $dir    Export folder.
  * @param string $token  Job token.
- * @param string $format xlsx | csv.
+ * @param string $format xlsx | csv | csv_lines (both CSV files are written as "orders").
  * @return array<string, string>
  */
 function brikpanel_order_export_files( $dir, $token, $format ) {
-	if ( 'csv' === $format ) {
+	if ( 'xlsx' !== $format ) {
 		return [
 			'ids'    => $dir . '/' . $token . '-ids.json',
 			'orders' => $dir . '/' . $token . '.csv',
@@ -709,7 +940,7 @@ function brikpanel_order_export_write( $token, array $job, array $files, $starte
 		brikpanel_order_export_fail( 'gone', 410 );
 	}
 	$xlsx  = 'xlsx' === $job['format'];
-	$parts = $xlsx ? [ 'orders', 'items' ] : [ 'orders' ];
+	$parts = brikpanel_order_export_parts( $job );
 
 	// Cut each file back to the last saved length: a step that died after
 	// writing but before saving would otherwise repeat its rows.
@@ -726,7 +957,7 @@ function brikpanel_order_export_write( $token, array $job, array $files, $starte
 	if ( $xlsx ) {
 		require_once BRIKPANEL_PATH . 'includes/brikpanel-xlsx-writer.php';
 	}
-	$cols = brikpanel_order_export_columns();
+	$cols = brikpanel_order_export_job_columns( $job );
 
 	while ( $job['done'] < $job['total'] ) {
 		$slice  = array_slice( $ids, (int) $job['done'], BRIKPANEL_ORDER_EXPORT_GROUP );
@@ -734,7 +965,7 @@ function brikpanel_order_export_write( $token, array $job, array $files, $starte
 		foreach ( $slice as $id ) {
 			$order = isset( $orders[ $id ] ) ? $orders[ $id ] : null;
 			if ( $order instanceof WC_Order ) {
-				$job = brikpanel_order_export_write_order( $order, $job, $handles, $cols, $xlsx );
+				$job = brikpanel_order_export_write_order( $order, $job, $handles, $cols, $job['format'] );
 			}
 			$job['done']++;
 		}
@@ -822,19 +1053,31 @@ function brikpanel_order_export_load( array $ids ) {
 }
 
 /**
- * Write one order's row (and in Excel its item rows).
+ * Write one order's row (and in Excel its item rows); in the CSV with a row
+ * per product, one row per item line, each with the order's columns.
  *
- * @param WC_Order $order   Order.
- * @param array    $job     Job record.
- * @param array    $handles Open files by part.
- * @param array    $cols    brikpanel_order_export_columns().
- * @param bool     $xlsx    Excel or CSV.
+ * @param WC_Order    $order   Order.
+ * @param array       $job     Job record.
+ * @param array       $handles Open files by part.
+ * @param array       $cols    brikpanel_order_export_job_columns().
+ * @param string|bool $format  xlsx | csv | csv_lines (true / false: Excel / CSV, as before).
  * @return array Updated job.
  */
-function brikpanel_order_export_write_order( $order, array $job, array $handles, array $cols, $xlsx ) {
+function brikpanel_order_export_write_order( $order, array $job, array $handles, array $cols, $format ) {
+	if ( is_bool( $format ) ) {
+		$format = $format ? 'xlsx' : 'csv';
+	}
 	$values = brikpanel_order_export_order_values( $order );
-	if ( ! $xlsx ) {
+	if ( 'csv' === $format ) {
 		fputcsv( $handles['orders'], brikpanel_csv_safe_row( brikpanel_order_export_csv_row( $cols['orders'], $values ) ) );
+		return $job;
+	}
+	if ( 'csv_lines' === $format ) {
+		$lines = brikpanel_order_export_item_values( $order, $values );
+		// An order without a product line still gets its row.
+		foreach ( $lines ? $lines : [ [] ] as $item_values ) {
+			fputcsv( $handles['orders'], brikpanel_csv_safe_row( brikpanel_order_export_csv_row( $cols['lines'], brikpanel_order_export_line_values( $values, $item_values ) ) ) );
+		}
 		return $job;
 	}
 
@@ -845,6 +1088,9 @@ function brikpanel_order_export_write_order( $order, array $job, array $handles,
 		fwrite( $handles['orders'], Brikpanel_XLSX_Writer::row_xml( brikpanel_order_export_xlsx_row( $cols['orders'], $values ), $job['rows']['orders'] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
 	} else {
 		$job['capped']['orders'] = true;
+	}
+	if ( ! isset( $handles['items'] ) ) {
+		return $job; // No product line column ticked: no Products sheet.
 	}
 	foreach ( brikpanel_order_export_item_values( $order, $values ) as $item_values ) {
 		if ( $job['rows']['items'] >= $limit ) {
@@ -868,8 +1114,9 @@ function brikpanel_order_export_write_order( $order, array $job, array $handles,
 function brikpanel_order_export_finish( $token, array $job, array $files ) {
 	if ( 'xlsx' === $job['format'] ) {
 		require_once BRIKPANEL_PATH . 'includes/brikpanel-xlsx-writer.php';
-		$note = brikpanel_order_export_capped_note();
-		foreach ( [ 'orders', 'items' ] as $part ) {
+		$note  = brikpanel_order_export_capped_note();
+		$parts = brikpanel_order_export_parts( $job );
+		foreach ( $parts as $part ) {
 			$tail = '';
 			if ( ! empty( $job['capped'][ $part ] ) ) {
 				$tail .= Brikpanel_XLSX_Writer::row_xml( [ $note ], $job['rows'][ $part ] + 1 );
@@ -886,12 +1133,15 @@ function brikpanel_order_export_finish( $token, array $job, array $files ) {
 		}
 		$writer = new Brikpanel_XLSX_Writer();
 		$writer->add_sheet_file( __( 'Orders', 'brikpanel' ), $files['orders'] );
-		$writer->add_sheet_file( __( 'Products', 'brikpanel' ), $files['items'] );
+		if ( in_array( 'items', $parts, true ) ) {
+			$writer->add_sheet_file( __( 'Products', 'brikpanel' ), $files['items'] );
+		}
 		if ( ! $writer->build_to_file( $files['file'] ) ) {
 			brikpanel_order_export_fail( 'disk', 500 );
 		}
-		wp_delete_file( $files['orders'] );
-		wp_delete_file( $files['items'] );
+		foreach ( $parts as $part ) {
+			wp_delete_file( $files[ $part ] );
+		}
 	}
 	wp_delete_file( $files['ids'] );
 
@@ -1045,6 +1295,218 @@ function brikpanel_order_export_columns() {
 		],
 	];
 	return $cols;
+}
+
+/**
+ * The order's own columns the Products sheet starts each row with.
+ *
+ * @return string[]
+ */
+function brikpanel_order_export_identity_keys() {
+	return [ 'number', 'date', 'status', 'customer' ];
+}
+
+/**
+ * The columns the window offers, by key: the order's (the Orders sheet, the
+ * CSV with a row per order) and the product line's (the Products sheet
+ * without the order's own).
+ *
+ * @return array{order: string[], line: string[]}
+ */
+function brikpanel_order_export_column_keys() {
+	$cols = brikpanel_order_export_columns();
+	return [
+		'order' => array_values( wp_list_pluck( $cols['orders'], 'key' ) ),
+		'line'  => array_values( array_diff( wp_list_pluck( $cols['items'], 'key' ), brikpanel_order_export_identity_keys() ) ),
+	];
+}
+
+/**
+ * The known keys of a group among $keys, in the window's order.
+ *
+ * @param mixed  $keys  Keys.
+ * @param string $group order | line.
+ * @return string[]
+ */
+function brikpanel_order_export_clean_keys( $keys, $group ) {
+	$all  = brikpanel_order_export_column_keys();
+	$all  = isset( $all[ $group ] ) ? $all[ $group ] : [];
+	$keys = is_array( $keys ) ? array_map( 'trim', array_map( 'strval', $keys ) ) : [];
+	return array_values( array_intersect( $all, $keys ) );
+}
+
+/**
+ * The columns this person exported with last, or every column.
+ *
+ * Stored as the columns turned OFF (user option, per site): a column a later
+ * version adds is then in everyone's file until they untick it, instead of
+ * missing from the files of everyone who ever chose.
+ *
+ * @param int $user_id User, 0 for the current one.
+ * @return array{order: string[], line: string[]}
+ */
+function brikpanel_order_export_column_choice( $user_id = 0 ) {
+	$user_id = $user_id ? (int) $user_id : get_current_user_id();
+	$all     = brikpanel_order_export_column_keys();
+	$off     = $user_id ? get_user_option( BRIKPANEL_ORDER_EXPORT_COLUMNS_OPTION, $user_id ) : false;
+	if ( ! is_array( $off ) ) {
+		return $all;
+	}
+	return [
+		'order' => array_values( array_diff( $all['order'], brikpanel_order_export_clean_keys( $off['order'] ?? [], 'order' ) ) ),
+		'line'  => array_values( array_diff( $all['line'], brikpanel_order_export_clean_keys( $off['line'] ?? [], 'line' ) ) ),
+	];
+}
+
+/**
+ * Remember the columns of an export for the next one. Every column on is the
+ * default and stores nothing.
+ *
+ * @param array $cols [ 'order' => string[], 'line' => string[] ], cleaned.
+ * @return void
+ */
+function brikpanel_order_export_save_column_choice( array $cols ) {
+	$user_id = get_current_user_id();
+	if ( ! $user_id ) {
+		return;
+	}
+	$all = brikpanel_order_export_column_keys();
+	$off = [
+		'order' => array_values( array_diff( $all['order'], (array) ( $cols['order'] ?? [] ) ) ),
+		'line'  => array_values( array_diff( $all['line'], (array) ( $cols['line'] ?? [] ) ) ),
+	];
+	if ( ! $off['order'] && ! $off['line'] ) {
+		delete_user_option( $user_id, BRIKPANEL_ORDER_EXPORT_COLUMNS_OPTION );
+		return;
+	}
+	if ( get_user_option( BRIKPANEL_ORDER_EXPORT_COLUMNS_OPTION, $user_id ) !== $off ) {
+		update_user_option( $user_id, BRIKPANEL_ORDER_EXPORT_COLUMNS_OPTION, $off );
+	}
+}
+
+/**
+ * Settings import: the columns turned off, cleaned like a save
+ * (includes/brikpanel-export-registry.php).
+ *
+ * @param mixed $value Imported value.
+ * @return array|null
+ */
+function brikpanel_order_export_sanitize_import_columns( $value ) {
+	if ( ! is_array( $value ) ) {
+		return null;
+	}
+	$off = [
+		'order' => brikpanel_order_export_clean_keys( $value['order'] ?? [], 'order' ),
+		'line'  => brikpanel_order_export_clean_keys( $value['line'] ?? [], 'line' ),
+	];
+	return ( $off['order'] || $off['line'] ) ? $off : null;
+}
+
+/**
+ * The parts a job writes: Excel's Orders sheet and, when a product line
+ * column is on, its Products sheet; a CSV is one file either way.
+ *
+ * @param array $job Job record.
+ * @return string[]
+ */
+function brikpanel_order_export_parts( array $job ) {
+	if ( 'xlsx' !== ( $job['format'] ?? '' ) ) {
+		return [ 'orders' ];
+	}
+	$cols = brikpanel_order_export_job_columns( $job );
+	return $cols['items'] ? [ 'orders', 'items' ] : [ 'orders' ];
+}
+
+/**
+ * A job's columns for each file: the Orders sheet (and the CSV with a row per
+ * order), the Products sheet, and the CSV with a row per product. A job
+ * without a choice of its own (made before 3.3.61) has every column.
+ *
+ * @param array $job Job record.
+ * @return array{orders: array, items: array, lines: array}
+ */
+function brikpanel_order_export_job_columns( array $job ) {
+	$all    = brikpanel_order_export_columns();
+	$choice = isset( $job['cols'] ) && is_array( $job['cols'] ) ? $job['cols'] : brikpanel_order_export_column_keys();
+	$order  = (array) ( $choice['order'] ?? [] );
+	$line   = (array) ( $choice['line'] ?? [] );
+	$pick   = static function ( array $defs, array $keys ) {
+		return array_values( array_filter( $defs, static function ( $col ) use ( $keys ) {
+			return in_array( $col['key'], $keys, true );
+		} ) );
+	};
+	$orders = $pick( $all['orders'], $order );
+	$items  = $line ? $pick( $all['items'], array_merge( array_intersect( brikpanel_order_export_identity_keys(), $order ), $line ) ) : [];
+	return [
+		'orders' => $orders,
+		'items'  => $items,
+		'lines'  => array_merge( $orders, brikpanel_order_export_line_columns( $line ) ),
+	];
+}
+
+/**
+ * Product line columns for the CSV with a row per product, which also carries
+ * the order's columns: the line's Quantity, Weight, Total and Tax get keys and
+ * headers of their own so they never read as the order's.
+ *
+ * @param string[] $keys Line keys turned on.
+ * @return array
+ */
+function brikpanel_order_export_line_columns( array $keys ) {
+	static $own = null;
+	if ( null === $own ) {
+		$unit = function_exists( 'brikpanel_order_weight_unit_label' ) ? brikpanel_order_weight_unit_label() : (string) get_option( 'woocommerce_weight_unit', 'kg' );
+		$own  = [
+			'quantity' => [ 'line_quantity', null ],
+			'weight'   => [
+				'line_weight',
+				/* translators: Column header: the weight of one product line of an order. %s: the store's unit of weight (kg, g, lbs or oz). */
+				brikpanel_safe_sprintf( __( 'Line weight (%s)', 'brikpanel' ), $unit ),
+			],
+			'total'    => [ 'line_total', __( 'Line total', 'brikpanel' ) ],
+			'tax'      => [ 'line_tax', __( 'Line tax', 'brikpanel' ) ],
+		];
+	}
+	$out = [];
+	foreach ( brikpanel_order_export_columns()['items'] as $col ) {
+		if ( in_array( $col['key'], brikpanel_order_export_identity_keys(), true ) || ! in_array( $col['key'], $keys, true ) ) {
+			continue;
+		}
+		if ( isset( $own[ $col['key'] ] ) ) {
+			list( $key, $label ) = $own[ $col['key'] ];
+			$col['key']          = $key;
+			if ( null !== $label ) {
+				$col['label'] = $label;
+			}
+		}
+		$out[] = $col;
+	}
+	return $out;
+}
+
+/**
+ * One row of the CSV with a row per product: the order's values and the
+ * line's, under the line's own keys (brikpanel_order_export_line_columns()).
+ *
+ * @param array $order_values brikpanel_order_export_order_values().
+ * @param array $item_values  One of brikpanel_order_export_item_values(), or [] for an order without lines.
+ * @return array
+ */
+function brikpanel_order_export_line_values( array $order_values, array $item_values ) {
+	$rename = [
+		'quantity' => 'line_quantity',
+		'weight'   => 'line_weight',
+		'total'    => 'line_total',
+		'tax'      => 'line_tax',
+	];
+	$row = $order_values;
+	foreach ( $item_values as $key => $value ) {
+		if ( in_array( $key, brikpanel_order_export_identity_keys(), true ) ) {
+			continue;
+		}
+		$row[ isset( $rename[ $key ] ) ? $rename[ $key ] : $key ] = $value;
+	}
+	return $row;
 }
 
 /**

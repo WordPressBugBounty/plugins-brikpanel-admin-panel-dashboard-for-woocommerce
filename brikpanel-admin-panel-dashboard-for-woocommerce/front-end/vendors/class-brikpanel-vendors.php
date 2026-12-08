@@ -91,6 +91,26 @@ class Brikpanel_Vendors {
 			file_exists( $path . 'brikpanel-vendors.js' ) ? filemtime( $path . 'brikpanel-vendors.js' ) : BRIKPANEL_VERSION,
 			true
 		);
+
+		// The list's first page is asked for from the top of the page, as the
+		// script starts it: active suppliers, page 1 (3.3.61). Not on a
+		// supplier's own page, which asks for that supplier.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state, as render_page().
+		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+		if ( 'detail' !== $action && function_exists( 'brikpanel_first_data' ) && current_user_can( 'manage_woocommerce' ) ) {
+			brikpanel_first_data(
+				'brikpanel_vendors_list',
+				[
+					'search' => '',
+					'status' => 'active',
+					'page'   => 1,
+				],
+				[
+					'nonce'       => wp_create_nonce( self::NONCE_ACTION ),
+					'nonce_field' => '_ajax_nonce',
+				]
+			);
+		}
 	}
 
 	// =========================================================================

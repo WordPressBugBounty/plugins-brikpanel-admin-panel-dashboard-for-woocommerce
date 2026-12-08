@@ -13,12 +13,18 @@
     'use strict';
 
     var topbarInterval = null;
+    // Since 3.3.61 the numbers come through the shared background request
+    // (front-end/admin-sync): the page printed the first ones, and one tab
+    // per browser asks for all open screens. This script polls on its own
+    // only where that request is missing.
+    var usingSync = false;
 
     document.addEventListener('DOMContentLoaded', function () {
         initTopbar();
 
         // Pause polling when tab is hidden to save resources.
         document.addEventListener('visibilitychange', function () {
+            if (usingSync || !statsWanted()) return;
             if (document.visibilityState === 'hidden') {
                 stopTopbarPolling();
             } else {
@@ -27,6 +33,13 @@
             }
         });
     });
+
+    // A person who gets no live count and no bell (only manage_options, or
+    // both items hidden) asks for nothing at all.
+    function statsWanted() {
+        var cfg = window.brikpanelTopbar || {};
+        return cfg.stats !== false;
+    }
 
     function initTopbar() {
         var topbar = document.getElementById('brikpanel-topbar');
@@ -95,6 +108,17 @@
         initActionOverflow(topbar);
         initComingSoonBadge(topbar);
 
+        if (!statsWanted()) {
+            return;
+        }
+        var sync = window.brikpanelAdminSync;
+        if (sync && typeof sync.has === 'function' && sync.has('topbar')) {
+            usingSync = true;
+            sync.on('topbar', function (data) {
+                if (data) renderTopbarStats(data);
+            });
+            return;
+        }
         fetchTopbarStats();
         startTopbarPolling();
     }

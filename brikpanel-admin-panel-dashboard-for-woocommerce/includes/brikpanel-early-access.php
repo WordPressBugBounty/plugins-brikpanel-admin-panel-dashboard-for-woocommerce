@@ -743,9 +743,20 @@ function brikpanel_ea_schedule_flush( $when ) {
 /**
  * Fallback flush for sites with WP-Cron disabled or unreliable. Runs at most
  * once every few minutes, only when something is actually due.
+ *
+ * Since 3.3.61 it never sends from the request itself: a send waits up to
+ * 8 seconds when the newsletter server is slow or out of reach, and up to
+ * 3.3.60 that wait landed on whatever admin request came first, background
+ * requests (admin-ajax) included. Now a screen load puts the flush on
+ * WordPress's task list for right now and starts the task runner in the
+ * background (spawn_cron() returns at once; wp-cron.php runs even where
+ * WP-Cron's own trigger is switched off), and background requests do nothing.
  */
 add_action( 'admin_init', 'brikpanel_ea_admin_init_flush' );
 function brikpanel_ea_admin_init_flush() {
+    if ( wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+        return;
+    }
     $box = get_option( 'brikpanel_ea_outbox', array() );
     if ( ! is_array( $box ) || ! $box ) {
         return;
@@ -762,7 +773,16 @@ function brikpanel_ea_admin_init_flush() {
         return;
     }
     update_option( 'brikpanel_ea_last_flush', time(), false );
-    brikpanel_ea_flush_outbox();
+    $next = wp_next_scheduled( 'brikpanel_ea_flush' );
+    if ( ! $next || $next > time() ) {
+        if ( $next ) {
+            wp_unschedule_event( $next, 'brikpanel_ea_flush' );
+        }
+        wp_schedule_single_event( time(), 'brikpanel_ea_flush' );
+    }
+    if ( function_exists( 'spawn_cron' ) ) {
+        spawn_cron();
+    }
 }
 
 /* ── Settings-page row (bottom of the BrikPanel General settings) ───────────── */

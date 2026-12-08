@@ -56,9 +56,14 @@ $bp_cus_header_fit = [
 						}
 						?>
 						<div class="brikpanel-overflow__menu" id="bp-cus-more-menu">
+							<?php
+							// How many people are left out, printed with the page (3.3.61):
+							// up to 3.3.60 a request at every page open fetched this number.
+							$bp_excl_n = function_exists( 'brikpanel_excluded_customer_ids' ) ? count( brikpanel_excluded_customer_ids() ) : 0;
+							?>
 							<button type="button" class="brikpanel-btn brikpanel-btn--secondary" id="bp-ca-exclude">
 								<?php esc_html_e( 'Exclude customers', 'brikpanel' ); ?>
-								<span class="bp-ca-excl-badge" id="bp-ca-excl-badge" hidden></span>
+								<span class="bp-ca-excl-badge" id="bp-ca-excl-badge"<?php if ( $bp_excl_n <= 0 ) { echo ' hidden'; } ?>><?php if ( $bp_excl_n > 0 ) { echo esc_html( function_exists( 'brikpanel_number' ) ? brikpanel_number( $bp_excl_n ) : (string) $bp_excl_n ); } ?></span>
 							</button>
 							<button type="button" class="brikpanel-btn brikpanel-btn--secondary" id="bp-ca-refresh" data-bp-fit-labels="<?php echo esc_attr( wp_json_encode( [ __( 'Recompute now', 'brikpanel' ), __( 'Refreshing…', 'brikpanel' ) ] ) ); ?>">
 								<?php esc_html_e( 'Recompute now', 'brikpanel' ); ?>

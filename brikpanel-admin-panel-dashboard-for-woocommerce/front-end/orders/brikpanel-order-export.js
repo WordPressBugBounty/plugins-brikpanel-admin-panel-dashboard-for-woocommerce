@@ -64,7 +64,7 @@
 	function readFormat() {
 		try {
 			var saved = window.localStorage.getItem(FORMAT_KEY);
-			return saved === 'csv' || saved === 'xlsx' ? saved : '';
+			return saved === 'csv' || saved === 'xlsx' || saved === 'csv_lines' ? saved : '';
 		} catch (e) {
 			return '';
 		}
@@ -198,20 +198,68 @@
 		scope.appendChild(make('legend', { class: 'bp-oexp__legend' }, t.orders || ''));
 		ui.selected = option('scope', 'selected');
 		ui.list = option('scope', 'list');
+		// The list's status tab: the export takes the list's orders, so the
+		// status is picked there and named here.
+		ui.listStatus = make('span', { class: 'bp-oexp__hint', hidden: true });
+		ui.list.text.appendChild(ui.listStatus);
 		scope.appendChild(ui.selected.label);
 		scope.appendChild(ui.list.label);
+		scope.addEventListener('change', updateDates);
+
+		// The date range, on top of the list's own filters.
+		ui.dateGroup = make('fieldset', { class: 'bp-oexp__group' });
+		ui.dateGroup.appendChild(make('legend', { class: 'bp-oexp__legend', id: 'bp-oexp-date' }, t.date || ''));
+		ui.range = make('select', { class: 'brikpanel-control bp-oexp__select', id: 'bp-oexp-range', 'aria-labelledby': 'bp-oexp-date' });
+		[
+			['', t.any_date], ['today', t.today], ['yesterday', t.yesterday], ['last_7_days', t.last_7],
+			['last_30_days', t.last_30], ['this_month', t.this_month], ['last_month', t.last_month], ['custom', t.custom]
+		].forEach(function (pair) {
+			ui.range.appendChild(make('option', { value: pair[0] }, pair[1] || ''));
+		});
+		ui.range.addEventListener('change', updateDates);
+		ui.dateGroup.appendChild(ui.range);
+		ui.dates = make('div', { class: 'bp-oexp__dates', hidden: true });
+		ui.from = dateField('bp-oexp-from', t.from);
+		ui.to = dateField('bp-oexp-to', t.to);
+		ui.dates.appendChild(ui.from.wrap);
+		ui.dates.appendChild(ui.to.wrap);
+		ui.dateGroup.appendChild(ui.dates);
 
 		var type = make('fieldset', { class: 'bp-oexp__group' });
 		type.appendChild(make('legend', { class: 'bp-oexp__legend' }, t.file_type || ''));
 		ui.xlsx = option('format', 'xlsx', t.xlsx, t.xlsx_hint);
 		ui.csv = option('format', 'csv', t.csv, t.csv_hint);
+		ui.lines = option('format', 'csv_lines', t.csv_lines, t.csv_lines_hint);
 		type.appendChild(ui.xlsx.label);
 		type.appendChild(ui.csv.label);
+		type.appendChild(ui.lines.label);
 		ui.noZip = make('p', { class: 'bp-oexp__note', hidden: true }, t.no_zip || '');
 		type.appendChild(ui.noZip);
+		type.addEventListener('change', updateColumns);
+
+		// The columns, folded: most exports keep every column.
+		var offer = C.columns || {};
+		ui.cols = make('details', { class: 'bp-oexp__cols' });
+		var summary = make('summary', { class: 'bp-oexp__cols-summary' });
+		summary.appendChild(make('span', { class: 'bp-oexp__cols-title' }, t.columns || ''));
+		ui.colsCount = make('span', { class: 'bp-oexp__cols-count' });
+		summary.appendChild(ui.colsCount);
+		ui.cols.appendChild(summary);
+		var colsBody = make('div', { class: 'bp-oexp__cols-body' });
+		ui.groups = {
+			order: columnGroup('order', t.cols_order, offer.order),
+			line: columnGroup('line', t.cols_line, offer.line)
+		};
+		colsBody.appendChild(ui.groups.order.box);
+		colsBody.appendChild(ui.groups.line.box);
+		ui.cols.appendChild(colsBody);
+		ui.colsEmpty = make('p', { class: 'bp-oexp__cols-empty', role: 'alert', hidden: true }, t.cols_empty || '');
 
 		ui.choose.appendChild(scope);
+		ui.choose.appendChild(ui.dateGroup);
 		ui.choose.appendChild(type);
+		ui.choose.appendChild(ui.cols);
+		ui.choose.appendChild(ui.colsEmpty);
 
 		// The progress, in the same place.
 		ui.progress = make('div', { class: 'bp-oexp__progress', hidden: true });
@@ -251,7 +299,7 @@
 			if (event.key !== 'Tab') {
 				return;
 			}
-			var stops = Array.prototype.filter.call($dialog.querySelectorAll('button, input'), function (el) {
+			var stops = Array.prototype.filter.call($dialog.querySelectorAll('button, input, select, summary'), function (el) {
 				return !el.disabled && el.getClientRects().length && (el.type !== 'radio' || el.checked);
 			});
 			if (!stops.length) {
@@ -316,7 +364,114 @@
 		}
 		label.appendChild(input);
 		label.appendChild(text);
-		return { label: label, input: input, name: name };
+		return { label: label, input: input, name: name, text: text };
+	}
+
+	// A labelled date box (From, To).
+	function dateField(id, title) {
+		var wrap = make('label', { class: 'bp-oexp__date', for: id });
+		wrap.appendChild(make('span', { class: 'bp-oexp__date-label' }, title || ''));
+		var input = make('input', { type: 'date', id: id, class: 'brikpanel-control bp-oexp__date-input' });
+		wrap.appendChild(input);
+		return { wrap: wrap, input: input };
+	}
+
+	// One group of column boxes with "All" and "None".
+	function columnGroup(group, title, list) {
+		var box = make('div', { class: 'bp-oexp__cols-group', role: 'group', 'aria-labelledby': 'bp-oexp-cols-' + group });
+		var head = make('div', { class: 'bp-oexp__cols-head' });
+		head.appendChild(make('span', { class: 'bp-oexp__cols-name', id: 'bp-oexp-cols-' + group }, title || ''));
+		var all = make('button', { type: 'button', class: 'brikpanel-btn brikpanel-btn--link bp-oexp__cols-act' }, t.cols_all || '');
+		var none = make('button', { type: 'button', class: 'brikpanel-btn brikpanel-btn--link bp-oexp__cols-act' }, t.cols_none || '');
+		head.appendChild(all);
+		head.appendChild(none);
+		var note = make('p', { class: 'bp-oexp__cols-note', hidden: true }, t.cols_unused || '');
+		var grid = make('div', { class: 'bp-oexp__cols-grid' });
+		var boxes = [];
+		(list || []).forEach(function (pair) {
+			var label = make('label', { class: 'bp-oexp__check' });
+			var input = make('input', { type: 'checkbox', value: String(pair[0]) });
+			label.appendChild(input);
+			label.appendChild(make('span', { class: 'bp-oexp__check-text' }, pair[1] || ''));
+			grid.appendChild(label);
+			boxes.push(input);
+		});
+		box.appendChild(head);
+		box.appendChild(note);
+		box.appendChild(grid);
+		var tick = function (on) {
+			boxes.forEach(function (input) {
+				input.checked = on;
+			});
+			updateColumns();
+		};
+		all.addEventListener('click', function () {
+			tick(true);
+		});
+		none.addEventListener('click', function () {
+			tick(false);
+		});
+		grid.addEventListener('change', updateColumns);
+		return { box: box, boxes: boxes, note: note, all: all, none: none };
+	}
+
+	function chosenFormat() {
+		if (ui.lines.input.checked) {
+			return 'csv_lines';
+		}
+		return ui.csv.input.checked || !C.can_xlsx ? 'csv' : 'xlsx';
+	}
+
+	function ticked(group) {
+		return ui.groups[group].boxes.filter(function (input) {
+			return input.checked;
+		}).map(function (input) {
+			return input.value;
+		});
+	}
+
+	// The count on the folded list, the product line group greyed where the
+	// file has no product lines, and Export only with a column to write.
+	function updateColumns() {
+		if (!ui.groups) {
+			return;
+		}
+		var format = chosenFormat();
+		var lineUsed = format !== 'csv';
+		var line = ui.groups.line;
+		line.box.classList.toggle('is-unused', !lineUsed);
+		line.note.hidden = lineUsed;
+		line.all.disabled = !lineUsed;
+		line.none.disabled = !lineUsed;
+		line.boxes.forEach(function (input) {
+			input.disabled = !lineUsed;
+		});
+		var orderOn = ticked('order').length;
+		var lineOn = lineUsed ? ticked('line').length : 0;
+		var of = ui.groups.order.boxes.length + (lineUsed ? line.boxes.length : 0);
+		var template = t.columns_count || '%1$s / %2$s';
+		ui.colsCount.textContent = F ? F.format(template, [number(orderOn + lineOn), number(of)]) : (orderOn + lineOn) + ' / ' + of;
+		var writable = format === 'csv_lines' ? orderOn + lineOn : orderOn;
+		ui.colsEmpty.hidden = writable > 0;
+		ui.submit.disabled = writable === 0;
+	}
+
+	// The date group only for the list (ticked orders are taken as they are);
+	// the custom days only for "Custom range"; the list's count only when no
+	// date narrows it, since the real count comes with the file.
+	function updateDates() {
+		if (!ui.range) {
+			return;
+		}
+		var forList = !(ui.selected.input.checked && !ui.selected.label.hidden);
+		ui.dateGroup.hidden = !forList;
+		ui.dates.hidden = ui.range.value !== 'custom';
+		var total = parseInt(C.total, 10) || 0;
+		if (ui.range.value) {
+			ui.list.name.textContent = C.filtered ? (t.in_list_plain || '') : (t.all_plain || '');
+		} else {
+			ui.list.name.textContent = count(C.filtered ? t.in_list : t.all, total);
+		}
 	}
 
 	function restoreFocus() {
@@ -352,13 +507,39 @@
 			ui.list.name.textContent = count(C.filtered ? t.in_list : t.all, total);
 			ui.list.label.hidden = total === 0;
 			(ids.length ? ui.selected.input : ui.list.input).checked = true;
+			var status = String(C.status_label || '');
+			ui.listStatus.textContent = status && F ? F.format(t.status_line || '%s', [status]) : status;
+			ui.listStatus.hidden = !status;
+
+			// Every opening starts from any date.
+			ui.range.value = '';
+			ui.from.input.value = '';
+			ui.to.input.value = '';
 
 			var canXlsx = !!C.can_xlsx;
 			ui.xlsx.input.disabled = !canXlsx;
 			ui.xlsx.label.classList.toggle('is-disabled', !canXlsx);
 			ui.noZip.hidden = canXlsx;
-			var format = canXlsx ? (readFormat() || 'xlsx') : 'csv';
-			(format === 'csv' ? ui.csv.input : ui.xlsx.input).checked = true;
+			var saved = readFormat();
+			if (saved === 'csv_lines') {
+				ui.lines.input.checked = true;
+			} else if (saved === 'csv' || !canXlsx) {
+				ui.csv.input.checked = true;
+			} else {
+				ui.xlsx.input.checked = true;
+			}
+
+			// The columns of this person's last export, the list folded.
+			var chosen = C.chosen || {};
+			['order', 'line'].forEach(function (group) {
+				var on = chosen[group] || [];
+				ui.groups[group].boxes.forEach(function (input) {
+					input.checked = on.indexOf(input.value) !== -1;
+				});
+			});
+			ui.cols.open = false;
+			updateDates();
+			updateColumns();
 
 			showError('');
 			showChoices();
@@ -433,22 +614,49 @@
 		if (code === 'list') {
 			return t.err_list || '';
 		}
+		if (code === 'dates') {
+			return t.err_dates || '';
+		}
+		if (code === 'columns') {
+			return t.cols_empty || '';
+		}
 		return t.err_failed || '';
 	}
 
 	function start() {
 		var scope = ui.selected.input.checked && !ui.selected.label.hidden ? 'selected' : 'list';
-		var format = ui.csv.input.checked || !C.can_xlsx ? 'csv' : 'xlsx';
+		var format = chosenFormat();
+		var range = scope === 'list' ? ui.range.value : '';
+		if (range === 'custom') {
+			var from = ui.from.input.value;
+			var to = ui.to.input.value;
+			// Y-m-d sorts as text.
+			if (!from || !to || from > to) {
+				showError(t.err_dates || '');
+				(from ? ui.to.input : ui.from.input).focus();
+				return;
+			}
+		}
+		var cols = { order: ticked('order'), line: ticked('line') };
 		saveFormat(format);
 		var fields = {
 			brikpanel_order_export: 'prepare',
 			brikpanel_oexp_nonce: C.nonce || '',
 			scope: scope,
 			format: format,
+			date_range: range,
+			cols_order: cols.order.join(','),
+			cols_line: cols.line.join(','),
 		};
+		if (range === 'custom') {
+			fields.date_from = ui.from.input.value;
+			fields.date_to = ui.to.input.value;
+		}
 		if (scope === 'selected') {
 			fields.ids = selectedIds().join(',');
 		}
+		// The server keeps the same choice for the next export.
+		C.chosen = cols;
 
 		var mine = ++run;
 		job = '';

@@ -161,6 +161,8 @@ class Brikpanel_Dashboard {
 
         add_action( 'admin_menu', [ $this, 'register_page' ] );
         add_action( 'admin_init', [ $this, 'redirect_dashboard' ] );
+        // Links to the bare admin address open the dashboard in one load (brikpanel_module_direct_url()).
+        add_filter( 'brikpanel_direct_url', [ $this, 'direct_url' ], 10, 3 );
 
         // Batch data endpoint
         add_action( 'wp_ajax_brikpanel_dashboard_data', [ $this, 'ajax_dashboard_data' ] );
@@ -168,8 +170,11 @@ class Brikpanel_Dashboard {
         // page has printed (they print at 10), before the phone panel decides
         // (100), as the one-ask rules want (includes/brikpanel-asks.php).
         add_action( 'admin_footer', [ $this, 'uncounted_footer' ], 50 );
-        // Live visitors endpoint (separate for polling)
+        // Live visitors endpoint (pages still open from before 3.3.61).
         add_action( 'wp_ajax_brikpanel_dashboard_live', [ $this, 'ajax_dashboard_live' ] );
+        // Since 3.3.61 the Live card follows the store through the shared
+        // background request (front-end/admin-sync), with the top bar.
+        add_filter( 'brikpanel_admin_sync_parts', [ $this, 'sync_part' ] );
         // Closing the new-store guide (per user).
         add_action( 'wp_ajax_brikpanel_dash_guide_dismiss', [ $this, 'ajax_guide_dismiss' ] );
         // The tab a user opens in a card (per user).
@@ -493,6 +498,30 @@ class Brikpanel_Dashboard {
                 $title = __( 'Dashboard', 'brikpanel' );
             });
         }
+    }
+
+    /**
+     * The dashboard for a link to the bare admin address, when
+     * redirect_dashboard() would send this person there anyway: the sidebar's
+     * Dashboard row and the "back to the dashboard" links then open it in one
+     * page load. 3.3.61, brikpanel_module_direct_url().
+     *
+     * @param string $direct Address found so far ('' when none).
+     * @param string $file   Admin file of the link.
+     * @param array  $args   Its query arguments.
+     * @return string
+     */
+    public function direct_url( $direct, $file, $args ) {
+        if ( '' !== (string) $direct || 'index.php' !== $file || ! empty( $args ) ) {
+            return $direct;
+        }
+        if ( is_network_admin() || is_user_admin() || ! current_user_can( 'manage_woocommerce' ) ) {
+            return $direct;
+        }
+        if ( function_exists( 'brikpanel_module_available' ) && ! brikpanel_module_available( 'brikpanel-dashboard' ) ) {
+            return $direct;
+        }
+        return admin_url( 'admin.php?page=brikpanel-dashboard' );
     }
 
     public function redirect_dashboard() {
@@ -1198,12 +1227,14 @@ class Brikpanel_Dashboard {
             $steps[] = [
                 'label' => __( 'Add your first product', 'brikpanel' ),
                 'done'  => (int) $catalog['products'] > 0,
-                'url'   => admin_url( 'admin.php?page=brikpanel-product-editor' ),
+                // The editor when it is on, WordPress's own screen when it is
+                // off: either way without a redirect (3.3.61).
+                'url'   => function_exists( 'brikpanel_module_direct_url' ) ? brikpanel_module_direct_url( admin_url( 'post-new.php?post_type=product' ) ) : admin_url( 'admin.php?page=brikpanel-product-editor' ),
             ];
             $steps[] = [
                 'label' => __( 'Enter the cost of each product, so Net profit is right', 'brikpanel' ),
                 'done'  => $this->guide_has_costs(),
-                'url'   => admin_url( 'edit.php?post_type=product' ),
+                'url'   => function_exists( 'brikpanel_module_direct_url' ) ? brikpanel_module_direct_url( admin_url( 'edit.php?post_type=product' ) ) : admin_url( 'edit.php?post_type=product' ),
             ];
         }
         if ( class_exists( 'Brikpanel_Expenses' ) ) {
@@ -2410,7 +2441,13 @@ class Brikpanel_Dashboard {
 
     private function render_box_live() {
         ?>
-                <article class="bp-dv-card bp-dv-live" data-bp-dv="live" aria-labelledby="bp-dv-live-title">
+                <?php
+                // The first list comes with the page (3.3.61): no request when
+                // the dashboard opens. The shared background request keeps it
+                // fresh after that.
+                $live_seed = current_user_can( 'manage_woocommerce' ) ? $this->live_rows() : [];
+                ?>
+                <article class="bp-dv-card bp-dv-live" data-bp-dv="live" aria-labelledby="bp-dv-live-title" data-bp-live-seed="<?php echo esc_attr( (string) wp_json_encode( $live_seed ) ); ?>">
                     <div class="bp-dv-card-h">
                         <h2 class="bp-dv-title" id="bp-dv-live-title"><?php esc_html_e( 'Live visitors', 'brikpanel' ); ?></h2>
                         <div class="bp-dv-aside">
@@ -3160,7 +3197,16 @@ class Brikpanel_Dashboard {
             $edit_id  = $row->post_type === 'product_variation'
                 ? (int) wp_get_post_parent_id( $row->ID )
                 : (int) $row->ID;
-            $edit_url = $edit_id ? admin_url( 'post.php?post=' . $edit_id . '&action=edit' ) : '';
+            // Straight to the editor the store uses, without the native
+            // screen's redirect (3.3.61). Decided by the store's setting, not
+            // the viewer: this payload is cached for every user, and its cache
+            // key carries the setting.
+            $edit_url = '';
+            if ( $edit_id ) {
+                $edit_url = get_option( 'brikpanel_simple_product_editor', 'yes' ) === 'yes'
+                    ? admin_url( 'admin.php?page=brikpanel-product-editor&product_id=' . $edit_id )
+                    : admin_url( 'post.php?post=' . $edit_id . '&action=edit' );
+            }
 
             // The card shows a variation as its product's name with the
             // options on a quieter line under it ("Classic Hoodie" / "Black,
@@ -4274,7 +4320,7 @@ class Brikpanel_Dashboard {
         // sales and Returns in the Revenue list also count money refunded on
         // orders outside the valid-sales statuses, and the list may carry a
         // gift card line (3.3.60).
-        $cache_key  = 'bp_dash_g9_' . $cache_ver . '_' . $range_key . '_mp' . $exclude_mp_for_key . '_sc' . $shipping_for_key . '_pf' . $fees_for_key . '_tx' . $tax_for_key . '_fl' . $fields_for_key . '_' . $locale_for_key . '_rf' . $focus_for_key . '_fx' . $fx_for_key;
+        $cache_key  = 'bp_dash_g9_' . $cache_ver . '_' . $range_key . '_mp' . $exclude_mp_for_key . '_sc' . $shipping_for_key . '_pf' . $fees_for_key . '_tx' . $tax_for_key . '_fl' . $fields_for_key . '_' . $locale_for_key . '_rf' . $focus_for_key . '_fx' . $fx_for_key . '_pe' . ( get_option( 'brikpanel_simple_product_editor', 'yes' ) === 'yes' ? 1 : 0 );
         $cached    = get_transient( $cache_key );
         if ( false !== $cached ) {
             wp_send_json_success( $this->with_data_ver( $this->with_tracking_state( $this->with_today( $cached ) ), $cache_ver ) );
@@ -4733,6 +4779,32 @@ class Brikpanel_Dashboard {
             wp_send_json_error( 'Unauthorized' );
         }
 
+        $visitors = $this->live_rows();
+
+        // The page asks for the data version too ("with_ver"), so a dashboard
+        // left open fetches its figures again after an order even when the top
+        // bar is off. A page loaded before this answer gained the field sends
+        // no flag and keeps getting the bare list it reads.
+        if ( ! empty( $_POST['with_ver'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
+            wp_send_json_success( [
+                'visitors' => $visitors,
+                'ver'      => function_exists( 'brikpanel_data_cache_ver' ) ? (int) brikpanel_data_cache_ver() : 0,
+            ] );
+        }
+        wp_send_json_success( $visitors );
+    }
+
+    /**
+     * The Live card's list: who is on the store now, with the page name, how
+     * long ago they did something and their country in this admin's language.
+     * Printed with the dashboard (no request when it opens) and sent by the
+     * "live" part of the shared background request.
+     *
+     * @since 3.3.61 (before, inside ajax_dashboard_live())
+     *
+     * @return array[] Rows, newest activity not sorted (the card sorts).
+     */
+    public function live_rows() {
         // One rule for every reader of the Live list (ping timeout, idle limit,
         // traffic source setting): back-end/live/brikpanel-live.php. Without
         // that module nothing writes the list, so there is nobody to show.
@@ -4759,17 +4831,34 @@ class Brikpanel_Dashboard {
             $visitors[ $i ]['country_name']  = $name;
             $visitors[ $i ]['country_short'] = '' !== $name ? (string) preg_replace( '/\s*\([^()]{1,6}\)$/u', '', $name ) : '';
         }
-        // The page asks for the data version too ("with_ver"), so a dashboard
-        // left open fetches its figures again after an order even when the top
-        // bar is off. A page loaded before this answer gained the field sends
-        // no flag and keeps getting the bare list it reads.
-        if ( ! empty( $_POST['with_ver'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above.
-            wp_send_json_success( [
-                'visitors' => array_values( $visitors ),
-                'ver'      => function_exists( 'brikpanel_data_cache_ver' ) ? (int) brikpanel_data_cache_ver() : 0,
-            ] );
+        return array_values( $visitors );
+    }
+
+    /**
+     * The Live card as a part of the shared background request: every 30
+     * seconds while a dashboard is on screen (slower with a longer "Polling
+     * interval"), never while every tab is hidden. Its answer carries the
+     * data version as well, so an open dashboard follows new orders even with
+     * the top bar switched off.
+     *
+     * @since 3.3.61
+     *
+     * @param array $parts Parts so far.
+     * @return array
+     */
+    public function sync_part( $parts ) {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return $parts;
         }
-        wp_send_json_success( $visitors );
+        $every = function_exists( 'brikpanel_admin_refresh_seconds' ) ? brikpanel_admin_refresh_seconds( 30 ) : 30;
+        $parts['live'] = [
+            'every'  => max( 30, min( 300, (int) $every ) ),
+            'hidden' => false,
+            'run'    => function () {
+                return [ 'visitors' => $this->live_rows() ];
+            },
+        ];
+        return $parts;
     }
 
     // =========================================================================
@@ -5375,14 +5464,18 @@ class Brikpanel_Dashboard {
     /**
      * Units sold per product in the period's paid orders, as SQL to wrap:
      * admins' own orders and (with BrikMarket) marketplace orders left out,
-     * like every site card. Every variation counts for its parent product.
+     * like every site card. Every variation counts for its parent product,
+     * unless $by_variation asks for one row per variation (the Excel sheet).
      *
      * @param string $start_gmt           Y-m-d H:i:s (UTC).
      * @param string $end_gmt             Y-m-d H:i:s (UTC).
      * @param bool   $exclude_marketplace Leave BrikMarket orders out.
-     * @return array{sql:string,args:array} Columns product_id, total.
+     * @param bool   $by_variation        One row per product and variation
+     *                                    (variation_id 0 for a simple product).
+     * @return array{sql:string,args:array} Columns product_id, total, and
+     *                                      variation_id with $by_variation.
      */
-    private function sold_totals_sql( $start_gmt, $end_gmt, $exclude_marketplace ) {
+    private function sold_totals_sql( $start_gmt, $end_gmt, $exclude_marketplace, $by_variation = false ) {
         global $wpdb;
 
         $include_statuses    = brikpanel_paid_order_statuses();
@@ -5402,29 +5495,40 @@ class Brikpanel_Dashboard {
             // type='shop_order' excludes shop_order_refund rows in the lookup table
             // (their negative qty would silently subtract from each parent's total).
             // product_id > 0 drops orphaned line items whose product was deleted.
-            $sql = "SELECT p.product_id AS product_id, SUM(p.product_qty) AS total
+            // The lookup table's variation_id is 0 for a simple product.
+            $var_select = $by_variation ? ', p.variation_id AS variation_id' : '';
+            $var_group  = $by_variation ? ', p.variation_id' : '';
+            $sql = "SELECT p.product_id AS product_id{$var_select}, SUM(p.product_qty) AS total
                  FROM {$wpdb->prefix}wc_order_product_lookup p
                  INNER JOIN {$wpdb->prefix}wc_orders o ON p.order_id = o.id
                  WHERE o.type = 'shop_order'
                  AND o.status IN ({$status_placeholders}){$admin_sql}{$mp_excl['sql']}
                  AND o.date_created_gmt >= %s AND o.date_created_gmt <= %s
                  AND p.product_id > 0
-                 GROUP BY p.product_id";
+                 GROUP BY p.product_id{$var_group}";
         } else {
             $query_args = array_merge( $query_args, $exclusion['args'], $mp_excl['args'], [ $start_gmt, $end_gmt ] );
             // Group by parent product. Joining itemmeta on _product_id alone (not also
             // _variation_id) prevents variable products from being double-counted —
             // every variation purchase rolls up to its parent, matching HPOS semantics.
-            $sql = "SELECT m2.meta_value AS product_id, SUM(m1.meta_value) AS total
+            // Per variation, _variation_id comes from a join of its own that
+            // matches at most one row per line, so no line is counted twice.
+            $var_join   = $by_variation
+                ? brikpanel_sql_single_meta_join( 'order_item', 'm3', 'oi.order_item_id', '_variation_id' )
+                : '';
+            $var_expr   = "CAST(COALESCE(NULLIF(m3.meta_value, ''), '0') AS UNSIGNED)";
+            $var_select = $by_variation ? ", {$var_expr} AS variation_id" : '';
+            $var_group  = $by_variation ? ", {$var_expr}" : '';
+            $sql = "SELECT m2.meta_value AS product_id{$var_select}, SUM(m1.meta_value) AS total
                  FROM {$wpdb->posts} AS p
                  INNER JOIN {$wpdb->prefix}woocommerce_order_items AS oi ON p.ID = oi.order_id AND oi.order_item_type = 'line_item'
                  INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS m1 ON oi.order_item_id = m1.order_item_id AND m1.meta_key = '_qty'
-                 INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS m2 ON oi.order_item_id = m2.order_item_id AND m2.meta_key = '_product_id'
+                 INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta AS m2 ON oi.order_item_id = m2.order_item_id AND m2.meta_key = '_product_id'{$var_join}
                  WHERE p.post_type = 'shop_order'
                  AND p.post_status IN ({$status_placeholders}){$exclusion['sql']}{$mp_excl['sql']}
                  AND p.post_date_gmt >= %s AND p.post_date_gmt <= %s
                  AND m2.meta_value > 0
-                 GROUP BY m2.meta_value";
+                 GROUP BY m2.meta_value{$var_group}";
         }
         return [ 'sql' => $sql, 'args' => $query_args ];
     }
@@ -5519,6 +5623,87 @@ class Brikpanel_Dashboard {
         }
 
         return [ 'rows' => $data, 'total' => $total, 'has_more' => $has_more ];
+    }
+
+    /**
+     * The Excel workbook's Top products sheet: what the period sold, most first,
+     * with a variable product's variations each on a row of their own and their
+     * own SKU, so sales can be matched to stock by SKU. The card and its "View
+     * all" window keep one row per product.
+     *
+     * Same orders as the card (sold_totals_sql()). A product in the trash or
+     * deleted drops out, as on the card; a variation deleted since counts on its
+     * product's row, so the sheet adds up to the card's figures.
+     *
+     * @param array $dates               From calculate_dates(): start_gmt, end_gmt.
+     * @param bool  $exclude_marketplace Leave BrikMarket orders out.
+     * @return array[] Rows of [ 'name' => string, 'sku' => string, 'qty' => int ].
+     */
+    private function top_products_sheet_rows( array $dates, $exclude_marketplace ) {
+        global $wpdb;
+
+        $inner    = $this->sold_totals_sql( $dates['start_gmt'], $dates['end_gmt'], $exclude_marketplace, true );
+        $statuses = array_keys( get_post_statuses() );
+        $in       = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- table names from $wpdb, every value a placeholder.
+        $results = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT a.product_id AS product_id, IF(v.ID IS NULL, 0, a.variation_id) AS variation_id, SUM(a.total) AS total
+                 FROM ( {$inner['sql']} ) a
+                 INNER JOIN {$wpdb->posts} pr ON pr.ID = a.product_id AND pr.post_type = 'product'
+                     AND pr.post_status IN ({$in})
+                 LEFT JOIN {$wpdb->posts} v ON v.ID = a.variation_id AND a.variation_id > 0
+                     AND v.post_type = 'product_variation' AND v.post_parent = a.product_id
+                 GROUP BY a.product_id, IF(v.ID IS NULL, 0, a.variation_id)
+                 ORDER BY total DESC, product_id ASC, variation_id ASC
+                 LIMIT %d",
+                array_merge( $inner['args'], $statuses, [ self::PAGES_SHEET_MAX ] )
+            )
+        );
+        // phpcs:enable
+
+        $results = is_array( $results ) ? $results : [];
+        $ids     = [];
+        foreach ( $results as $row ) {
+            $ids[] = (int) $row->product_id;
+            if ( (int) $row->variation_id > 0 ) {
+                $ids[] = (int) $row->variation_id;
+            }
+        }
+        if ( $ids ) {
+            // Posts and their meta at once: names and SKUs below read both.
+            _prime_post_caches( array_values( array_unique( $ids ) ), false, true );
+        }
+
+        $rows = [];
+        foreach ( $results as $row ) {
+            $product_id   = (int) $row->product_id;
+            $variation_id = (int) $row->variation_id;
+            $name         = '';
+            $sku          = '';
+            if ( $variation_id > 0 ) {
+                // "Parent - Option, Option", the label the Low stock sheet uses.
+                $name = brikpanel_product_label( wc_get_product( $variation_id ) );
+                $sku  = (string) get_post_meta( $variation_id, '_sku', true );
+            }
+            if ( '' === $name ) {
+                // The product's own name, like WC_Product::get_name(): no
+                // "Private:" prefix from the_title.
+                $name = brikpanel_plain_name( (string) get_post_field( 'post_title', $product_id, 'raw' ) );
+            }
+            if ( '' === $sku ) {
+                // A variation without a SKU of its own sells under its product's,
+                // as WooCommerce shows it.
+                $sku = (string) get_post_meta( $product_id, '_sku', true );
+            }
+            $rows[] = [
+                'name' => $name,
+                'sku'  => $sku,
+                'qty'  => (int) round( (float) $row->total ),
+            ];
+        }
+        return $rows;
     }
 
     // =========================================================================
@@ -7582,19 +7767,19 @@ class Brikpanel_Dashboard {
 
         // ---------- Sheet 6: Top Products ----------
         // Every product of the period (up to PAGES_SHEET_MAX), not only the
-        // five on the card: the same list as the card's "View all" window.
+        // five on the card. Unlike the card, a variable product's variations
+        // each get a row with their own SKU, for matching sales by SKU.
         $sheet_dates = $this->calculate_dates( $range, $custom_start, $custom_end );
-        $products    = [ [ [ __( 'Product', 'brikpanel' ), $H ], [ __( 'Qty sold', 'brikpanel' ), $H ] ] ];
-        $sold_list   = $this->products_list_query(
-            'sold',
+        $products    = [ [ [ __( 'Product', 'brikpanel' ), $H ], [ __( 'SKU', 'brikpanel' ), $H ], [ __( 'Qty sold', 'brikpanel' ), $H ] ] ];
+        $sold_rows   = $this->top_products_sheet_rows(
             $sheet_dates,
-            [ 'limit' => self::PAGES_SHEET_MAX, 'exclude_marketplace' => function_exists( 'brikpanel_brikmarket_active' ) && brikpanel_brikmarket_active() ]
+            function_exists( 'brikpanel_brikmarket_active' ) && brikpanel_brikmarket_active()
         );
-        if ( empty( $sold_list['rows'] ) ) {
-            $products[] = [ __( 'No data for this period', 'brikpanel' ), '' ];
+        if ( empty( $sold_rows ) ) {
+            $products[] = [ __( 'No data for this period', 'brikpanel' ), '', '' ];
         } else {
-            foreach ( $sold_list['rows'] as $tp ) {
-                $products[] = [ $tp['title'], (int) $tp['value'] ];
+            foreach ( $sold_rows as $tp ) {
+                $products[] = [ $tp['name'], $tp['sku'], $tp['qty'] ];
             }
         }
 
@@ -7799,7 +7984,7 @@ class Brikpanel_Dashboard {
         $writer->add_sheet( __( 'Devices', 'brikpanel' ), $devices_sheet, [ 1 => 16, 2 => 14, 3 => 14 ] );
         $writer->add_sheet( __( 'Campaigns', 'brikpanel' ), $campaigns_sheet, [ 1 => 32, 2 => 10, 3 => 10, 4 => 18, 5 => 16 ] );
         $writer->add_sheet( __( 'Customer segments', 'brikpanel' ), $segments_sheet, [ 1 => 28, 2 => 14, 3 => 14 ] );
-        $writer->add_sheet( __( 'Top products', 'brikpanel' ), $products, [ 1 => 40, 2 => 12 ] );
+        $writer->add_sheet( __( 'Top products', 'brikpanel' ), $products, [ 1 => 40, 2 => 18, 3 => 12 ] );
         $writer->add_sheet( __( 'Most viewed', 'brikpanel' ), $viewed, [ 1 => 40, 2 => 16, 3 => 12 ] );
         $writer->add_sheet( __( 'Most added to cart', 'brikpanel' ), $carted, [ 1 => 40, 2 => 12 ] );
         $writer->add_sheet( __( 'Sales over time', 'brikpanel' ), $sot, [ 1 => 16, 2 => 16, 3 => 12 ], true );

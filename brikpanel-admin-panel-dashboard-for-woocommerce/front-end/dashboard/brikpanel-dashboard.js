@@ -176,6 +176,9 @@
         initEmptyStates();
         initNewStoreGuide();
         fetchDashboardData();
+        // The Live list printed with the page (3.3.61): drawn at once, no
+        // request when the dashboard opens.
+        takeLiveSeed();
         startLivePolling();
 
         // Pause polling when tab is hidden. Coming back refreshes the live
@@ -188,9 +191,11 @@
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState === 'hidden') {
                 hiddenAt = Date.now();
-                stopLivePolling();
+                // With the shared request the Live list simply stops coming
+                // while no dashboard is on screen, and comes again at once.
+                if (!liveSync) stopLivePolling();
             } else {
-                startLivePolling();
+                if (!liveSync) startLivePolling();
                 if (!hiddenAt || Date.now() - hiddenAt >= 60000) {
                     fetchDashboardData({ quiet: !!shownVer });
                 } else {
@@ -403,23 +408,32 @@
             setLoadingState(true);
         }
 
-        var fd = new FormData();
-        fd.append('action', 'brikpanel_dashboard_data');
-        fd.append('security', CFG.nonce);
-        fd.append('range', currentRange);
-
+        var fields = { range: currentRange };
         if (currentRange === 'custom') {
-            fd.append('start_date', customStartDate);
-            fd.append('end_date', customEndDate);
+            fields.start_date = customStartDate;
+            fields.end_date = customEndDate;
         }
 
-        fetch(CFG.ajax_url, {
-            method: 'POST',
-            body: fd,
-            credentials: 'same-origin',
-            signal: controller ? controller.signal : undefined
-        })
-        .then(function (r) { return r.json(); })
+        // The first figures were asked for from the top of the page (3.3.61,
+        // includes/brikpanel-first-data.php): taken when they are exactly
+        // these, else asked for here.
+        var FD = window.brikpanelFirstData;
+        var early = (!quiet && FD && typeof FD.json === 'function') ? FD.json('brikpanel_dashboard_data', fields) : null;
+        var request = early;
+        if (!request) {
+            var fd = new FormData();
+            fd.append('action', 'brikpanel_dashboard_data');
+            fd.append('security', CFG.nonce);
+            Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); });
+            request = fetch(CFG.ajax_url, {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+                signal: controller ? controller.signal : undefined
+            }).then(function (r) { return r.json(); });
+        }
+
+        request
         .then(function (res) {
             // Ignore a response that a newer request has already superseded.
             if (seq !== fetchSeq) return;
@@ -5628,7 +5642,45 @@
     // LIVE VISITORS POLLING
     // =========================================================================
 
+    // Since 3.3.61 the Live list comes with the shared background request
+    // (front-end/admin-sync), together with the top bar, by one tab per
+    // browser. Its own polling below stays for pages without it.
+    var liveSync = (window.brikpanelAdminSync && typeof window.brikpanelAdminSync.has === 'function' && window.brikpanelAdminSync.has('live'))
+        ? window.brikpanelAdminSync
+        : null;
+    var liveSyncOn = false;
+
+    // The list the page printed on the card.
+    function takeLiveSeed() {
+        var el = document.querySelector('[data-bp-live-seed]');
+        if (!el) return;
+        var rows = null;
+        try { rows = JSON.parse(el.getAttribute('data-bp-live-seed') || 'null'); } catch (e) { rows = null; }
+        if (Array.isArray(rows)) takeLiveRows(rows);
+    }
+
     function startLivePolling() {
+        if (liveSync) {
+            if (liveSyncOn) return;
+            liveSyncOn = true;
+            // Printed with the page: the first answer is due a full interval later.
+            var printed = !!document.querySelector('[data-bp-live-seed]');
+            liveSync.on('live', function (data) {
+                if (!data || !Array.isArray(data.visitors)) return;
+                if (liveStale) {
+                    // The session came back: the list is live again.
+                    liveStale = false;
+                    liveSig = '';
+                }
+                takeLiveRows(data.visitors);
+            }, printed);
+            // Logged out (or the session ended): no list that looks live.
+            document.addEventListener('brikpanel:admin-sync-stop', function () {
+                liveStale = true;
+                renderLive();
+            });
+            return;
+        }
         if (liveInterval || liveStale) return;
         fetchLiveVisitors();
         // At least 30 s: a visitor stays "live" for at least 75 s after their

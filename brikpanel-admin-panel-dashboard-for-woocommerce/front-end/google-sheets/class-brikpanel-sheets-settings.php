@@ -80,34 +80,34 @@ class Brikpanel_Sheets_Settings {
 
 		// POST, not GET: managed hosts (e.g. Hostinger "hcdn") intermittently
 		// serve a JS-challenge 403 to server-side GETs against /wp-json. Every
-		// signed proxy endpoint is POST and is never challenged. Retried once
-		// so a cold-cache page load doesn't lose the Picker on a transient blip.
-		$cfg = [];
-		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
-			$resp = wp_remote_post( BRIKPANEL_GS_PROXY_BASE . '/picker/config', [
-				'timeout'   => 12,
-				'sslverify' => true,
-				'headers'   => [ 'Content-Type' => 'application/json', 'Accept' => 'application/json' ],
-				'body'      => '{}',
-			] );
-			$open = Brikpanel_Sheets_Proxy::open( $resp, 'picker/config' );
-			if ( ! $open['wp_error'] && $open['ok'] && is_array( $open['data'] )
-				&& ! empty( $open['data']['app_id'] ) && ! empty( $open['data']['api_key'] ) ) {
-				$cfg = [
-					'app_id'  => (string) $open['data']['app_id'],
-					'api_key' => (string) $open['data']['api_key'],
-				];
-				break;
-			}
+		// signed proxy endpoint is POST and is never challenged.
+		//
+		// One try of 5 seconds (3.3.61): this runs while the Google Sheets
+		// screen is being built, and up to 3.3.60 two tries of 12 seconds each
+		// could hold the page for 24 seconds when the proxy was out of reach.
+		$cfg  = [];
+		$resp = wp_remote_post( BRIKPANEL_GS_PROXY_BASE . '/picker/config', [
+			'timeout'   => 5,
+			'sslverify' => true,
+			'headers'   => [ 'Content-Type' => 'application/json', 'Accept' => 'application/json' ],
+			'body'      => '{}',
+		] );
+		$open = Brikpanel_Sheets_Proxy::open( $resp, 'picker/config' );
+		if ( ! $open['wp_error'] && $open['ok'] && is_array( $open['data'] )
+			&& ! empty( $open['data']['app_id'] ) && ! empty( $open['data']['api_key'] ) ) {
+			$cfg = [
+				'app_id'  => (string) $open['data']['app_id'],
+				'api_key' => (string) $open['data']['api_key'],
+			];
 		}
 
-		// Cache positives for the full TTL; cache "not configured yet" briefly so
-		// a misconfigured proxy doesn't get hammered on every page load but the
-		// merchant still sees Picker appear soon after the operator fixes it.
+		// Cache positives for the full TTL; a miss for 30 minutes, so a proxy
+		// out of reach costs one wait in half an hour, not one per page load
+		// (the screen then offers "create new" without "pick existing").
 		set_transient(
 			self::PICKER_CFG_TRANSIENT,
 			$cfg,
-			$cfg ? self::PICKER_CFG_TTL : 5 * MINUTE_IN_SECONDS
+			$cfg ? self::PICKER_CFG_TTL : 30 * MINUTE_IN_SECONDS
 		);
 		return $cfg;
 	}
@@ -572,6 +572,45 @@ class Brikpanel_Sheets_Settings {
 	 * @return bool true on success, false on failure.
 	 */
 	/**
+	 * Tidy a tab that was just wiped: every row under the header back to plain
+	 * text, every old dropdown gone and the current ones on their columns, in a
+	 * single call to Google.
+	 *
+	 * values.clear removes values only, so a wiped tab kept its formatting and
+	 * its dropdowns: the rows written back came out bold like the header, and
+	 * after the columns moved the old "Order status" dropdown sat on whatever
+	 * column now held its place. Cosmetic, so a failure is logged and the wipe
+	 * still counts as done.
+	 *
+	 * @param Brikpanel_Sheets_Client $client         Client.
+	 * @param string                  $spreadsheet_id Spreadsheet.
+	 * @param string                  $tab            Tab name.
+	 * @param array                   $validations    The flow's current dropdowns.
+	 * @param string                  $flow           orders | products | expenses, for the log.
+	 * @return void
+	 */
+	private static function tidy_cleared_tab( $client, $spreadsheet_id, $tab, array $validations, $flow ) {
+		try {
+			$sheet_id = null;
+			foreach ( $client->list_sheets( $spreadsheet_id ) as $sid => $name ) {
+				if ( strcasecmp( $name, $tab ) === 0 ) {
+					$sheet_id = (int) $sid;
+					break;
+				}
+			}
+			if ( null === $sheet_id ) {
+				return;
+			}
+			$client->apply_data_validation( $spreadsheet_id, $sheet_id, $validations, [
+				Brikpanel_Sheets_Client::clear_validation_request( $sheet_id ),
+				Brikpanel_Sheets_Client::plain_rows_request( $sheet_id ),
+			] );
+		} catch ( \Throwable $e ) {
+			Brikpanel_Sheets_Logger::log( $flow, 'Tab tidy after the wipe failed: ' . $e->getMessage() );
+		}
+	}
+
+	/**
 	 * Products-tab equivalent of clear_orders_target_tab(). Wipes the target
 	 * Products tab and rewrites the header row so the next push starts from
 	 * a clean slate.
@@ -597,17 +636,7 @@ class Brikpanel_Sheets_Settings {
 				[ $headers ],
 				'RAW'
 			);
-			// Re-apply dropdowns after the clear — values_clear strips them.
-			// Look up the sheetId fresh in case the tab was just created.
-			if ( ! empty( $validations ) ) {
-				$sheet_id = null;
-				foreach ( $client->list_sheets( $id ) as $sid => $name ) {
-					if ( strcasecmp( $name, $tab ) === 0 ) { $sheet_id = (int) $sid; break; }
-				}
-				if ( $sheet_id !== null ) {
-					$client->apply_data_validation( $id, $sheet_id, $validations );
-				}
-			}
+			self::tidy_cleared_tab( $client, $id, $tab, $validations, 'products' );
 			return true;
 		} catch ( \Throwable $e ) {
 			Brikpanel_Sheets_Logger::log( 'products', 'Target tab clear failed during reset: ' . $e->getMessage() );
@@ -645,16 +674,7 @@ class Brikpanel_Sheets_Settings {
 				[ $headers ],
 				'RAW'
 			);
-			// values_clear() drops data validation — put the dropdowns back.
-			if ( ! empty( $validations ) ) {
-				$sheet_id = null;
-				foreach ( $client->list_sheets( $id ) as $sid => $name ) {
-					if ( strcasecmp( $name, $tab ) === 0 ) { $sheet_id = (int) $sid; break; }
-				}
-				if ( $sheet_id !== null ) {
-					$client->apply_data_validation( $id, $sheet_id, $validations );
-				}
-			}
+			self::tidy_cleared_tab( $client, $id, $tab, $validations, 'expenses' );
 			return true;
 		} catch ( \Throwable $e ) {
 			Brikpanel_Sheets_Logger::log( 'expenses', 'Target tab clear failed during reset: ' . $e->getMessage() );
@@ -684,17 +704,7 @@ class Brikpanel_Sheets_Settings {
 				[ $headers ],
 				'RAW'
 			);
-			// values_clear strips data-validation rules; reapply them so the
-			// merchant still sees the dropdown after the reset+re-push cycle.
-			if ( ! empty( $validations ) ) {
-				$sheet_id = null;
-				foreach ( $client->list_sheets( $id ) as $sid => $name ) {
-					if ( strcasecmp( $name, $tab ) === 0 ) { $sheet_id = (int) $sid; break; }
-				}
-				if ( $sheet_id !== null ) {
-					$client->apply_data_validation( $id, $sheet_id, $validations );
-				}
-			}
+			self::tidy_cleared_tab( $client, $id, $tab, $validations, 'orders' );
 			return true;
 		} catch ( \Throwable $e ) {
 			Brikpanel_Sheets_Logger::log( 'orders', 'Target tab clear failed during reset: ' . $e->getMessage() );
@@ -703,15 +713,44 @@ class Brikpanel_Sheets_Settings {
 	}
 
 	/**
+	 * Everything that ties BrikPanel to a spreadsheet, reset because the
+	 * target spreadsheet changed: the orders flow (reset_orders_sync_state()),
+	 * the Reports and Customers "last synced" markers and the expenses
+	 * snapshot, which describe rows of the old document.
+	 *
+	 * @return void
+	 */
+	public static function reset_sync_state() {
+		self::reset_orders_sync_state( 'spreadsheet changed' );
+		delete_option( Brikpanel_Sheets_Reports_Sync::OPT_LAST );
+		delete_option( Brikpanel_Sheets_Customers_Sync::OPT_LAST );
+		// Expense row snapshots describe rows in the OLD spreadsheet. Carried
+		// into a new one they would make the first pull compare live cells
+		// against hashes from a document that is no longer the target.
+		if ( class_exists( 'Brikpanel_Sheets_Expenses_Sync' ) ) {
+			Brikpanel_Sheets_Expenses_Sync::reset_sync_state();
+		}
+	}
+
+	/**
 	 * Wipe per-order Sheets sync state (synced_at flag, row_map, target meta)
-	 * across the orders table so the next bulk export re-pushes everything to
-	 * the new target spreadsheet. Also clears per-flow last_sync display
-	 * markers so the UI does not lie about "X minutes ago".
+	 * across the orders table so the next bulk export re-pushes every order.
+	 * Also clears the orders "last synced" marker so the UI does not lie about
+	 * "X minutes ago".
+	 *
+	 * Orders only: a wipe of the Orders tab (Reset & re-push, a new row layout,
+	 * new columns) must not touch the other tabs. Until 8 December 2026 these
+	 * paths also dropped the expenses snapshot, and the next expenses push then
+	 * read every expense in the sheet as edited there and could put an older
+	 * amount back over a change made in BrikPanel.
 	 *
 	 * HPOS-aware: hits the wc_orders_meta table when HPOS is on, postmeta
 	 * otherwise.
+	 *
+	 * @param string $reason Why, for the sync log.
+	 * @return void
 	 */
-	public static function reset_sync_state() {
+	public static function reset_orders_sync_state( $reason = '' ) {
 		global $wpdb;
 		$is_hpos = get_option( 'woocommerce_custom_orders_table_enabled' ) === 'yes';
 
@@ -770,17 +809,9 @@ class Brikpanel_Sheets_Settings {
 		delete_option( Brikpanel_Sheets_Order_Sync::OPT_LAST_SYNC );
 		// Orders waiting for a row rewrite point at rows that no longer exist.
 		delete_option( Brikpanel_Sheets_Order_Sync::OPT_UPDATE_QUEUE );
-		delete_option( Brikpanel_Sheets_Reports_Sync::OPT_LAST );
-		delete_option( Brikpanel_Sheets_Customers_Sync::OPT_LAST );
-		// Expense row snapshots describe rows in the OLD spreadsheet. Carried
-		// into a new one they would make the first pull compare live cells
-		// against hashes from a document that is no longer the target.
-		if ( class_exists( 'Brikpanel_Sheets_Expenses_Sync' ) ) {
-			Brikpanel_Sheets_Expenses_Sync::reset_sync_state();
-		}
 		// Drop any stale flush lock so the immediate "Sync now" can acquire it.
 		delete_transient( Brikpanel_Sheets_Order_Sync::FLUSH_LOCK );
-		Brikpanel_Sheets_Logger::log( 'orders', 'Sync state reset (spreadsheet changed).' );
+		Brikpanel_Sheets_Logger::log( 'orders', 'Sync state reset' . ( '' !== (string) $reason ? ' (' . $reason . ')' : '' ) . '.' );
 	}
 
 	// =========================================================================
@@ -860,7 +891,7 @@ class Brikpanel_Sheets_Settings {
 							'message' => __( 'Row layout was not changed: the target tab could not be wiped (rate limit or connection issue). Your other settings were saved. Wait a minute and try the layout switch again.', 'brikpanel' ),
 						] );
 					}
-					self::reset_sync_state();
+					self::reset_orders_sync_state( 'row layout changed' );
 
 					wp_send_json_success( [
 						'message' => __( 'Row layout changed. The target tab was wiped and all orders will re-export in the new layout. Click "Sync now" to fill it.', 'brikpanel' ),
@@ -1002,6 +1033,9 @@ class Brikpanel_Sheets_Settings {
 		if ( ! in_array( $flow, [ 'orders', 'customers', 'products', 'expenses' ], true ) ) {
 			wp_send_json_error( [ 'message' => __( 'Unknown flow.', 'brikpanel' ) ], 400 );
 		}
+		if ( 'orders' === $flow ) {
+			$this->save_order_columns( $columns );
+		}
 		Brikpanel_Sheets_Mapping::set_columns( $flow, $columns );
 		if ( $flow === 'products' ) {
 			// A rebuild that is mid-flight was writing the OLD column layout.
@@ -1010,6 +1044,79 @@ class Brikpanel_Sheets_Settings {
 			Brikpanel_Sheets_Products_Sync::abandon_rebuild();
 		}
 		wp_send_json_success();
+	}
+
+	/**
+	 * Save the Orders columns and bring the sheet in line with them.
+	 *
+	 * Orders are appended one batch at a time and the header row is only ever
+	 * written on an empty tab, so a column list changed after the first sync
+	 * used to reach nothing but the rows written after it: the new columns had
+	 * no header, the rows already there stayed empty under them, and "Sync now"
+	 * found no new orders (wiztechit, 7 December 2026). A changed list now
+	 * rebuilds the tab the way a new row layout does: header first, then every
+	 * order of the export range again. Rows typed into that tab by hand are
+	 * lost on a rebuild, so it waits for the merchant's yes once the tab holds
+	 * orders. Always ends the request.
+	 *
+	 * @param string[] $columns Selection posted by the column picker.
+	 * @return void
+	 */
+	private function save_order_columns( array $columns ) {
+		$old = Brikpanel_Sheets_Mapping::get_columns( 'orders' );
+		$new = Brikpanel_Sheets_Mapping::clean_columns( 'orders', $columns );
+		if ( $new === $old ) {
+			Brikpanel_Sheets_Mapping::set_columns( 'orders', $new );
+			wp_send_json_success();
+		}
+
+		// No sheet to bring in line: the list is simply used by the first sync.
+		if ( ! Brikpanel_Sheets_Order_Sync::is_enabled()
+			|| '' === (string) get_option( 'brikpanel_gs_spreadsheet_id', '' )
+			|| ! Brikpanel_Sheets_Tokens::is_connected() ) {
+			Brikpanel_Sheets_Mapping::set_columns( 'orders', $new );
+			wp_send_json_success();
+		}
+
+		$holds_orders = Brikpanel_Sheets_Order_Sync::has_synced_orders();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- check_auth() verified the nonce in the caller.
+		$confirmed = isset( $_POST['confirm'] ) && '1' === sanitize_key( wp_unslash( $_POST['confirm'] ) );
+		if ( $holds_orders && ! $confirmed ) {
+			wp_send_json_error( [
+				'needs_confirm' => true,
+				'message'       => sprintf(
+					/* translators: %s: a date, the first day of orders the Google Sheets sync exports ("Bulk export: include orders from"). */
+					__( 'The Orders tab in Google Sheets will be cleared and the orders from %s on will be sent again with the new columns. Anything typed into that tab by hand is removed. Continue?', 'brikpanel' ),
+					Brikpanel_Sheets_Order_Sync::bulk_since_label()
+				),
+			], 409 );
+		}
+
+		// A sync running now read the old column list when it started; letting
+		// it finish after the wipe would add rows of the old shape again.
+		if ( false !== get_transient( Brikpanel_Sheets_Order_Sync::FLUSH_LOCK ) ) {
+			wp_send_json_error( [
+				'message' => __( 'An order sync is running right now, so the columns were not changed. Wait a minute and save them again.', 'brikpanel' ),
+			], 409 );
+		}
+
+		// Same order as a new row layout: the list first, so the header written
+		// by the wipe is the new one, and back to the old list if the wipe fails.
+		Brikpanel_Sheets_Mapping::set_columns( 'orders', $new );
+		if ( ! self::clear_orders_target_tab() ) {
+			Brikpanel_Sheets_Mapping::set_columns( 'orders', $old );
+			wp_send_json_error( [
+				'message' => __( 'The columns were not changed: the Orders tab could not be cleared (rate limit or connection issue). Wait a minute and try again.', 'brikpanel' ),
+			] );
+		}
+		self::reset_orders_sync_state( 'orders columns changed' );
+
+		wp_send_json_success( [
+			'message' => $holds_orders
+				? __( 'Columns saved. The Orders tab is being filled again with the new columns.', 'brikpanel' )
+				: __( 'Columns saved. The Orders tab now has the new header.', 'brikpanel' ),
+			'sync'    => $holds_orders,
+		] );
 	}
 
 	// =========================================================================
@@ -1554,7 +1661,7 @@ class Brikpanel_Sheets_Settings {
 			// Default: orders (matches the original behaviour).
 			$tab_cleared = self::clear_orders_target_tab();
 			if ( $tab_cleared ) {
-				self::reset_sync_state();
+				self::reset_orders_sync_state( 'Reset & re-push' );
 			}
 		}
 

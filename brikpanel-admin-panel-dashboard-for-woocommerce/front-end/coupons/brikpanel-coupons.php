@@ -59,6 +59,8 @@ class Brikpanel_Coupons {
 
         add_action('admin_menu', [$this, 'register_page']);
         add_action('admin_init', [$this, 'redirect_default_list']);
+        // Links to WordPress's coupon screens open ours in one load (brikpanel_module_direct_url()).
+        add_filter('brikpanel_direct_url', [$this, 'direct_url'], 10, 3);
 
         // AJAX endpoints
         add_action('wp_ajax_brikpanel_fetch_coupons', [$this, 'ajax_fetch_coupons']);
@@ -554,21 +556,57 @@ class Brikpanel_Coupons {
         if (!current_user_can('manage_woocommerce')) {
             return;
         }
+        // Read-only routing: native_target() sanitises every value it uses.
+        $target = self::native_target((string) $pagenow, $_GET);
+        if (null === $target) {
+            return;
+        }
+        wp_safe_redirect($target);
+        exit;
+    }
 
-        // Redirect from edit.php?post_type=shop_coupon
-        if ($pagenow === 'edit.php' && isset($_GET['post_type']) && sanitize_key($_GET['post_type']) === 'shop_coupon') {
-            if (!empty($_GET['action']) || !empty($_GET['action2']) || !empty($_GET['page']) || !empty($_GET['taxonomy'])) {
-                return;
+    /**
+     * The BrikPanel coupons screen for a link to WordPress's coupon list or
+     * "Add coupon", the same address redirect_default_list() uses. 3.3.61,
+     * brikpanel_module_direct_url().
+     *
+     * @param string $direct Address found so far ('' when none).
+     * @param string $file   Admin file of the link.
+     * @param array  $args   Its query arguments.
+     * @return string
+     */
+    public function direct_url($direct, $file, $args) {
+        if ('' !== (string) $direct || !current_user_can('manage_woocommerce')) {
+            return $direct;
+        }
+        $target = self::native_target((string) $file, (array) $args);
+        return null === $target ? $direct : $target;
+    }
+
+    /**
+     * Where WordPress's coupon screens lead in BrikPanel, or null when they
+     * stay native (a sub-action, a sub-page or a taxonomy screen of the list).
+     * "Add coupon" opens the screen with its new-coupon drawer: up to 3.3.60 it
+     * landed on the list with the drawer closed.
+     *
+     * @param string $file Admin file.
+     * @param array  $args Query arguments.
+     * @return string|null
+     */
+    private static function native_target($file, array $args) {
+        if (!isset($args['post_type']) || !is_string($args['post_type']) || sanitize_key($args['post_type']) !== 'shop_coupon') {
+            return null;
+        }
+        if ('edit.php' === $file) {
+            if (!empty($args['action']) || !empty($args['action2']) || !empty($args['page']) || !empty($args['taxonomy'])) {
+                return null;
             }
-            wp_safe_redirect(admin_url('admin.php?page=brikpanel-coupons'));
-            exit;
+            return admin_url('admin.php?page=brikpanel-coupons');
         }
-
-        // Redirect from post-new.php?post_type=shop_coupon
-        if ($pagenow === 'post-new.php' && isset($_GET['post_type']) && sanitize_key($_GET['post_type']) === 'shop_coupon') {
-            wp_safe_redirect(admin_url('admin.php?page=brikpanel-coupons'));
-            exit;
+        if ('post-new.php' === $file) {
+            return admin_url('admin.php?page=brikpanel-coupons&action=new');
         }
+        return null;
     }
 
     // =========================================================================

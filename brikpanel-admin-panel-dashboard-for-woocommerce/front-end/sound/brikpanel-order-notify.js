@@ -235,8 +235,12 @@
     var audio = null;
     if (enableSound && cfg.soundUrl) {
         try {
-            audio = new Audio(cfg.soundUrl);
-            audio.preload = 'auto';
+            // Nothing is downloaded until the first tap (unlockAudio() plays it
+            // muted inside that tap) or the first order: up to 3.3.60 every
+            // admin page fetched the 40 KB chime as soon as it opened.
+            audio = new Audio();
+            audio.preload = 'none';
+            audio.src = cfg.soundUrl;
             audio.volume = volume;
         } catch (e) { audio = null; }
     }
@@ -723,8 +727,28 @@
         return windowOpen() || cornerTaken();
     }
 
+    var confettiLoading = false;
     function fireConfetti() {
-        if (!enableConfetti || typeof window.confetti !== 'function') return;
+        if (!enableConfetti) return;
+        if (typeof window.confetti !== 'function') {
+            // The confetti script comes with the first order that has one, not
+            // with every page (3.3.61). Nobody who asked for less motion gets it.
+            if (confettiLoading || !cfg.confettiUrl) return;
+            try {
+                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            } catch (e) { /* old browser: go on */ }
+            confettiLoading = true;
+            var script = document.createElement('script');
+            script.src = cfg.confettiUrl;
+            script.async = true;
+            script.onload = function () {
+                confettiLoading = false;
+                fireConfetti();
+            };
+            script.onerror = function () { confettiLoading = false; };
+            document.head.appendChild(script);
+            return;
+        }
         try {
             window.confetti({
                 particleCount: 120,
@@ -890,7 +914,8 @@
             drain();
             tellPage();
         } else if (type === 'poll') {
-            pollNow();
+            if (sync) sync.now(['orders']);
+            else pollNow();
         } else if (type === 'replay' && data && Array.isArray(data.ids)) {
             // Another tab could not play: a tab on screen that may play does.
             if (!document.hidden && unlocked && (data.hop || 0) < 2) playOnce(data.ids, data.hop);
@@ -1147,10 +1172,12 @@
 
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
-            if (!locks) leaseTick();
+            if (!locks && !sync) leaseTick();
             return;
         }
-        if (locks) {
+        if (sync) {
+            // nothing to take over: the shared request decides who asks
+        } else if (locks) {
             if (!isLeader && !stopped) {
                 if (waitCtrl) { waitCtrl.abort(); waitCtrl = null; }
                 requestLock(true);
@@ -1165,7 +1192,7 @@
 
     window.addEventListener('pageshow', function (e) {
         if (!e || !e.persisted) return;
-        if (locks && !isLeader && !stopped) requestLock(!document.hidden);
+        if (!sync && locks && !isLeader && !stopped) requestLock(!document.hidden);
         armUnlock();
         drain();
     });
@@ -1184,7 +1211,7 @@
         } else if (key === 'signal' && !channel) {
             var s = parseJSON(e.newValue, null);
             if (s && s.from !== TAB_ID) onSignal(s.type, s.data);
-        } else if (key === 'lease' && !locks) {
+        } else if (key === 'lease' && !locks && !sync) {
             leaseTick();
         }
     });
@@ -1200,12 +1227,52 @@
             var port = e.ports && e.ports[0];
             if (port) {
                 try {
-                    port.postMessage({ play: !!(isLeader && !document.hidden && enableSound && audio && unlocked) });
+                    var asking = sync ? !!(sync.state().leader) : isLeader;
+                    port.postMessage({ play: !!(asking && !document.hidden && enableSound && audio && unlocked) });
                 } catch (x) { /* the worker shows its notification with sound */ }
             }
-            if (isLeader) pollNow();
+            if (sync) sync.now(['orders']);
+            else if (isLeader) pollNow();
             else announce('poll');
         });
+    }
+
+    // Since 3.3.61 new orders are asked for by the shared background request
+    // (front-end/admin-sync), together with the top bar and the shield, by one
+    // tab per browser. This script then neither polls nor takes the polling
+    // lock: it gives the request its arguments and handles the answer in the
+    // tab that asked. Its own polling below stays for pages without it.
+    var sync = (window.brikpanelAdminSync && typeof window.brikpanelAdminSync.has === 'function' && window.brikpanelAdminSync.has('orders'))
+        ? window.brikpanelAdminSync
+        : null;
+
+    function startSync() {
+        // The page printed the newest order's id: a browser that never looked
+        // takes it as its baseline, without the request that used to fetch it.
+        var seed = parseInt(cfg.seed, 10);
+        if (lsGet('last') === null && !isNaN(seed)) {
+            if (seed > 0) setLastSeen(seed);
+            else lsSet('last', '0');
+        }
+        sync.provide('orders', {
+            args: function () {
+                var a = { last_seen: getLastSeen() };
+                // A browser that never looked also sends 0: "known" tells the
+                // server this one took its baseline (maybe while the shop had
+                // no order yet).
+                if (lsGet('last') !== null) a.known = 1;
+                return a;
+            },
+            handle: function (data) {
+                if (data) handle(data);
+            }
+        });
+        // An order came in while the person moved between pages: ask now,
+        // once for this newest order, instead of waiting a whole interval.
+        if (!isNaN(seed) && seed > getLastSeen() && lsGet('seedAsked') !== String(seed)) {
+            lsSet('seedAsked', String(seed));
+            sync.now(['orders']);
+        }
     }
 
     function start() {
@@ -1216,7 +1283,8 @@
         // in any tab.
         var viewing = parseInt(cfg.viewing, 10) || 0;
         if (viewing > 0) addIds('shown', [viewing]);
-        if (locks) requestLock(!document.hidden);
+        if (sync) startSync();
+        else if (locks) requestLock(!document.hidden);
         else startLease();
         armUnlock();
         // Orders that were waiting when the previous page closed.
@@ -1234,22 +1302,26 @@
 
     // For QA: which tab polls and what is shared.
     cfg.state = function () {
+        var shared = sync ? sync.state() : null;
         return {
-            leader: isLeader,
-            mode: locks ? 'locks' : 'lease',
+            leader: shared ? !!shared.leader : isLeader,
+            mode: shared ? 'sync' : (locks ? 'locks' : 'lease'),
+            // How the shared request picks its tab: 'locks' or 'lease'.
+            syncMode: shared ? shared.mode : '',
             lastSeen: getLastSeen(),
             known: lsGet('last') !== null,
             queue: getQueue().length,
             more: (getMore() || { n: 0 }).n,
-            failures: failures,
+            failures: shared ? shared.failures : failures,
             unlocked: unlocked,
-            stopped: stopped,
+            stopped: shared ? shared.stopped : stopped,
         };
     };
 
     // For QA / the service worker: check for new orders now.
     cfg.pollNow = function () {
-        if (isLeader) pollNow();
+        if (sync) sync.now(['orders']);
+        else if (isLeader) pollNow();
         else announce('poll');
     };
 

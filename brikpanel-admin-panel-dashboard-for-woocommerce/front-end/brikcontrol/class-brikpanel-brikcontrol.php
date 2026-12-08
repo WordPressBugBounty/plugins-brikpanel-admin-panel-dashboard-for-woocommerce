@@ -57,6 +57,8 @@ class Brikpanel_BrikControl {
 
         // AJAX
         add_action( 'wp_ajax_brikpanel_brikcontrol_data',     [ $this, 'ajax_data' ] );
+        // The shield's part of the shared background request (3.3.61).
+        add_filter( 'brikpanel_admin_sync_parts', [ $this, 'sync_part' ] );
         add_action( 'wp_ajax_brikpanel_brikcontrol_rescan',   [ $this, 'ajax_rescan' ] );
         add_action( 'wp_ajax_brikpanel_brikcontrol_progress', [ $this, 'ajax_progress' ] );
         add_action( 'wp_ajax_brikpanel_brikcontrol_dismiss',  [ $this, 'ajax_dismiss' ] );
@@ -255,7 +257,7 @@ class Brikpanel_BrikControl {
         wp_enqueue_script(
             self::TOPBAR_HANDLE,
             BRIKPANEL_URL . 'front-end/brikcontrol/assets/brikpanel-brikcontrol-topbar.js',
-            [],
+            function_exists( 'brikpanel_admin_sync_dep' ) ? brikpanel_admin_sync_dep() : [],
             self::asset_version( 'brikpanel-brikcontrol-topbar.js' ),
             true
         );
@@ -370,7 +372,6 @@ class Brikpanel_BrikControl {
             $title_attr  = __( 'Store health: all checks passing', 'brikpanel' );
         }
 
-        $svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>';
         ?>
         <div class="brikpanel-topbar-menu brikpanel-bc-menu" data-topbar-menu="brikcontrol" data-state="<?php echo esc_attr( $state ); ?>">
             <button type="button"
@@ -380,7 +381,7 @@ class Brikpanel_BrikControl {
                     aria-expanded="false"
                     title="<?php echo esc_attr( $title_attr ); ?>"
                     aria-label="<?php echo esc_attr( $title_attr ); ?>">
-                <?php echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
                 <?php if ( $badge_text !== '' ) : ?>
                     <span class="brikpanel-topbar-badge brikpanel-bc-badge"><?php echo esc_html( $badge_text ); ?></span>
                 <?php endif; ?>
@@ -399,7 +400,7 @@ class Brikpanel_BrikControl {
                     </span>
                 </div>
                 <div class="brikpanel-bc-dropdown-list" data-bc-list>
-                    <?php $this->render_topbar_check_rows( $payload ); ?>
+                    <?php $this->render_topbar_check_rows( [ 'checks' => $this->topbar_rows( $payload ) ] ); ?>
                 </div>
                 <div class="brikpanel-bc-dropdown-actions">
                     <button type="button" class="brikpanel-bc-rescan-btn" data-bc-rescan>
@@ -450,39 +451,35 @@ class Brikpanel_BrikControl {
 
     public function ajax_data() {
         $this->verify_ajax();
+        wp_send_json_success( $this->topbar_status() );
+    }
 
+    /**
+     * What the shield shows, for the page render, the old endpoint (pages
+     * still open from before 3.3.61) and the shared background request:
+     * label, status and the one-line summary per check, written for this
+     * viewer, in the order the dropdown lists them. The full bundle (sample
+     * tables, restore-point details) never leaves the page render.
+     *
+     * @return array{bundle:array, progress:mixed, is_active:bool, last_scan_relative:string}
+     */
+    public function topbar_status() {
+        // Revive a scan whose batch chain died between slices: this ran on
+        // every shield refresh before 3.3.61 and still does, once per browser.
         if ( class_exists( 'Brikpanel_BrikControl_Runner' ) ) {
             Brikpanel_BrikControl_Runner::maybe_resume();
         }
-
-        // What the topbar shows: label, status and the one-line summary per
-        // check, written for this viewer. The full bundle (sample tables,
-        // restore-point details) never leaves the page render.
-        $payload = Brikpanel_BrikControl_Storage::get_topbar_payload();
-        $checks  = [];
-        foreach ( $payload['checks'] as $row ) {
+        $payload   = Brikpanel_BrikControl_Storage::get_topbar_payload();
+        $checks    = [];
+        foreach ( $this->topbar_rows( $payload ) as $row ) {
             $checks[ $row['id'] ] = [
                 'label'   => $row['label'],
                 'status'  => $row['status'],
                 'summary' => $row['summary'],
             ];
         }
-
-        // Make sure registered-but-not-yet-scanned checks appear so the topbar
-        // never shows an "empty" dropdown after install.
-        foreach ( Brikpanel_BrikControl_Registry::get_all() as $check_id => $check ) {
-            if ( ! isset( $checks[ $check_id ] ) ) {
-                $checks[ $check_id ] = [
-                    'label'   => $check->get_label(),
-                    'status'  => 'unknown',
-                    'summary' => __( 'Not scanned yet', 'brikpanel' ),
-                ];
-            }
-        }
-
         $last_scan = (int) $payload['last_scan'];
-
-        wp_send_json_success( [
+        return [
             'bundle'             => [
                 'last_scan'      => $last_scan,
                 'status_summary' => $payload['summary'],
@@ -491,7 +488,75 @@ class Brikpanel_BrikControl {
             'progress'           => Brikpanel_BrikControl_Storage::get_progress(),
             'is_active'          => Brikpanel_BrikControl_Storage::is_scan_active(),
             'last_scan_relative' => $last_scan > 0 ? $this->relative_time( $last_scan ) : '',
-        ] );
+        ];
+    }
+
+    /**
+     * The dropdown's rows: every scanned check, plus registered checks that
+     * were never scanned ("Not scanned yet", so the list is never empty after
+     * install), critical first, then warning, unknown and ok.
+     *
+     * @param array $payload Brikpanel_BrikControl_Storage::get_topbar_payload().
+     * @return array<int, array{id:string, label:string, status:string, summary:string}>
+     */
+    private function topbar_rows( array $payload ) {
+        $rows = [];
+        foreach ( (array) ( $payload['checks'] ?? [] ) as $row ) {
+            if ( ! is_array( $row ) || empty( $row['id'] ) ) {
+                continue;
+            }
+            $rows[ (string) $row['id'] ] = [
+                'id'      => (string) $row['id'],
+                'label'   => (string) ( $row['label'] ?? '' ),
+                'status'  => (string) ( $row['status'] ?? 'unknown' ),
+                'summary' => (string) ( $row['summary'] ?? '' ),
+            ];
+        }
+        foreach ( Brikpanel_BrikControl_Registry::get_all() as $check_id => $check ) {
+            if ( ! isset( $rows[ $check_id ] ) ) {
+                $rows[ $check_id ] = [
+                    'id'      => (string) $check_id,
+                    'label'   => (string) $check->get_label(),
+                    'status'  => 'unknown',
+                    'summary' => __( 'Not scanned yet', 'brikpanel' ),
+                ];
+            }
+        }
+        $order = [ 'critical' => 0, 'warning' => 1, 'unknown' => 2, 'ok' => 3 ];
+        $rows  = array_values( $rows );
+        // usort() is stable since PHP 8: rows with the same status keep their order.
+        usort(
+            $rows,
+            static function ( $a, $b ) use ( $order ) {
+                $ra = $order[ $a['status'] ] ?? 4;
+                $rb = $order[ $b['status'] ] ?? 4;
+                return $ra <=> $rb;
+            }
+        );
+        return $rows;
+    }
+
+    /**
+     * The shield's part of the shared background request (3.3.61): the same
+     * answer as ajax_data(), at the "Polling interval" pace, never faster than
+     * once a minute. Offered where the shield is drawn: store managers, with
+     * the top bar on.
+     *
+     * @param array $parts Parts so far.
+     * @return array
+     */
+    public function sync_part( $parts ) {
+        if ( ! current_user_can( 'manage_woocommerce' ) || ! class_exists( 'Brikpanel_Dashboard_Topbar' ) || ! Brikpanel_Dashboard_Topbar::is_enabled() ) {
+            return $parts;
+        }
+        $parts['shield'] = [
+            'every'  => function_exists( 'brikpanel_admin_refresh_seconds' ) ? brikpanel_admin_refresh_seconds( 60 ) : 60,
+            'hidden' => false,
+            'run'    => function () {
+                return $this->topbar_status();
+            },
+        ];
+        return $parts;
     }
 
     public function ajax_rescan() {

@@ -801,8 +801,8 @@ function brikpanel_settings_fields() {
             'id'                => 'brikpanel_live_ping_interval',
             'type'              => 'number',
             'desc'              => __('seconds', 'brikpanel'),
-            'desc_tip'          => __('How often an open store page reports that its visitor is still there, for the Live view. Higher values mean fewer requests to your server; the Live view reacts a little slower. Default is 30 seconds.', 'brikpanel'),
-            'default'           => '30',
+            'desc_tip'          => __('How often an open store page reports that its visitor is still there, for the Live view. Higher values mean fewer requests to your server; the Live view reacts a little slower. Default is 60 seconds.', 'brikpanel'),
+            'default'           => '60',
             'custom_attributes' => [
                 'min'  => '10',
                 'max'  => '300',

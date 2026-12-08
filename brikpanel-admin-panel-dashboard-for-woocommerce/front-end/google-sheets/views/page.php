@@ -386,7 +386,17 @@ $bp_gs_render_connect_error = function ( array $err ) {
 			<div class="bp-gs-card">
 				<div class="bp-gs-card-body">
 					<h2><?php esc_html_e( 'Columns to export', 'brikpanel' ); ?></h2>
-					<p class="bp-gs-card-sub"><?php esc_html_e( 'Mandatory columns (Order ID, Line item ID) are always included so we can de-duplicate rows.', 'brikpanel' ); ?></p>
+					<p class="bp-gs-card-sub">
+						<?php
+						// One row per order has no line item ID column at all.
+						if ( 'order' === $config['orders_row_layout'] ) {
+							esc_html_e( 'The Order ID column is always included so we can de-duplicate rows.', 'brikpanel' );
+						} else {
+							esc_html_e( 'Mandatory columns (Order ID, Line item ID) are always included so we can de-duplicate rows.', 'brikpanel' );
+						}
+						?>
+						<?php esc_html_e( 'Saving a different column list rebuilds the Orders tab with the new columns.', 'brikpanel' ); ?>
+					</p>
 					<?php
 					Brikpanel_Sheets_Settings::render_column_mapper( 'orders', $config['columns_orders'], $config['columns_orders_catalogue'] );
 					?>

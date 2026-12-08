@@ -14537,11 +14537,11 @@ msgstr "Sekunden"
 msgid ""
 "How often an open store page reports that its visitor is still there, for "
 "the Live view. Higher values mean fewer requests to your server; the Live "
-"view reacts a little slower. Default is 30 seconds."
+"view reacts a little slower. Default is 60 seconds."
 msgstr ""
 "Wie oft eine offene Shop-Seite meldet, dass ihr Besucher noch da ist, für "
 "die Live-Ansicht. Höhere Werte bedeuten weniger Anfragen an Ihren Server, "
-"die Live-Ansicht reagiert dafür etwas langsamer. Standard sind 30 Sekunden."
+"die Live-Ansicht reagiert dafür etwas langsamer. Standard sind 60 Sekunden."
 
 #: front-end/orders/brikpanel-orders.php:814
 msgid "Customer details in Live view"
@@ -28492,3 +28492,164 @@ msgstr "Ihre Retoure ansehen"
 #: templates/emails/plain/brikpanel-return.php:85
 msgid "Open the return"
 msgstr "Retoure öffnen"
+
+#. translators: %s: HTTP status code the firewall answered with, e.g. 403.
+#: includes/brikpanel-enqueue.php:2993
+#, php-format
+msgid "Could not save: your hosting company's firewall blocked the request (%s). This usually happens when a field contains a video or code (iframe, script, svg). Remove it from that field, or ask your hosting company to allow it."
+msgstr "Speichern nicht möglich: Die Firewall Ihres Hosting-Anbieters hat die Anfrage blockiert (%s). Das passiert meist, wenn ein Feld ein Video oder Code enthält (iframe, script, svg). Entfernen Sie es aus diesem Feld oder bitten Sie Ihren Hosting-Anbieter, es zuzulassen."
+
+#: front-end/products/brikpanel-products-list.php:2317
+#: front-end/products/brikpanel-products-list.php:2390
+msgid "SKU A-Z"
+msgstr "SKU A-Z"
+
+#: front-end/products/brikpanel-products-list.php:2318
+#: front-end/products/brikpanel-products-list.php:2391
+msgid "SKU Z-A"
+msgstr "SKU Z-A"
+
+#. translators: %s: a date, the first day of orders the Google Sheets sync
+#. exports ("Bulk export: include orders from").
+#: front-end/google-sheets/class-brikpanel-sheets-settings.php:1089
+#, php-format
+msgid ""
+"The Orders tab in Google Sheets will be cleared and the orders from %s on "
+"will be sent again with the new columns. Anything typed into that tab by hand"
+" is removed. Continue?"
+msgstr ""
+"Der Tab „Orders“ in Google Sheets wird geleert und die Bestellungen ab dem %s"
+" werden mit den neuen Spalten erneut gesendet. Alles, was Sie von Hand in "
+"diesen Tab eingegeben haben, wird entfernt. Fortfahren?"
+
+#: front-end/google-sheets/class-brikpanel-sheets-settings.php:1099
+msgid ""
+"An order sync is running right now, so the columns were not changed. Wait a "
+"minute and save them again."
+msgstr ""
+"Gerade läuft eine Bestellsynchronisierung, daher wurden die Spalten nicht "
+"geändert. Warten Sie eine Minute und speichern Sie sie erneut."
+
+#: front-end/google-sheets/class-brikpanel-sheets-settings.php:1109
+msgid ""
+"The columns were not changed: the Orders tab could not be cleared (rate limit"
+" or connection issue). Wait a minute and try again."
+msgstr ""
+"Die Spalten wurden nicht geändert: Der Tab „Orders“ konnte nicht geleert "
+"werden (Anfragelimit oder Verbindungsproblem). Warten Sie eine Minute und "
+"versuchen Sie es erneut."
+
+#: front-end/google-sheets/class-brikpanel-sheets-settings.php:1116
+msgid ""
+"Columns saved. The Orders tab is being filled again with the new columns."
+msgstr ""
+"Spalten gespeichert. Der Tab „Orders“ wird mit den neuen Spalten neu gefüllt."
+
+#: front-end/google-sheets/class-brikpanel-sheets-settings.php:1117
+msgid "Columns saved. The Orders tab now has the new header."
+msgstr "Spalten gespeichert. Der Tab „Orders“ hat jetzt die neue Kopfzeile."
+
+#: front-end/google-sheets/views/page.php:393
+msgid "The Order ID column is always included so we can de-duplicate rows."
+msgstr ""
+"Die Spalte Bestell-ID ist immer enthalten, damit wir Zeilen entduplizieren "
+"können."
+
+#: front-end/google-sheets/views/page.php:398
+msgid ""
+"Saving a different column list rebuilds the Orders tab with the new columns."
+msgstr ""
+"Wenn Sie eine andere Spaltenliste speichern, wird der Tab „Orders“ mit den "
+"neuen Spalten neu aufgebaut."
+
+#: front-end/orders/brikpanel-order-export.php:177
+msgid "CSV, one row per product"
+msgstr "CSV, eine Zeile pro Produkt"
+
+#: front-end/orders/brikpanel-order-export.php:178
+msgid "For accounting programs: every product line with its order"
+msgstr "Für Buchhaltungsprogramme: jede Produktzeile mit ihrer Bestellung"
+
+#: front-end/orders/brikpanel-order-export.php:179
+msgid "Orders in this list"
+msgstr "Bestellungen in dieser Liste"
+
+#. translators: %s: an order status, the one the orders list shows now, e.g.
+#. "Processing".
+#: front-end/orders/brikpanel-order-export.php:182
+#, php-format
+msgid "Status: %s"
+msgstr "Status: %s"
+
+#: front-end/orders/brikpanel-order-export.php:183
+msgctxt "export window: which orders by date"
+msgid "Date"
+msgstr "Datum"
+
+#: front-end/orders/brikpanel-order-export.php:184
+msgid "Any date"
+msgstr "Beliebiges Datum"
+
+#: front-end/orders/brikpanel-order-export.php:189
+msgid "This month"
+msgstr "Dieser Monat"
+
+#: front-end/orders/brikpanel-order-export.php:190
+msgid "Last month"
+msgstr "Letzter Monat"
+
+#: front-end/orders/brikpanel-order-export.php:192
+msgctxt "start of a date range"
+msgid "From"
+msgstr "Von"
+
+#: front-end/orders/brikpanel-order-export.php:193
+msgctxt "end of a date range"
+msgid "To"
+msgstr "Bis"
+
+#. translators: 1: columns ticked, 2: columns there are.
+#: front-end/orders/brikpanel-order-export.php:196
+#, php-format
+msgid "%1$s of %2$s"
+msgstr "%1$s von %2$s"
+
+#: front-end/orders/brikpanel-order-export.php:197
+msgctxt "export columns group: the order's own columns"
+msgid "Order"
+msgstr "Bestellung"
+
+#: front-end/orders/brikpanel-order-export.php:198
+msgid "Product lines"
+msgstr "Produktzeilen"
+
+#: front-end/orders/brikpanel-order-export.php:199
+msgctxt "tick every column"
+msgid "All"
+msgstr "Alle"
+
+#: front-end/orders/brikpanel-order-export.php:200
+msgctxt "untick every column"
+msgid "None"
+msgstr "Keine"
+
+#: front-end/orders/brikpanel-order-export.php:201
+msgid "This file type has no product lines."
+msgstr "Dieser Dateityp hat keine Produktzeilen."
+
+#: front-end/orders/brikpanel-order-export.php:202
+msgid "Tick at least one column."
+msgstr "Markieren Sie mindestens eine Spalte."
+
+#: front-end/orders/brikpanel-order-export.php:203
+msgid "Pick a start and an end date, the start not after the end."
+msgstr ""
+"Wählen Sie ein Start- und ein Enddatum, das Startdatum nicht nach dem "
+"Enddatum."
+
+#. translators: Column header: the weight of one product line of an order. %s:
+#. the store's unit of weight (kg, g, lbs or oz).
+#: front-end/orders/brikpanel-order-export.php:1456
+#, php-format
+msgid "Line weight (%s)"
+msgstr "Zeilengewicht (%s)"

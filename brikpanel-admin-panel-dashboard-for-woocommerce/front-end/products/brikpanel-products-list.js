@@ -386,6 +386,73 @@
         fetchProducts();
     }
 
+    // Chips for taxonomy filters (Brand, Tag, custom). The server prints the
+    // ones a URL carries; a click on a name in the list adds one here in the
+    // same markup, so the remove button and clearFilters() treat both alike.
+    // Matched by attribute, never by a selector string: a taxonomy name can be
+    // anything a plugin registered (Cyrillic `pa_` names included).
+    var CHIP_X_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+    function taxChipFor(tax) {
+        return $('#bpl-filter-chips .brikpanel-pl-filter-chip').filter(function () {
+            return this.getAttribute('data-taxonomy') === tax;
+        });
+    }
+
+    function dropTaxChip(tax) {
+        if (!tax) {
+            return;
+        }
+        delete state.tax_filters[tax];
+        taxChipFor(tax).remove();
+        if (!$('#bpl-filter-chips .brikpanel-pl-filter-chip').length) {
+            $('#bpl-filter-chips').attr('hidden', 'hidden');
+        }
+    }
+
+    function putTaxChip(tax, taxLabel, termName) {
+        var text = String(PL.i18n.tax_chip || '')
+            .replace('%1$s', function () { return taxLabel; })
+            .replace('%2$s', function () { return termName; });
+        var $chip = taxChipFor(tax);
+        if (!$chip.length) {
+            $chip = $('<span class="brikpanel-pl-filter-chip"><span class="brikpanel-pl-filter-chip-label"></span>' +
+                '<button type="button" class="brikpanel-pl-filter-chip-remove">' + CHIP_X_SVG + '</button></span>');
+            $chip.attr('data-taxonomy', tax);
+            $chip.find('.brikpanel-pl-filter-chip-remove').attr('aria-label', PL.i18n.remove_filter || '');
+            $('#bpl-filter-chips').append($chip);
+        }
+        $chip.find('.brikpanel-pl-filter-chip-label').text(text);
+        $('#bpl-filter-chips').removeAttr('hidden');
+    }
+
+    // The sortable headers show the list's sort: aria-sort on the column in
+    // use and its arrow (as on the Customers lists), and no clicks while rows
+    // are dragged into a custom order. The server prints the first state
+    // (print_sort_th_button()); every sort change ends in fetchProducts(),
+    // which calls this.
+    var SORT_ARROWS = { asc: '↑', desc: '↓' };
+
+    function syncSortHeaders() {
+        var sort = state.sort;
+        var dir = /-asc$/.test(sort) ? 'asc' : 'desc';
+        $('#bpl-table thead .brikpanel-pl-th-sort').each(function () {
+            var pair = String(this.getAttribute('data-sorts') || '').split(' ');
+            var active = pair.indexOf(sort) !== -1;
+            var arrow = this.querySelector('.brikpanel-pl-th-sort-arrow');
+            this.classList.toggle('is-active', active);
+            this.disabled = !!state.sortMode;
+            if (arrow) {
+                arrow.textContent = active ? SORT_ARROWS[dir] : '';
+            }
+            if (active) {
+                this.parentNode.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+            } else {
+                this.parentNode.removeAttribute('aria-sort');
+            }
+        });
+    }
+
     // The list URL to hand the editor as a return target — only when a filter
     // is actually active, so unfiltered views keep clean editor URLs and fall
     // back to the plain product list.
@@ -538,12 +605,16 @@
 
         $('#bpl-brand-filter').on('change', function () {
             state.brand = $(this).val();
+            // One brand filter at a time: a Brand chip carried in by a link
+            // (the Brands screen's product count) would narrow the list too.
+            if (state.brand) { dropTaxChip(PL.brand_taxonomy); }
             state.page = 1;
             fetchProducts();
         });
 
         // Click a product's category to filter the whole list by it (reuses the
-        // category dropdown path so the control and the URL stay in sync).
+        // category dropdown path so the control and the URL stay in sync). The
+        // filter row opens, so the chosen category and Clear filters show.
         $(document).on('click', '.brikpanel-pl-cat-link', function (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -552,6 +623,43 @@
             hideCatMorePopover();
             state.category = catId;
             $('#bpl-cat-filter').val(catId);
+            setFindOpen(true);
+            state.page = 1;
+            fetchProducts();
+        });
+
+        // Click a brand, or a tag or other taxonomy name in a plugin column, to
+        // filter the list by it, as a category name does. The link is a real
+        // address (render_taxonomy_cell()), so Ctrl/Cmd, Shift or the middle
+        // button open that filtered list elsewhere. The brand taxonomy uses the
+        // Brand box; any other taxonomy gets a chip like the one the server
+        // prints for the same link.
+        $(document).on('click', 'a.brikpanel-pl-term-link', function (e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (typeof e.button === 'number' && e.button !== 0)) {
+                return;
+            }
+            var tax = String(this.getAttribute('data-taxonomy') || '');
+            var slug = String(this.getAttribute('data-term') || '');
+            var termId = String(this.getAttribute('data-term-id') || '');
+            if (!tax || !slug) { return; }
+            var $brandOpt = (tax === PL.brand_taxonomy && termId)
+                ? $('#bpl-brand-filter option').filter(function () { return this.value === termId; })
+                : $();
+            if ($brandOpt.length) {
+                state.brand = termId;
+                $('#bpl-brand-filter').val(termId);
+                dropTaxChip(tax);
+            } else if (PL.i18n.tax_chip) {
+                state.tax_filters[tax] = slug;
+                if (taxParamKeys.indexOf(tax) === -1) { taxParamKeys.push(tax); }
+                putTaxChip(tax, String(this.getAttribute('data-tax-label') || ''), $(this).text());
+            } else {
+                // No chip wording: the link's own page prints the chip.
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            setFindOpen(true);
             state.page = 1;
             fetchProducts();
         });
@@ -588,6 +696,19 @@
                 exitSortMode(false);
             }
             fetchProducts();
+        });
+
+        // A sortable column header (Product, SKU, Price, Date) picks its sort
+        // through the Sort box, so the box, the phone's sort label, the URL and
+        // the remembered sort all follow, as a pick in the box does. A header
+        // that is not the sort picks the first of its two sorts; clicked again,
+        // the other. Not while rows are dragged into a custom order: a drop
+        // still being saved would be lost with the mode.
+        $(document).on('click', '.brikpanel-pl-th-sort', function () {
+            if (state.sortMode || state.sortSaving) { return; }
+            var pair = String(this.getAttribute('data-sorts') || '').split(' ');
+            if (pair.length !== 2 || !isSortOption(pair[0]) || !isSortOption(pair[1])) { return; }
+            $('#bpl-sort').val(state.sort === pair[0] ? pair[1] : pair[0]).trigger('change');
         });
 
         // Sort mode toggle (drag-to-reorder products by storefront menu_order).
@@ -1418,6 +1539,7 @@
         // or the editor back link reproduces this exact view.
         syncStateToUrl();
         syncFiltersCount();
+        syncSortHeaders();
 
         state.loading = true;
         showProgress();
@@ -1441,7 +1563,7 @@
         mRestore = null;
         var perPage = restoring ? Math.min(100, state.per_page * restoring.loaded) : state.per_page;
 
-        currentFetchXhr = $.ajax({
+        var fetchOpts = {
             url: PL.ajax_url,
             type: 'POST',
             data: buildFetchData(state.page, perPage),
@@ -1557,7 +1679,12 @@
                 hideProgress();
                 paintErrorRow($body, PL.i18n.error);
             }
-        });
+        };
+        // The first page was asked for from the top of the page (3.3.61,
+        // includes/brikpanel-first-data.php): taken when it is exactly this
+        // request, else asked for here.
+        var FD = window.brikpanelFirstData;
+        currentFetchXhr = (FD && typeof FD.jq === 'function' && FD.jq(fetchOpts)) || $.ajax(fetchOpts);
     }
 
     // =========================================================================

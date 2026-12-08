@@ -108,8 +108,16 @@ function brikpanel_isolation_active() {
 	/**
 	 * BrikPanel pages that intentionally host third-party UI and therefore must
 	 * keep foreign scripts (stylesheets are kept on every page). The product
-	 * editor surfaces SEO metaboxes and product-data panels from other plugins;
-	 * the products list renders their custom columns.
+	 * editor surfaces SEO metaboxes and product-data panels from other plugins.
+	 *
+	 * The products list left this list in 3.3.61: the other plugins' columns
+	 * it shows are HTML built in its own request, styled by their stylesheets
+	 * (kept), and their scripts were written for WordPress's own list, which
+	 * is not on this page. On a store with many plugins that was about 1.8 MB
+	 * of scripts read on every visit of the list (measured 8 December 2026).
+	 * A plugin whose column does need its script there: add the page back
+	 * with this filter, or keep that one script with
+	 * `brikpanel_isolation_keep_handle`.
 	 *
 	 * @param string[] $pages Excluded page slugs.
 	 */
@@ -117,7 +125,6 @@ function brikpanel_isolation_active() {
 		'brikpanel_isolation_excluded_pages',
 		array(
 			'brikpanel-product-editor',
-			'brikpanel-products',
 		)
 	);
 	if ( in_array( $page, (array) $excluded, true ) ) {

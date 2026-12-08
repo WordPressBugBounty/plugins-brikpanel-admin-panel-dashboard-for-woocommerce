@@ -104,6 +104,25 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Screen' ) ) {
 			if ( $on_page ) {
 				$config['sources'] = self::source_options();
 				$config['people']  = self::people_options();
+				// The first page is asked for from the top of the page (3.3.61),
+				// with the filters the script starts with: everyone, every
+				// reason, any date, and the product the address names.
+				if ( function_exists( 'brikpanel_first_data' ) ) {
+					// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state, as the script reads it.
+					$linked = isset( $_GET['product'] ) && is_scalar( $_GET['product'] ) ? absint( $_GET['product'] ) : 0;
+					brikpanel_first_data(
+						'brikpanel_sh_list',
+						array(
+							'product' => $linked > 0 ? $linked : '',
+							'person'  => '-1',
+							'source'  => '-1',
+						),
+						array(
+							'nonce'       => $config['nonce'],
+							'nonce_field' => 'nonce',
+						)
+					);
+				}
 			}
 			wp_localize_script( 'brikpanel-stock-history', 'brikpanelStockHistory', $config );
 		}

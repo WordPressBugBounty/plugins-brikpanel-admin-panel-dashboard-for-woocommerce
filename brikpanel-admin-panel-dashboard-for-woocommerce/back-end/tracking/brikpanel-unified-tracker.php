@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * beacon is gone (live visitors expire via BRIKPANEL_VISITOR_TIMEOUT).
  *
  * The recurring ping stops once nobody has touched the page for
- * BRIKPANEL_VISITOR_IDLE_TIMEOUT (30 minutes), and resumes on the next
+ * BRIKPANEL_VISITOR_IDLE_TIMEOUT (10 minutes since 3.3.61), and resumes on the next
  * interaction.
  *
  * Since 3.3.30 nothing is sent for a browser until it has shown it is a
@@ -431,8 +431,8 @@ function brikpanel_unified_tracker_config() {
         'consentCookie'  => defined( 'BRIKPANEL_CONSENT_COOKIE' ) ? BRIKPANEL_CONSENT_COOKIE : 'brikpanel_consent',
         // "Count visitors when the page opens" (3.3.41): site-level as well.
         'countOnOpen'    => function_exists( 'brikpanel_count_on_open_enabled' ) && brikpanel_count_on_open_enabled(),
-        'interval'       => ( function_exists( 'brikpanel_live_ping_interval' ) ? brikpanel_live_ping_interval() : 30 ) * 1000,
-        'idle'           => ( function_exists( 'brikpanel_live_idle_timeout' ) ? brikpanel_live_idle_timeout() : 30 * MINUTE_IN_SECONDS ) * 1000,
+        'interval'       => ( function_exists( 'brikpanel_live_ping_interval' ) ? brikpanel_live_ping_interval() : 60 ) * 1000,
+        'idle'           => ( function_exists( 'brikpanel_live_idle_timeout' ) ? brikpanel_live_idle_timeout() : 10 * MINUTE_IN_SECONDS ) * 1000,
     ];
 }
 

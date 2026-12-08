@@ -915,10 +915,18 @@ function brikpanel_topbar_create_item_available( $key ) {
 function brikpanel_topbar_create_item_url( $key ) {
     switch ( $key ) {
         case 'product':
-            return admin_url( 'admin.php?page=brikpanel-product-editor' );
+            // BrikPanel's editor when it is on, WordPress's own screen when it
+            // is off: either way the page opens without a redirect (3.3.61).
+            return function_exists( 'brikpanel_module_direct_url' )
+                ? brikpanel_module_direct_url( admin_url( 'post-new.php?post_type=product' ) )
+                : admin_url( 'admin.php?page=brikpanel-product-editor' );
 
         case 'order':
-            return admin_url( 'post-new.php?post_type=shop_order' );
+            // With HPOS, WooCommerce redirects post-new.php?post_type=shop_order
+            // to its own page: link to that page directly (3.3.61).
+            return ( function_exists( 'brikpanel_wc_hpos_enabled' ) && brikpanel_wc_hpos_enabled() )
+                ? admin_url( 'admin.php?page=wc-orders&action=new' )
+                : admin_url( 'post-new.php?post_type=shop_order' );
 
         case 'coupon':
             return function_exists( 'brikpanel_module_url' )

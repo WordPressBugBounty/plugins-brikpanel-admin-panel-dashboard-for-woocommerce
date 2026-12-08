@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.60
+Stable tag: 3.3.61
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -403,7 +403,7 @@ Press `Ctrl + K` (or `Cmd + K` on Mac) anywhere inside wp-admin. The BrikPanel q
 
 = Can I see who is on my WooCommerce store right now? =
 
-Yes. BrikPanel includes a **woocommerce live visitors** widget on the dashboard that updates every 30 seconds. You can see each visitor's country and page, whether they have items in the cart, and whether they are an existing customer. This is real **woocommerce real time visitors** tracking, not estimates. A tab nobody has touched for 30 minutes drops off the list until the visitor is active again.
+Yes. BrikPanel includes a **woocommerce live visitors** widget on the dashboard that updates every 30 seconds. You can see each visitor's country and page, whether they have items in the cart, and whether they are an existing customer. This is real **woocommerce real time visitors** tracking, not estimates. A tab nobody has touched for 10 minutes drops off the list until the visitor is active again.
 
 = Does BrikPanel track WooCommerce conversion rate and conversion funnel? =
 
@@ -519,6 +519,22 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.61 (2026-12-08) =
+* New: **Sort the products list by its headers.** Click Product, SKU, Price or Date to sort the list, click again to reverse it. The Sort box also offers SKU A-Z and Z-A.
+* New: **Click a brand to see its products.** A brand name in the products list filters the list to that brand, as category names do.
+* New: **Date and columns in the orders export.** Pick a day, the last 7 days, this month or a custom range, and choose which order and product columns go into the file.
+* New: **CSV with one row per product.** Each product line gets its own row with its order details, ready for accounting and ERP imports.
+* New: **SKU in the dashboard's Top products sheet.** Each variation has its own row with its own SKU.
+* Improvement: **Faster BrikPanel screens.** Menu links open BrikPanel screens directly, each screen asks for its data while the page is still loading, and the sidebar icons load from one file.
+* Improvement: **One background request instead of many.** The live visitor count, notifications, store health and new order alerts share one request per browser, about twice a minute, and opening a page sends none.
+* Improvement: **Lighter visitor tracking.** Store pages report live visitors every 60 seconds by default instead of 30, stop after 10 minutes without activity, and each report loads about half as much code.
+* Fix: **Product descriptions keep their videos.** Saving a product as an administrator, even just a new price, no longer removes a YouTube video or embedded code from the description, and the editor now shows the video.
+* Fix: **Products with a video in the description save behind hosting firewalls.** Descriptions are now sent the way WordPress sends them, which firewalls such as Hostinger's let through. When a firewall still blocks a save, the message says so in plain words.
+* Fix: **Google Sheets columns added later now fill in.** Saving a different column list asks first, then rebuilds the Orders tab with the new columns.
+* Fix: **Back to products keeps the brand filter.** Going back from a product opened in a list filtered by brand showed every product.
+* Fix: **Add coupon opens the new coupon form.** "Add coupon" links used to open the coupons list with the form closed.
+* Fix: **Store health lists critical checks first.** In the top bar's Store health list, critical warnings came last.
+
 = 3.3.60 (2026-12-04) =
 * New: **Cart share finds products from a link.** Paste a product link your customer sent, even several in one message, and the product is found with the size in the link already chosen. Paste a cart share link to load its products, quantities, coupon and checkout setting. Search also finds SKUs, barcodes, IDs and a variation by its options, like "tee black xl".
 * New: **Low and sold-out sizes in the products list.** A variable product's Stock cell now shows the sizes that are running low or sold out, and tapping one opens the stock window on that size. The "Low stock" filter finds these products too.
@@ -561,9 +577,3 @@ The full release history of every version is in changelog.txt, included with the
 * New: **"Where did you first hear about BrikPanel?"** On new installs, the welcome tour's last screen asks this once per site. Nothing is sent unless you tap an answer.
 * Fix: **WhatsApp buttons on PagBank orders.** PagBank's official plugin keeps the customer's mobile in its own "Celular" field and leaves WooCommerce's phone empty, so the WhatsApp buttons did not show. The orders list, the order screen and the customer page now use that number when the phone is empty.
 * Fix: **WhatsApp links for Brazil's area code 55.** A number such as (55) 99123-4567 lost Brazil's country code in the link. It now opens the right chat.
-
-= 3.3.55 (2026-11-21) =
-* Fix: **Coupons keep their discount type.** Saving a coupon whose type comes from another plugin or your theme, in the coupon window or by changing its amount in the table, turned it into a percentage discount: a $10 coupon became 10% off. Saving now never changes the type, and the window always lists the coupon's own type.
-* New: **Other plugins' coupon fields in the coupon window.** The discount types, fields, tabs and boxes that other plugins and your theme add to WooCommerce's coupon screen now work in BrikPanel's coupon window. Turn on "Auto-show fields other plugins add" in WooCommerce → Settings → BrikPanel → Coupons, or pick plugins in "Additional coupon data sections".
-* New: **Fields from your other plugins in a folded box.** Fields those settings do not show wait in a folded box at the bottom of the coupon window. Open it to edit them, or use "Always show these fields". A duplicated coupon keeps their values.
-* Tweak: **Coupon types by name in "Copy everything".** The Store Summary lists each coupon's type as WooCommerce names it, such as "Fixed cart discount", instead of its code.

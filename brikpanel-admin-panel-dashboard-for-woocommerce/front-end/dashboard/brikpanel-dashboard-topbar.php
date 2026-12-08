@@ -49,8 +49,11 @@ class Brikpanel_Dashboard_Topbar {
         // Enqueue topbar assets on every admin page.
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
 
-        // AJAX endpoint for live topbar stats.
+        // AJAX endpoint for live topbar stats. Kept for pages still open from
+        // before 3.3.61; current pages get the same data through the shared
+        // background request (front-end/admin-sync).
         add_action( 'wp_ajax_brikpanel_topbar_stats', [ $this, 'ajax_stats' ] );
+        add_filter( 'brikpanel_admin_sync_parts', [ $this, 'sync_part' ] );
 
         // AJAX endpoint that remembers the per-user "hide sidebar" choice.
         add_action( 'wp_ajax_brikpanel_topbar_sidebar_state', [ $this, 'ajax_sidebar_state' ] );
@@ -236,7 +239,10 @@ class Brikpanel_Dashboard_Topbar {
         wp_enqueue_script(
             'brikpanel_topbar_scripts',
             BRIKPANEL_URL . 'front-end/topbar/brikpanel-topbar.js',
-            function_exists( 'brikpanel_narrow_dep' ) ? brikpanel_narrow_dep( 'format' ) : [],
+            array_merge(
+                function_exists( 'brikpanel_narrow_dep' ) ? brikpanel_narrow_dep( 'format' ) : [],
+                function_exists( 'brikpanel_admin_sync_dep' ) ? brikpanel_admin_sync_dep() : []
+            ),
             $topbar_js_ver,
             true
         );
@@ -247,6 +253,10 @@ class Brikpanel_Dashboard_Topbar {
             // Seconds between two refreshes of the live count and the bell:
             // the "Polling interval" setting, never faster than 30 seconds.
             'refresh'         => function_exists( 'brikpanel_admin_refresh_seconds' ) ? brikpanel_admin_refresh_seconds( 30 ) : 30,
+            // Whether this person gets the live count and the bell at all. A
+            // person with only manage_options sees the bar without them and,
+            // up to 3.3.60, was answered "Unauthorized" every 30 seconds.
+            'stats'           => $this->stats_wanted(),
             'cache_nonce'     => class_exists( 'Brikpanel_Cache_Clear' ) ? wp_create_nonce( Brikpanel_Cache_Clear::NONCE_ACTION ) : '',
             'cache_action'    => class_exists( 'Brikpanel_Cache_Clear' ) ? Brikpanel_Cache_Clear::AJAX_ACTION : '',
             // Where LiteSpeed is asked to send a background purge back to: a
@@ -371,9 +381,10 @@ class Brikpanel_Dashboard_Topbar {
                     // `manage_woocommerce`. Without it the pill could only ever read 0.
                     if ( brikpanel_topbar_item_is_visible( 'live' ) && current_user_can( 'manage_woocommerce' ) ) :
                         ?>
-                    <span class="brikpanel-topbar-live-pill is-empty" id="brikpanel-topbar-live" title="<?php esc_attr_e( 'Live visitors right now', 'brikpanel' ); ?>">
+                    <?php $brikpanel_live_now = (int) $this->first_stats()['live']; ?>
+                    <span class="brikpanel-topbar-live-pill<?php echo $brikpanel_live_now > 0 ? '' : ' is-empty'; ?>" id="brikpanel-topbar-live" title="<?php esc_attr_e( 'Live visitors right now', 'brikpanel' ); ?>">
                         <span class="brikpanel-topbar-live-dot"></span>
-                        <span class="brikpanel-topbar-live-count" id="brikpanel-topbar-live-count">0</span>
+                        <span class="brikpanel-topbar-live-count" id="brikpanel-topbar-live-count"><?php echo esc_html( $this->count_text( $brikpanel_live_now ) ); ?></span>
                         <span class="brikpanel-topbar-live-label"><?php esc_html_e( 'live', 'brikpanel' ); ?></span>
                     </span>
                     <?php endif; ?>
@@ -523,7 +534,8 @@ class Brikpanel_Dashboard_Topbar {
                             // nothing to say to a user who cannot see them.
                             if ( $brikpanel_bell_orders ) :
                                 ?>
-                            <span class="brikpanel-topbar-badge" id="brikpanel-topbar-notif-badge" hidden>0</span>
+                            <?php $brikpanel_badge = $this->badge_total(); ?>
+                            <span class="brikpanel-topbar-badge" id="brikpanel-topbar-notif-badge"<?php echo $brikpanel_badge > 0 ? '' : ' hidden'; ?>><?php echo esc_html( $brikpanel_badge > 99 ? '99+' : (string) $brikpanel_badge ); ?></span>
                             <?php endif; ?>
                         </button>
                         <div class="brikpanel-topbar-dropdown brikpanel-topbar-dropdown-wide" role="menu">
@@ -536,17 +548,17 @@ class Brikpanel_Dashboard_Topbar {
                                 // counted status: `wc-orders` exists only with HPOS, and
                                 // the posts list reads `post_status`, not `status`.
                                 ?>
-                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( brikpanel_wc_orders_list_url( 'processing' ) ); ?>">
+                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( brikpanel_wc_orders_list_url( 'processing' ) ); ?>"<?php echo $this->has_count_attr( 'processing' ); ?>>
                                 <span class="brikpanel-topbar-dropdown-row-label"><?php esc_html_e( 'Processing orders', 'brikpanel' ); ?></span>
-                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-processing">0</span>
+                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-processing"><?php echo esc_html( $this->count_text( $this->first_stats()['notifications']['processing'] ?? 0 ) ); ?></span>
                             </a>
-                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( brikpanel_wc_orders_list_url( 'pending' ) ); ?>">
+                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( brikpanel_wc_orders_list_url( 'pending' ) ); ?>"<?php echo $this->has_count_attr( 'pending' ); ?>>
                                 <span class="brikpanel-topbar-dropdown-row-label"><?php esc_html_e( 'Pending payment', 'brikpanel' ); ?></span>
-                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-pending">0</span>
+                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-pending"><?php echo esc_html( $this->count_text( $this->first_stats()['notifications']['pending'] ?? 0 ) ); ?></span>
                             </a>
-                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( brikpanel_wc_orders_list_url( 'on-hold' ) ); ?>">
+                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( brikpanel_wc_orders_list_url( 'on-hold' ) ); ?>"<?php echo $this->has_count_attr( 'onhold' ); ?>>
                                 <span class="brikpanel-topbar-dropdown-row-label"><?php esc_html_e( 'On hold', 'brikpanel' ); ?></span>
-                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-onhold">0</span>
+                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-onhold"><?php echo esc_html( $this->count_text( $this->first_stats()['notifications']['onhold'] ?? 0 ) ); ?></span>
                             </a>
                             <?php endif; ?>
                             <?php
@@ -561,15 +573,15 @@ class Brikpanel_Dashboard_Topbar {
                                 // "published only" filter beyond `post_status`.
                                 $brikpanel_oos_url = brikpanel_out_of_stock_url();
                                 ?>
-                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( $brikpanel_oos_url ); ?>">
+                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( $brikpanel_oos_url ); ?>"<?php echo $this->has_count_attr( 'oos' ); ?>>
                                 <span class="brikpanel-topbar-dropdown-row-label"><?php esc_html_e( 'Out of stock', 'brikpanel' ); ?></span>
-                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-oos">0</span>
+                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-oos"><?php echo esc_html( $this->count_text( $this->first_stats()['notifications']['oos'] ?? 0 ) ); ?></span>
                             </a>
                             <?php endif; ?>
                             <?php if ( $brikpanel_bell_customers ) : ?>
-                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( $brikpanel_customers_url ); ?>">
+                            <a class="brikpanel-topbar-dropdown-row" role="menuitem" href="<?php echo esc_url( $brikpanel_customers_url ); ?>"<?php echo $this->has_count_attr( 'customers' ); ?>>
                                 <span class="brikpanel-topbar-dropdown-row-label"><?php esc_html_e( 'New customers today', 'brikpanel' ); ?></span>
-                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-customers">0</span>
+                                <span class="brikpanel-topbar-dropdown-row-count" id="brikpanel-topbar-notif-customers"><?php echo esc_html( $this->count_text( $this->first_stats()['notifications']['customers'] ?? 0 ) ); ?></span>
                             </a>
                             <?php endif; ?>
                             <?php
@@ -1022,22 +1034,117 @@ class Brikpanel_Dashboard_Topbar {
             wp_send_json_error( [ 'message' => 'Unauthorized.' ] );
         }
 
-        $counts = $this->get_notification_counts();
+        wp_send_json_success( $this->stats_payload() );
+    }
 
-        // Live visitors: the same rule as the dashboard's Live card (ping
-        // timeout and idle limit), from back-end/live/brikpanel-live.php.
-        $live = function_exists( 'brikpanel_live_active_visitors' ) ? count( brikpanel_live_active_visitors() ) : 0;
-
-        wp_send_json_success( [
-            'live'          => $live,
-            'notifications' => $counts,
+    /**
+     * The live count, the bell's counts and the shared data version: what the
+     * bar shows. The shared background request (front-end/admin-sync, part
+     * "topbar") and the old endpoint above answer with this.
+     *
+     * @return array{live:int, notifications:array, ver:int}
+     */
+    public function stats_payload() {
+        return [
+            // Live visitors: the same rule as the dashboard's Live card (ping
+            // timeout and idle limit), from back-end/live/brikpanel-live.php.
+            'live'          => function_exists( 'brikpanel_live_active_visitors' ) ? count( brikpanel_live_active_visitors() ) : 0,
+            'notifications' => $this->get_notification_counts(),
             // The shared data version (brikpanel_data_cache_ver()): a screen
             // left open (the dashboard, the Orders summary) compares it with
             // the one its figures came with and fetches them again when an
-            // order changed. This poll runs on every screen anyway, so the
-            // screens need no poll of their own.
+            // order changed.
             'ver'           => function_exists( 'brikpanel_data_cache_ver' ) ? (int) brikpanel_data_cache_ver() : 0,
-        ] );
+        ];
+    }
+
+    /**
+     * Whether this person gets the live count or the bell: they can manage the
+     * store and at least one of the two is shown.
+     *
+     * @return bool
+     */
+    private function stats_wanted() {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return false;
+        }
+        if ( ! function_exists( 'brikpanel_topbar_item_is_visible' ) ) {
+            return true;
+        }
+        return brikpanel_topbar_item_is_visible( 'live' ) || brikpanel_topbar_item_is_visible( 'notifications' );
+    }
+
+    /**
+     * The bar's part of the shared background request (3.3.61): the same
+     * answer as ajax_stats(), at the "Polling interval" pace (never faster
+     * than 30 seconds). Not offered to people who get no numbers.
+     *
+     * @param array $parts Parts so far.
+     * @return array
+     */
+    public function sync_part( $parts ) {
+        if ( ! $this->stats_wanted() ) {
+            return $parts;
+        }
+        $parts['topbar'] = [
+            'every'  => function_exists( 'brikpanel_admin_refresh_seconds' ) ? brikpanel_admin_refresh_seconds( 30 ) : 30,
+            'hidden' => false,
+            'run'    => function () {
+                return $this->stats_payload();
+            },
+        ];
+        return $parts;
+    }
+
+    /** First values, printed with the page so opening a screen asks for nothing (3.3.61). */
+    private $first = null;
+
+    /**
+     * The values the bar prints when the page is built. The counts come from
+     * the same one-minute cache the background request fills, so a page view
+     * adds no queries while it is warm.
+     *
+     * @return array{live:int, notifications:array, ver:int}
+     */
+    private function first_stats() {
+        if ( null === $this->first ) {
+            $this->first = $this->stats_wanted()
+                ? $this->stats_payload()
+                : [ 'live' => 0, 'notifications' => [], 'ver' => 0 ];
+        }
+        return $this->first;
+    }
+
+    /**
+     * A count as the bar's script writes it: the store's number format.
+     *
+     * @param int $n Count.
+     * @return string
+     */
+    private function count_text( $n ) {
+        $n = (int) $n;
+        return function_exists( 'brikpanel_number' ) ? (string) brikpanel_number( $n ) : (string) $n;
+    }
+
+    /**
+     * ' data-has-count="true"' for a bell row with a count, as the script sets it.
+     *
+     * @param string $key processing|pending|onhold|oos|customers
+     * @return string
+     */
+    private function has_count_attr( $key ) {
+        $n = $this->first_stats()['notifications'];
+        return ! empty( $n[ $key ] ) ? ' data-has-count="true"' : '';
+    }
+
+    /**
+     * The bell badge's number: processing + pending + on-hold, as the script adds it.
+     *
+     * @return int
+     */
+    private function badge_total() {
+        $n = $this->first_stats()['notifications'];
+        return (int) ( $n['processing'] ?? 0 ) + (int) ( $n['pending'] ?? 0 ) + (int) ( $n['onhold'] ?? 0 );
     }
 
     // =========================================================================

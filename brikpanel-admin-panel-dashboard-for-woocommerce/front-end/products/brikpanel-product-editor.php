@@ -167,6 +167,8 @@ class Brikpanel_Product_Editor {
             return;
         }
         add_action('admin_init', [$this, 'handle_redirects']);
+        // Links to WordPress's product screens open ours in one load (brikpanel_module_direct_url()).
+        add_filter('brikpanel_direct_url', [$this, 'direct_url'], 10, 3);
         add_filter('get_edit_post_link', [$this, 'modify_edit_link'], 10, 2);
         add_filter('redirect_post_location', [$this, 'keep_native_editor_after_save'], 10, 2);
         add_filter('admin_body_class', [$this, 'add_body_class']);
@@ -595,6 +597,39 @@ class Brikpanel_Product_Editor {
         exit;
     }
 
+    /**
+     * The BrikPanel editor a link to WordPress's product screens leads to, the
+     * same address handle_redirects() sends this person to: "Add new" opens the
+     * editor, a product's edit link opens it with that product. A link with
+     * `brikpanel=0` (the "Open in WooCommerce" escape) stays native. 3.3.61,
+     * brikpanel_module_direct_url().
+     *
+     * @param string $direct Address found so far ('' when none).
+     * @param string $file   Admin file of the link.
+     * @param array  $args   Its query arguments.
+     * @return string
+     */
+    public function direct_url($direct, $file, $args) {
+        if ('' !== (string) $direct || !current_user_can('edit_products')) {
+            return $direct;
+        }
+        $args = (array) $args;
+        if (isset($args['brikpanel']) && is_scalar($args['brikpanel']) && sanitize_key((string) $args['brikpanel']) === '0') {
+            return $direct;
+        }
+        $type = isset($args['post_type']) && is_scalar($args['post_type']) ? sanitize_key((string) $args['post_type']) : '';
+        if ('post-new.php' === $file && 'product' === $type) {
+            return admin_url('admin.php?page=brikpanel-product-editor');
+        }
+        if ('post.php' === $file && isset($args['action'], $args['post']) && is_scalar($args['action']) && sanitize_key((string) $args['action']) === 'edit') {
+            $post_id = absint($args['post']);
+            if ($post_id && get_post_type($post_id) === 'product') {
+                return admin_url('admin.php?page=brikpanel-product-editor&product_id=' . $post_id);
+            }
+        }
+        return $direct;
+    }
+
     public function modify_edit_link($link, $post_id) {
         if (get_post_type($post_id) === 'product') {
             return admin_url('admin.php?page=brikpanel-product-editor&product_id=' . intval($post_id));
@@ -805,6 +840,14 @@ class Brikpanel_Product_Editor {
         if (isset($q['bpl_featured'])) { $clean['bpl_featured'] = sanitize_key($q['bpl_featured']); }
         if (isset($q['bpl_sort']))     { $clean['bpl_sort']     = sanitize_key($q['bpl_sort']); }
         if (isset($q['bpl_paged']))    { $clean['bpl_paged']    = absint($q['bpl_paged']); }
+        // The Brand filter, and a filter by a brand, tag or other taxonomy
+        // name clicked in the list (only terms that exist, keyed by taxonomy).
+        if (isset($q['bpl_brand']) && is_scalar($q['bpl_brand']) && absint($q['bpl_brand'])) {
+            $clean['bpl_brand'] = absint($q['bpl_brand']);
+        }
+        if (class_exists('Brikpanel_Products_List')) {
+            $clean += Brikpanel_Products_List::get_request_tax_filters($q);
+        }
 
         if (empty($clean)) {
             return $default;
@@ -2929,7 +2972,7 @@ class Brikpanel_Product_Editor {
                     <div class="brikpanel-pe-field" data-editor-field="short-desc">
                         <label><?php esc_html_e('Short description', 'brikpanel'); ?></label>
                         <?php echo $pe_editor_toolbar; ?>
-                        <div class="brikpanel-pe-editor" id="bpe-short-desc" contenteditable="true" data-placeholder="<?php esc_attr_e('Brief product summary...', 'brikpanel'); ?>"><?php echo wp_kses_post($pe_short_desc_html); ?></div>
+                        <div class="brikpanel-pe-editor" id="bpe-short-desc" contenteditable="true" data-placeholder="<?php esc_attr_e('Brief product summary...', 'brikpanel'); ?>"><?php echo wp_kses($pe_short_desc_html, self::editor_allowed_html()); ?></div>
                         <?php /* Seeded with the value exactly as stored, not the paragraph-normalised
                                  one: JS keeps it as the pristine copy so an untouched field is saved
                                  back byte-for-byte instead of being rewritten just by opening it. */ ?>
@@ -2945,7 +2988,7 @@ class Brikpanel_Product_Editor {
                     <div class="brikpanel-pe-field" data-editor-field="description">
                         <label><?php esc_html_e('Product description', 'brikpanel'); ?></label>
                         <?php echo $pe_editor_toolbar; ?>
-                        <div class="brikpanel-pe-editor" id="bpe-description" contenteditable="true"><?php echo wp_kses_post($pe_desc_html); ?></div>
+                        <div class="brikpanel-pe-editor" id="bpe-description" contenteditable="true"><?php echo wp_kses($pe_desc_html, self::editor_allowed_html()); ?></div>
                         <?php /* See the short description above: seeded with the stored value so an
                                  untouched description is never rewritten by a save. */ ?>
                         <textarea class="brikpanel-pe-editor-source" id="bpe-description-source" spellcheck="false" hidden><?php echo esc_textarea($data['description']); ?></textarea>
@@ -8151,6 +8194,98 @@ class Brikpanel_Product_Editor {
         return wpautop($html);
     }
 
+    /**
+     * What the visual description editors may show.
+     *
+     * WordPress's post HTML (what wp_kses_post() keeps) and, for someone
+     * allowed to post unfiltered HTML, a video embed (<iframe>) and a
+     * <video>'s <source>: the save keeps those for them, so the editor shows
+     * them and an edit of the text around them keeps them. Hidden, the next
+     * edit of the text deleted the video. No script, style, event attribute
+     * or javascript: address is ever shown; the HTML view holds the stored
+     * copy as text.
+     *
+     * @return array<string, array<string, bool>> Allowed HTML for wp_kses().
+     */
+    private static function editor_allowed_html() {
+        $allowed = wp_kses_allowed_html('post');
+        if (!current_user_can('unfiltered_html')) {
+            return $allowed;
+        }
+        $allowed['iframe'] = [
+            'src'             => true,
+            'width'           => true,
+            'height'          => true,
+            'title'           => true,
+            'name'            => true,
+            'allow'           => true,
+            'allowfullscreen' => true,
+            'frameborder'     => true,
+            'scrolling'       => true,
+            'loading'         => true,
+            'referrerpolicy'  => true,
+            'sandbox'         => true,
+            'class'           => true,
+            'id'              => true,
+            'style'           => true,
+            'data-*'          => true,
+        ];
+        $allowed['source'] = [
+            'src'    => true,
+            'srcset' => true,
+            'sizes'  => true,
+            'type'   => true,
+            'media'  => true,
+            'width'  => true,
+            'height' => true,
+        ];
+        return $allowed;
+    }
+
+    /**
+     * One of the product's two descriptions, as the save request sends it.
+     *
+     * Read under WordPress's own name (`content`, `excerpt`), else under the
+     * old one (`description`, `short_description`) that an editor tab opened
+     * before the update, or a copy kept on a phone, still sends.
+     *
+     * A description nobody touched comes back as it was stored (the editor
+     * hands out the stored copy; the browser only turns its line breaks into
+     * CRLF and drops a leading one) and is left alone, byte for byte: a save
+     * that changed only the price must not rewrite it.
+     *
+     * An edited one follows WordPress's own editor, so WooCommerce's product
+     * screen: someone allowed to post unfiltered HTML (an administrator, on a
+     * network a super admin) keeps what they wrote, video embeds and code
+     * included; anyone else gets wp_kses_post(), as WordPress does for them.
+     * Cleaning it for everyone deleted a YouTube video, an svg and a <video>'s
+     * <source> on every save and left a script's code as text in the shop.
+     *
+     * @param string $key    Field name WordPress's editor posts.
+     * @param string $legacy Field name the editor posted before.
+     * @param string $stored The product's stored copy.
+     * @return string|null Value to store, or null to leave the stored copy alone.
+     */
+    private static function posted_description($key, $legacy, $stored) {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- ajax_save_product() verified the nonce; the value is cleaned below unless WordPress lets this person post unfiltered HTML.
+        $field = isset($_POST[$key]) ? $key : (isset($_POST[$legacy]) ? $legacy : '');
+        if ($field === '') {
+            return null;
+        }
+        $sent = wp_unslash($_POST[$field]);
+        // phpcs:enable
+        if (!is_string($sent)) {
+            return null;
+        }
+        $flat = static function ($text) {
+            return trim(str_replace(["\r\n", "\r"], "\n", (string) $text));
+        };
+        if ($flat($sent) === $flat($stored)) {
+            return null;
+        }
+        return current_user_can('unfiltered_html') ? $sent : wp_kses_post($sent);
+    }
+
     private function get_product_data($product) {
         $defaults = [
             'name'              => '',
@@ -9869,11 +10004,20 @@ class Brikpanel_Product_Editor {
         // sends no key at all, and an absent key must leave the stored copy
         // alone — defaulting to '' here wiped the description of every product
         // saved while the section was switched off.
-        if (isset($_POST['short_description'])) {
-            $product->set_short_description(wp_kses_post(wp_unslash($_POST['short_description'])));
+        //
+        // They come as `content` and `excerpt`, the names WordPress's own
+        // editor posts. A host's firewall lets those carry a video embed or
+        // code; Hostinger's answers any other field holding an <iframe>, <svg>
+        // or <script> with its own 403 page before WordPress sees the request,
+        // so a product with a YouTube video in its description could not be
+        // saved at all. posted_description() also reads the old names.
+        $bpe_short = self::posted_description('excerpt', 'short_description', (string) $product->get_short_description('edit'));
+        if ($bpe_short !== null) {
+            $product->set_short_description($bpe_short);
         }
-        if (isset($_POST['description'])) {
-            $product->set_description(wp_kses_post(wp_unslash($_POST['description'])));
+        $bpe_desc = self::posted_description('content', 'description', (string) $product->get_description('edit'));
+        if ($bpe_desc !== null) {
+            $product->set_description($bpe_desc);
         }
 
         // Price (simple and external products). A group has no price of its

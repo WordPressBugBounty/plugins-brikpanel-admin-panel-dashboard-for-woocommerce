@@ -136,6 +136,14 @@
 	}
 
 	function post(action, data) {
+		// The first page was asked for from the top of the page (3.3.61,
+		// includes/brikpanel-first-data.php): taken when it is exactly this
+		// request, else asked for here.
+		var FD = window.brikpanelFirstData;
+		var early = FD && typeof FD.json === 'function' ? FD.json(action, data || {}) : null;
+		if (early) {
+			return early;
+		}
 		var body = new FormData();
 		body.append('action', action);
 		body.append('_ajax_nonce', cfg.nonce);

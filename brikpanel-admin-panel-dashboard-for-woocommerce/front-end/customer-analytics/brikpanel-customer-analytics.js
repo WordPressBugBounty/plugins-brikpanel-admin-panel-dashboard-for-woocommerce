@@ -60,6 +60,12 @@
 	}
 
 	function fetchJSON( action, body ) {
+		// The opening tab's figures were asked for from the top of the page
+		// (3.3.61, includes/brikpanel-first-data.php): taken when it is
+		// exactly this request, else asked for here.
+		var FD = window.brikpanelFirstData;
+		var early = FD && typeof FD.json === 'function' ? FD.json( action, body || {} ) : null;
+		if ( early ) { return early; }
 		var data = new URLSearchParams();
 		data.append( 'action', action );
 		data.append( '_ajax_nonce', CFG.nonce );
@@ -691,7 +697,7 @@
 		if ( ! badge ) { return; }
 		count = parseInt( count, 10 ) || 0;
 		if ( count > 0 ) {
-			badge.textContent = count;
+			badge.textContent = fmtNum( count );
 			badge.hidden = false;
 		} else {
 			badge.hidden = true;
@@ -860,10 +866,8 @@
 			excl.searchTimer = setTimeout( searchExclUsers, 250 );
 		} );
 
-		// Populate the header badge once, without opening the modal.
-		fetchJSON( 'brikpanel_ca_get_exclusions' ).then( function ( res ) {
-			if ( res && res.success ) { updateExclBadge( res.data.resolved_count ); }
-		} ).catch( function () {} );
+		// The header badge comes printed with the page (3.3.61); saving the
+		// list updates it from the answer.
 	}
 
 	// =========================================================================

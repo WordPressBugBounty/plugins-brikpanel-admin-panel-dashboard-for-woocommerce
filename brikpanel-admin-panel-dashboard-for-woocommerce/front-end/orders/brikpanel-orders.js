@@ -349,13 +349,19 @@ function brikpanelOrdersOverviewSection() {
 		} else {
 			$summaryCard.classList.add('is-loading');
 		}
-		const body = new FormData();
-		body.append('action', 'brikpanel_orders_overview');
-		body.append('_ajax_nonce', brikpanelOrdersOverview.nonce);
-		body.append('range', range);
+		// The first summary was asked for from the top of the page (3.3.61,
+		// includes/brikpanel-first-data.php): taken when it is this period.
+		const FD = window.brikpanelFirstData;
+		let request = (!quiet && FD && typeof FD.json === 'function') ? FD.json('brikpanel_orders_overview', { range }) : null;
+		if (!request) {
+			const body = new FormData();
+			body.append('action', 'brikpanel_orders_overview');
+			body.append('_ajax_nonce', brikpanelOrdersOverview.nonce);
+			body.append('range', range);
+			request = fetch(brikpanelOrdersOverview.ajax_url, { method: 'POST', body }).then(r => r.json());
+		}
 
-		fetch(brikpanelOrdersOverview.ajax_url, { method: 'POST', body })
-			.then(r => r.json())
+		request
 			.then(response => {
 				if (quiet) quietBusy = false;
 				if (!response.success) { $summaryCard.classList.remove('is-loading'); return; }

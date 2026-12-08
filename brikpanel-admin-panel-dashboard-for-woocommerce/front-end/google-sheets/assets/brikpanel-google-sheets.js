@@ -815,8 +815,32 @@
 					});
 				}
 				saveBtn.disabled = true;
-				ajax('brikpanel_gs_save_columns', { flow: flow, columns: columns })
-					.then(function () { toast('success', i18n.saved); })
+				// Orders: a changed list rebuilds the tab. Once the tab holds
+				// orders the server asks first (needs_confirm, its sentence names
+				// the first day sent again), like "Reset & re-push" does.
+				var save = function (confirmed) {
+					var payload = { flow: flow, columns: columns };
+					if (confirmed) { payload.confirm = '1'; }
+					return ajax('brikpanel_gs_save_columns', payload).catch(function (e) {
+						if (!confirmed && e.data && e.data.needs_confirm) {
+							if (window.confirm(e.message)) { return save(true); }
+							return { cancelled: true };
+						}
+						throw e;
+					});
+				};
+				save(false)
+					.then(function (data) {
+						if (data && data.cancelled) { return; }
+						toast('success', (data && data.message) || i18n.saved, { duration: 6000 });
+						if (data && data.sync) {
+							var ordersForm = root.querySelector('.bp-gs-form[data-flow="orders"]');
+							var syncBtn = ordersForm && ordersForm.querySelector('[data-action="sync-now"]');
+							if (syncBtn) {
+								setTimeout(function () { syncNow('orders', syncBtn); }, 500);
+							}
+						}
+					})
 					.catch(function (e) { toast('error', e.message); })
 					.then(function () { saveBtn.disabled = false; });
 			});

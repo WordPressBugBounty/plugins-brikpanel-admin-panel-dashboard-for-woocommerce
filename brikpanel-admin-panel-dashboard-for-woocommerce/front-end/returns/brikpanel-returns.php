@@ -228,7 +228,7 @@ require_once __DIR__ . '/brikpanel-returns-emails.php';
 
 if ( brikpanel_returns_enabled() ) {
 	require_once __DIR__ . '/brikpanel-returns-account.php';
-	if ( is_admin() ) {
+	if ( function_exists( 'brikpanel_admin_modules_wanted' ) ? brikpanel_admin_modules_wanted() : is_admin() ) {
 		require_once __DIR__ . '/brikpanel-returns-admin.php';
 	}
 }

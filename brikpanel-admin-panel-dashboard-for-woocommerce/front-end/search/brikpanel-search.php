@@ -2612,7 +2612,9 @@ class Brikpanel_Pro_Search {
 			}
 
 			$items[] = array(
-				'url'      => $entry['url'],
+				// The stored index keeps the menu's own addresses; the result
+				// links straight to the screen they open (3.3.61).
+				'url'      => function_exists( 'brikpanel_module_direct_url' ) ? brikpanel_module_direct_url( $entry['url'] ) : $entry['url'],
 				'title'    => $title,
 				'subtitle' => '',
 			);
@@ -2721,8 +2723,9 @@ class Brikpanel_Pro_Search {
 }
 
 // The palette itself is an admin surface: keep instantiation gated exactly as
-// before so no storefront request pays for its hooks.
-if ( is_admin() ) {
+// before so no storefront request pays for its hooks (nor a storefront action
+// sent to admin-ajax, includes/brikpanel-load-manifest.php).
+if ( function_exists( 'brikpanel_admin_modules_wanted' ) ? brikpanel_admin_modules_wanted() : is_admin() ) {
 	new Brikpanel_Pro_Search();
 }
 

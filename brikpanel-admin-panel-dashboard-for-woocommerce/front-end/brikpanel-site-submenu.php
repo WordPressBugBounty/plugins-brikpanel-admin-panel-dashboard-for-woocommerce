@@ -35,7 +35,9 @@ function brikpanel_customize_admin_bar($wp_admin_bar) {
             'id'     => 'brikpanel_orders',
             'title'  => __('Orders', 'brikpanel'),
             'parent' => 'site-name',
-            'href'   => admin_url('edit.php?post_type=shop_order')
+            // The list this store really has: with HPOS, WooCommerce would
+            // redirect edit.php?post_type=shop_order to its own page (3.3.61).
+            'href'   => function_exists( 'brikpanel_wc_orders_list_url' ) ? brikpanel_wc_orders_list_url() : admin_url('edit.php?post_type=shop_order')
         ]);
     }
 
@@ -45,7 +47,8 @@ function brikpanel_customize_admin_bar($wp_admin_bar) {
             'id'     => 'brikpanel_products',
             'title'  => __('Products', 'brikpanel'),
             'parent' => 'site-name',
-            'href'   => admin_url('edit.php?post_type=product')
+            // Straight to BrikPanel's list when it takes the screen over (3.3.61).
+            'href'   => function_exists( 'brikpanel_module_direct_url' ) ? brikpanel_module_direct_url( admin_url('edit.php?post_type=product') ) : admin_url('edit.php?post_type=product')
         ]);
     }
 

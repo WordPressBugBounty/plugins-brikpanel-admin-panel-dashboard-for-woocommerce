@@ -565,7 +565,15 @@
         $body.html('<tr class="brikpanel-cp-loading-row"><td colspan="' + totalColumnCount() + '"><div class="brikpanel-cp-spinner"></div></td></tr>');
         refitTable();
 
-        $.ajax({
+        // The one way the loading row leaves the screen when no rows come.
+        function paintError(message) {
+            var span = 10;
+            try { span = totalColumnCount(); } catch (e) { /* keep the native columns */ }
+            $body.html('<tr><td colspan="' + span + '" class="brikpanel-cp-empty">' + escHtml(message || CP.i18n.error) + '</td></tr>');
+            refitTable();
+        }
+
+        var fetchOpts = {
             url: CP.ajax_url,
             type: 'POST',
             data: {
@@ -579,32 +587,47 @@
             },
             success: function (res) {
                 state.loading = false;
-                if (!res.success) {
-                    $body.html('<tr><td colspan="' + totalColumnCount() + '" class="brikpanel-cp-empty">' + escHtml(res.data.message || CP.i18n.error) + '</td></tr>');
-                    refitTable();
+                // admin-ajax answers an unknown action with a bare 0, security
+                // plugins with 0 or null: test the shape. Up to 3.3.60 such an
+                // answer threw here and left the spinner turning.
+                if (!res || res.success !== true || !res.data) {
+                    paintError(res && res.data && res.data.message);
                     return;
                 }
+                try {
+                    state.coupons = Array.isArray(res.data.coupons) ? res.data.coupons : [];
+                    state.total = res.data.total;
+                    state.pages = res.data.pages;
+                    state.extraColumns = res.data.extra_columns || {};
 
-                state.coupons = res.data.coupons;
-                state.total = res.data.total;
-                state.pages = res.data.pages;
-                state.extraColumns = res.data.extra_columns || {};
+                    updateCounts(res.data.counts);
+                    syncAseHeaders();
+                    renderCoupons();
+                    renderPagination();
+                    updateBulkBar();
 
-                updateCounts(res.data.counts);
-                syncAseHeaders();
-                renderCoupons();
-                renderPagination();
-                updateBulkBar();
-
-                // Reset check-all
-                $('#bpc-check-all').prop('checked', false);
+                    // Reset check-all
+                    $('#bpc-check-all').prop('checked', false);
+                } catch (e) {
+                    if (window.console && window.console.error) {
+                        window.console.error('BrikPanel: coupons list render failed', e);
+                    }
+                    state.extraColumns = {};
+                    paintError();
+                }
             },
             error: function () {
                 state.loading = false;
-                $body.html('<tr><td colspan="' + totalColumnCount() + '" class="brikpanel-cp-empty">' + escHtml(CP.i18n.error) + '</td></tr>');
-                refitTable();
+                paintError();
             }
-        });
+        };
+        // The first page was asked for from the top of the page (3.3.61,
+        // includes/brikpanel-first-data.php): taken when it is exactly this
+        // request, else asked for here.
+        var FD = window.brikpanelFirstData;
+        if (!(FD && typeof FD.jq === 'function' && FD.jq(fetchOpts))) {
+            $.ajax(fetchOpts);
+        }
     }
 
     // =========================================================================

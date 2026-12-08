@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2784 2784">
+<!-- BrikPanel sidebar icons, built by tools/build-nav-icon-sprite.php from the files next to it. Do not edit. Font Awesome Free icons: https://fontawesome.com/license/free -->
+<view id="analytics" viewBox="0 0 24 24"/>
+<view id="appearance" viewBox="40 40 24 24"/>
+<view id="chevron-down" viewBox="80 80 512 512"/>
+<view id="chevron-up" viewBox="608 608 512 512"/>
+<view id="comments" viewBox="1136 1136 24 24"/>
+<view id="coupons" viewBox="1176 1176 24 24"/>
+<view id="credit-card" viewBox="1216 1216 24 24"/>
+<view id="customers" viewBox="1256 1256 24 24"/>
+<view id="dashboard" viewBox="1296 1296 24 24"/>
+<view id="default" viewBox="1336 1336 24 24"/>
+<view id="fibosearch" viewBox="1376 1376 24 24"/>
+<view id="form" viewBox="1416 1416 24 24"/>
+<view id="google-sheets" viewBox="1456 1456 24 24"/>
+<view id="home" viewBox="1496 1496 24 24"/>
+<view id="invoice" viewBox="1536 1536 24 24"/>
+<view id="marketing" viewBox="1576 1576 24 24"/>
+<view id="media" viewBox="1616 1616 24 24"/>
+<view id="more" viewBox="1656 1656 24 24"/>
+<view id="orders" viewBox="1696 1696 24 24"/>
+<view id="pages" viewBox="1736 1736 24 24"/>
+<view id="payments" viewBox="1776 1776 24 24"/>
+<view id="plugins" viewBox="1816 1816 24 24"/>
+<view id="posts" viewBox="1856 1856 24 24"/>
+<view id="products" viewBox="1896 1896 24 24"/>
+<view id="rank-math" viewBox="1936 1936 24 24"/>
+<view id="returns" viewBox="1976 1976 512 512"/>
+<view id="scissors" viewBox="2504 2504 24 24"/>
+<view id="settings" viewBox="2544 2544 24 24"/>
+<view id="star" viewBox="2584 2584 24 24"/>
+<view id="stripe" viewBox="2624 2624 24 24"/>
+<view id="subscriptions" viewBox="2664 2664 24 24"/>
+<view id="tools" viewBox="2704 2704 24 24"/>
+<view id="users" viewBox="2744 2744 24 24"/>
+<svg x="0" y="0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+<svg x="40" y="40" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.07"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg>
+<svg x="80" y="80" width="512" height="512" viewBox="0 0 512 512"><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></svg>
+<svg x="608" y="608" width="512" height="512" viewBox="0 0 512 512"><path d="M233.4 105.4c12.5-12.5 32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L256 173.3 86.6 342.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l192-192z"/></svg>
+<svg x="1136" y="1136" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+<svg x="1176" y="1176" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M9 9h.01"/><path d="m15 9-6 6"/><path d="M15 15h.01"/></svg>
+<svg x="1216" y="1216" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+<svg x="1256" y="1256" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+<svg x="1296" y="1296" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+<svg x="1336" y="1336" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+<svg x="1376" y="1376" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+<svg x="1416" y="1416" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>
+<svg x="1456" y="1456" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="12" y1="11" x2="12" y2="19"/></svg>
+<svg x="1496" y="1496" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+<svg x="1536" y="1536" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+<svg x="1576" y="1576" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+<svg x="1616" y="1616" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>
+<svg x="1656" y="1656" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+<svg x="1696" y="1696" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+<svg x="1736" y="1736" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+<svg x="1776" y="1776" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+<svg x="1816" y="1816" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+<svg x="1856" y="1856" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+<svg x="1896" y="1896" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+<svg x="1936" y="1936" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+<svg x="1976" y="1976" width="512" height="512" viewBox="0 0 512 512"><path d="M208 80 96 192l112 112" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/><path d="M104 192h208a120 120 0 0 1 0 240H176" fill="none" stroke="#000" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg x="2504" y="2504" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+<svg x="2544" y="2544" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+<svg x="2584" y="2584" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+<svg x="2624" y="2624" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+<svg x="2664" y="2664" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+<svg x="2704" y="2704" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+<svg x="2744" y="2744" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#303030" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+</svg>

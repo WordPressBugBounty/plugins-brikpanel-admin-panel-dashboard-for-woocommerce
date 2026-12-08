@@ -387,6 +387,12 @@ class Brikpanel_Login {
             $redirect = esc_url_raw( wp_unslash( $_POST['redirect_to'] ) );
         }
 
+        // The bare admin address would only redirect to BrikPanel's dashboard:
+        // send the person there in one step (3.3.61).
+        if ( function_exists( 'brikpanel_login_redirect_to_dashboard' ) ) {
+            $redirect = brikpanel_login_redirect_to_dashboard( $redirect, '', $user );
+        }
+
         wp_send_json_success( array(
             'redirect' => $redirect,
             'message'  => esc_html__( 'Login successful! Redirecting...', 'brikpanel' ),

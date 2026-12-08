@@ -85,7 +85,7 @@ class Brikpanel_Sheets_Customers_Sync {
 
 		$client = new Brikpanel_Sheets_Client();
 		try {
-			$client->ensure_tab( $target['spreadsheet_id'], $tab, $headers );
+			$sheet_id = (int) $client->ensure_tab( $target['spreadsheet_id'], $tab, $headers );
 			// Clear, then rewrite header + body.
 			$client->values_clear( $target['spreadsheet_id'], Brikpanel_Sheets_Client::a1_quote_tab( $tab ) );
 		} catch ( Brikpanel_Sheets_Exception $e ) {
@@ -175,6 +175,17 @@ class Brikpanel_Sheets_Customers_Sync {
 
 			$total_written += count( $batch );
 			$offset        += self::BATCH_SIZE;
+		}
+
+		// Appended rows take the bold of the header above them, and clearing
+		// the tab keeps formatting: put the rewritten rows back to plain text.
+		// Cosmetic, so a failure only goes to the log.
+		if ( $total_written > 0 && $sheet_id > 0 ) {
+			try {
+				$client->batch_update( $target['spreadsheet_id'], [ Brikpanel_Sheets_Client::plain_rows_request( $sheet_id ) ] );
+			} catch ( Brikpanel_Sheets_Exception $e ) {
+				Brikpanel_Sheets_Logger::log( 'customers', 'Row format reset failed: ' . $e->getMessage(), $e->http_code );
+			}
 		}
 
 		update_option( self::OPT_LAST, [ 'ts' => time(), 'rows' => $total_written ], false );

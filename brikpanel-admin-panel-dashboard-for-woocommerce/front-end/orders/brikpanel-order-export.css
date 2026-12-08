@@ -249,6 +249,197 @@
 	display: none;
 }
 
+/* The date group is hidden for ticked orders, which are taken as they are. */
+.bp-oexp__group[hidden] {
+	display: none;
+}
+
+/* ── Date range ──────────────────────────────────────────────────────────── */
+.wp-core-ui select.bp-oexp__select {
+	width: 100%;
+	max-width: none;
+}
+
+.bp-oexp__dates {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+	gap: .75rem;
+	margin-block-start: .25rem;
+}
+
+.bp-oexp__dates[hidden] {
+	display: none;
+}
+
+.bp-oexp__date {
+	display: flex;
+	flex-direction: column;
+	gap: .375rem;
+	min-width: 0;
+	margin: 0;
+}
+
+.bp-oexp__date-label {
+	font-size: var(--brikpanel-label-size, .8125rem);
+	font-weight: var(--brikpanel-label-weight, 550);
+	line-height: 1.5;
+	color: #303030;
+}
+
+.bp-oexp__date-input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+
+/* ── Columns: folded under one line with the count ───────────────────────── */
+.bp-oexp__cols {
+	border: 1px solid #e3e3e3;
+	border-radius: .5rem;
+}
+
+.bp-oexp__cols-summary {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	padding: .625rem .75rem;
+	font-size: .875rem;
+	line-height: 1.4;
+	color: #303030;
+	cursor: pointer;
+	list-style: none;
+	border-radius: .5rem;
+}
+
+.bp-oexp__cols-summary::-webkit-details-marker {
+	display: none;
+}
+
+/* The fold's arrow, pointing to the end of the line until the list opens. */
+.bp-oexp__cols-summary::before {
+	content: "";
+	flex: none;
+	width: .4375rem;
+	height: .4375rem;
+	border-block-end: 1.5px solid #616161;
+	border-inline-end: 1.5px solid #616161;
+	transform: rotate(-45deg);
+	transition: transform .15s ease;
+}
+
+.rtl .bp-oexp__cols-summary::before {
+	transform: rotate(45deg);
+}
+
+.bp-oexp__cols[open] > .bp-oexp__cols-summary::before {
+	transform: rotate(45deg);
+}
+
+.bp-oexp__cols-summary:focus-visible {
+	outline: 2px solid #303030;
+	outline-offset: 2px;
+}
+
+.bp-oexp__cols-title {
+	font-weight: 550;
+}
+
+.bp-oexp__cols-count {
+	margin-inline-start: auto;
+	font-size: .8125rem;
+	color: #616161;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The list scrolls inside its box, so the window's buttons stay in reach. */
+.bp-oexp__cols-body {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	max-height: 15rem;
+	overflow: auto;
+	padding: .75rem;
+	border-block-start: 1px solid #e3e3e3;
+}
+
+.bp-oexp__cols-group {
+	display: flex;
+	flex-direction: column;
+	gap: .375rem;
+	min-width: 0;
+}
+
+.bp-oexp__cols-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .25rem .75rem;
+}
+
+.bp-oexp__cols-name {
+	margin-inline-end: auto;
+	font-size: var(--brikpanel-label-size, .8125rem);
+	font-weight: var(--brikpanel-label-weight, 550);
+	line-height: 1.5;
+	color: #303030;
+}
+
+.bp-oexp__cols-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	gap: .25rem .75rem;
+}
+
+.bp-oexp__check {
+	display: flex;
+	align-items: flex-start;
+	gap: .5rem;
+	min-width: 0;
+	margin: 0;
+	font-size: .8125rem;
+	line-height: 1.45;
+	color: #303030;
+	cursor: pointer;
+}
+
+.bp-oexp__check input[type="checkbox"] {
+	flex: none;
+	margin: .125rem 0 0;
+}
+
+.bp-oexp__check-text {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* contrast-ok: the product line group with a file that has no product lines, greyed like any disabled control. */
+.bp-oexp__cols-group.is-unused .bp-oexp__check {
+	color: #8a8a8a;
+	cursor: default;
+}
+
+.bp-oexp__cols-note {
+	margin: 0;
+	font-size: .8125rem;
+	line-height: 1.5;
+	color: #616161;
+}
+
+.bp-oexp__cols-note[hidden] {
+	display: none;
+}
+
+.bp-oexp__cols-empty {
+	margin: 0;
+	font-size: .8125rem;
+	line-height: 1.5;
+	color: #d72c0d;
+}
+
+.bp-oexp__cols-empty[hidden] {
+	display: none;
+}
+
 /* ── Progress ────────────────────────────────────────────────────────────── */
 .bp-oexp__progress {
 	display: flex;
@@ -327,12 +518,19 @@
 	display: none;
 }
 
+/* Stays at the bottom of the window while it scrolls (an open column list on
+   a short screen), on its own white ground with its line on top (B7). */
 .bp-oexp__foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
 	display: flex;
 	justify-content: flex-end;
 	gap: .5rem;
 	padding: 1rem 1.5rem;
+	background: #fff;
 	border-top: 1px solid #e3e3e3;
+	border-radius: 0 0 .75rem .75rem;
 }
 
 /* The shared button sets a display of its own (B3). */
@@ -409,6 +607,7 @@
 @media (prefers-reduced-motion: reduce) {
 	.bp-oexp__fill,
 	.bp-oexp__option,
+	.bp-oexp__cols-summary::before,
 	.bp-oexp-toast,
 	.brikpanel-page-actions .bp-oexp-open {
 		transition: none;

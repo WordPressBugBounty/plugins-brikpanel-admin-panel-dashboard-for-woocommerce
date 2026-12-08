@@ -30,7 +30,7 @@ require_once __DIR__ . '/class-brikpanel-stock-history-recorder.php';
 
 Brikpanel_Stock_History_Recorder::init();
 
-if ( is_admin() ) {
+if ( function_exists( 'brikpanel_admin_modules_wanted' ) ? brikpanel_admin_modules_wanted() : is_admin() ) {
 	require_once __DIR__ . '/class-brikpanel-stock-history-screen.php';
 }
 

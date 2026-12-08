@@ -1115,6 +1115,59 @@ html:has(.brikpanel-pl-bulk-bar:not([hidden])) body {
     user-select: none;
 }
 
+/* Sortable headers (Product, SKU, Price, Date): the header text is the
+   button and keeps the header's look, as on the Customers lists
+   (.bp-seg-sort): darker on hover and while it is the sort. The arrow of the
+   sort in use sits in the button's own end padding, which the negative
+   margin gives back, so the column is exactly as wide as the table fit
+   measured it and the arrow stays inside the button and inside the cell's
+   8px padding at the snug level. Logical sides, so it mirrors in RTL. */
+.brikpanel-pl-table thead .brikpanel-pl-th-sort {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: 0;
+    margin-inline-end: -8px;
+    padding: 0;
+    padding-inline-end: 8px;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.brikpanel-pl-table thead .brikpanel-pl-th-sort:hover,
+.brikpanel-pl-table thead .brikpanel-pl-th-sort.is-active {
+    color: var(--text, #303030);
+}
+
+.brikpanel-pl-table thead .brikpanel-pl-th-sort:focus-visible {
+    outline: 2px solid var(--text, #303030);
+    outline-offset: 2px;
+}
+
+/* While rows are dragged into a custom order the headers do not sort. */
+.brikpanel-pl-table thead .brikpanel-pl-th-sort:disabled {
+    color: inherit;
+    cursor: default;
+}
+
+.brikpanel-pl-th-sort-arrow {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    font-size: 0.6875rem;
+    line-height: 1;
+    transform: translateY(-50%);
+}
+
 .brikpanel-pl-th-actions {
     width: 28px;
 }
@@ -3775,14 +3828,19 @@ body.brikpanel-pl-drawer-open {
     white-space: nowrap;
 }
 /* Category link — filters the list by that category on click. Monochrome:
-   inherits the text colour, only underlines on hover (no bright blue). */
-a.brikpanel-pl-cat-link {
+   inherits the text colour, only underlines on hover (no bright blue). A
+   brand's (or any taxonomy column's) name filters the same way and looks the
+   same (render_taxonomy_cell()). */
+a.brikpanel-pl-cat-link,
+a.brikpanel-pl-term-link {
     color: inherit;
     text-decoration: none;
     cursor: pointer;
 }
 a.brikpanel-pl-cat-link:hover,
-a.brikpanel-pl-cat-link:focus {
+a.brikpanel-pl-cat-link:focus,
+a.brikpanel-pl-term-link:hover,
+a.brikpanel-pl-term-link:focus {
     text-decoration: underline;
     color: var(--text, #303030);
 }

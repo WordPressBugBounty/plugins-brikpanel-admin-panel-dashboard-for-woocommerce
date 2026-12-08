@@ -362,7 +362,8 @@ function brikpanel_push_job_label_watchdog() {
 	);
 }
 
-// The screens (settings, the dashboard card, the AJAX they call).
-if ( is_admin() ) {
+// The screens (settings, the dashboard card, the AJAX they call). Not for the
+// storefront actions sent to admin-ajax (includes/brikpanel-load-manifest.php).
+if ( function_exists( 'brikpanel_admin_modules_wanted' ) ? brikpanel_admin_modules_wanted() : is_admin() ) {
 	require_once __DIR__ . '/brikpanel-push-admin.php';
 }

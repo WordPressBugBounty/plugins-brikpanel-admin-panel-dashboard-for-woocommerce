@@ -30,16 +30,24 @@
 	}
 
 	function request(action, data) {
-		var body = new URLSearchParams();
-		body.append('action', action);
-		body.append('nonce', cfg.nonce || '');
-		Object.keys(data || {}).forEach(function (key) {
-			if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
-				body.append(key, String(data[key]));
-			}
-		});
-		return fetch(cfg.ajax_url, { method: 'POST', credentials: 'same-origin', body: body })
-			.then(function (res) { return res.json(); })
+		// The first page was asked for from the top of the page (3.3.61,
+		// includes/brikpanel-first-data.php): taken when it is exactly this
+		// request, else asked for here.
+		var FD = window.brikpanelFirstData;
+		var answer = FD && typeof FD.json === 'function' ? FD.json(action, data || {}) : null;
+		if (!answer) {
+			var body = new URLSearchParams();
+			body.append('action', action);
+			body.append('nonce', cfg.nonce || '');
+			Object.keys(data || {}).forEach(function (key) {
+				if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
+					body.append(key, String(data[key]));
+				}
+			});
+			answer = fetch(cfg.ajax_url, { method: 'POST', credentials: 'same-origin', body: body })
+				.then(function (res) { return res.json(); });
+		}
+		return answer
 			.then(function (json) {
 				if (!json || !json.success) {
 					// The callers show t.error; the answer travels for debugging.

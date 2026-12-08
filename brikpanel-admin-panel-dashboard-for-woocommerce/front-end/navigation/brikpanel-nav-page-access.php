@@ -949,7 +949,7 @@ function brikpanel_nav_blocked_register_page() {
 		static function () {
 			// Nobody is blocked while the setting is off, and administrators never are.
 			if ( ! brikpanel_nav_block_hidden_pages_enabled() || brikpanel_nav_user_never_blocked() ) {
-				wp_safe_redirect( admin_url( 'index.php' ) );
+				wp_safe_redirect( function_exists( 'brikpanel_module_home_url' ) ? brikpanel_module_home_url() : admin_url( 'index.php' ) );
 				exit;
 			}
 			// Set before admin-header.php runs, or WordPress prints an empty title.
@@ -968,7 +968,7 @@ function brikpanel_nav_blocked_render_page() {
 	$actions = [
 		[
 			'label'   => __( 'Back to the dashboard', 'brikpanel' ),
-			'url'     => admin_url( 'index.php' ),
+			'url'     => function_exists( 'brikpanel_module_home_url' ) ? brikpanel_module_home_url() : admin_url( 'index.php' ),
 			'primary' => true,
 		],
 	];

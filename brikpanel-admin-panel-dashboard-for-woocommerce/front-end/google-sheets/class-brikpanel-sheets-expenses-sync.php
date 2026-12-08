@@ -356,9 +356,11 @@ class Brikpanel_Sheets_Expenses_Sync {
 			}
 		}
 
-		// values_clear() strips cell data validation, so the Type / Repeats
-		// dropdowns have to be put back after every rebuild.
-		$this->reapply_validations( $client, $config, self::build_dropdown_validations( $columns ) );
+		// values_clear() keeps formatting and dropdowns, so after the rebuild
+		// every row goes back to plain text (appended rows took the bold of the
+		// header above them), the old dropdowns go and the Type / Repeats ones
+		// are put back on their current columns, in one call.
+		$this->reapply_validations( $client, $config, self::build_dropdown_validations( $columns ), true );
 
 		update_option( self::OPT_STATE, [ 'pushed_at' => time(), 'hashes' => $hashes ], false );
 
@@ -1288,8 +1290,18 @@ class Brikpanel_Sheets_Expenses_Sync {
 		return $out;
 	}
 
-	private function reapply_validations( $client, array $config, array $validations ) {
-		if ( empty( $validations ) ) {
+	/**
+	 * Put the dropdowns back, and after a rebuild also tidy every row under
+	 * the header (see rebuild()).
+	 *
+	 * @param Brikpanel_Sheets_Client $client      Client.
+	 * @param array                   $config      { spreadsheet_id, tab }
+	 * @param array                   $validations As build_dropdown_validations() returns.
+	 * @param bool                    $rebuilt     The whole tab was just rewritten.
+	 * @return void
+	 */
+	private function reapply_validations( $client, array $config, array $validations, $rebuilt = false ) {
+		if ( empty( $validations ) && ! $rebuilt ) {
 			return;
 		}
 		try {
@@ -1301,7 +1313,13 @@ class Brikpanel_Sheets_Expenses_Sync {
 				}
 			}
 			if ( $sheet_id !== null ) {
-				$client->apply_data_validation( $config['spreadsheet_id'], $sheet_id, $validations );
+				$before = $rebuilt
+					? [
+						Brikpanel_Sheets_Client::clear_validation_request( $sheet_id ),
+						Brikpanel_Sheets_Client::plain_rows_request( $sheet_id ),
+					]
+					: [];
+				$client->apply_data_validation( $config['spreadsheet_id'], $sheet_id, $validations, $before );
 			}
 		} catch ( \Throwable $e ) {
 			// Cosmetic only — the rows are already in the tab.

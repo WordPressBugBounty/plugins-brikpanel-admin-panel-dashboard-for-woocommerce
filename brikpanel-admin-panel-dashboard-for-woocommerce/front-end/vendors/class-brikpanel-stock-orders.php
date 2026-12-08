@@ -104,6 +104,22 @@ class Brikpanel_Stock_Orders {
 			file_exists( $path . 'brikpanel-stock-orders.js' ) ? filemtime( $path . 'brikpanel-stock-orders.js' ) : BRIKPANEL_VERSION,
 			true
 		);
+
+		// The list's first page is asked for from the top of the page, as the
+		// script starts it: every status, any date, page 1 (3.3.61). Not in
+		// the editor.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state, as render_page().
+		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+		if ( 'edit' !== $action && 'new' !== $action && function_exists( 'brikpanel_first_data' ) && current_user_can( 'manage_woocommerce' ) ) {
+			brikpanel_first_data(
+				'brikpanel_so_list',
+				[ 'page' => 1 ],
+				[
+					'nonce'       => wp_create_nonce( self::NONCE_ACTION ),
+					'nonce_field' => '_ajax_nonce',
+				]
+			);
+		}
 	}
 
 	// =========================================================================

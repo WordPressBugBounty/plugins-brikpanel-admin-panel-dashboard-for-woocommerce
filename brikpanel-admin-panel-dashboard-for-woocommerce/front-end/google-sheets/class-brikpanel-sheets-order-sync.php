@@ -119,6 +119,22 @@ class Brikpanel_Sheets_Order_Sync {
 	const PULL_LOCK           = 'brikpanel_gs_orders_pull_lock';
 	const PULL_LOCK_TTL       = 300;
 
+	/**
+	 * sheetId of each tab ensure_tab() checked in this request, by
+	 * "spreadsheet|tab".
+	 *
+	 * @var array<string,int>
+	 */
+	private static $tab_sheet_ids = [];
+
+	/**
+	 * Rows appended in this request that go back to plain text at its end,
+	 * by "spreadsheet|tab": [ first, last ], 1-based, 0 when unknown.
+	 *
+	 * @var array<string,array{first:int,last:int}>
+	 */
+	private static $reapply_queue = [];
+
 	public function __construct() {
 		// WC hooks — only attach when sync is enabled + connected.
 		add_action( 'init', [ $this, 'maybe_attach_hooks' ], 30 );
@@ -160,6 +176,31 @@ class Brikpanel_Sheets_Order_Sync {
 		}
 		$ts = strtotime( $raw . ' 00:00:00 UTC' );
 		return $ts ? (int) $ts : (int) strtotime( '-90 days' );
+	}
+
+	/**
+	 * The "Bulk export: include orders from" day as the merchant reads it, in
+	 * the store's date format. bulk_since_timestamp() is midnight UTC of that
+	 * day, so it is printed in UTC: in the store's own zone a store west of
+	 * Greenwich would see the day before.
+	 *
+	 * @return string
+	 */
+	public static function bulk_since_label() {
+		return (string) wp_date( brikpanel_date_format(), self::bulk_since_timestamp(), new DateTimeZone( 'UTC' ) );
+	}
+
+	/**
+	 * Whether any order is marked as being in the sheet: one indexed lookup in
+	 * the table the sync writes its marks to (persist_sync_meta()).
+	 *
+	 * @return bool
+	 */
+	public static function has_synced_orders() {
+		global $wpdb;
+		$table = brikpanel_wc_hpos_enabled() ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta;
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from $wpdb.
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$table} WHERE meta_key = %s LIMIT 1", self::META_SYNCED_AT ) );
 	}
 
 	/**
@@ -520,7 +561,11 @@ class Brikpanel_Sheets_Order_Sync {
 		$args = (array) $args;
 		return $this->flush( [
 			'limit'        => 200,
-			'date_after'   => null, // recent only — let WC return newest unsynced
+			// The same first day as the bulk export. Without it this took the
+			// 200 oldest unsynced orders of all time: older orders the setting
+			// leaves out went into the sheet anyway, and a new order waited
+			// behind them (found 8 December 2026).
+			'date_after'   => '@' . self::bulk_since_timestamp(),
 			// id ASC as tie-break: orders sharing a creation second (imports,
 			// bursts) would otherwise land in the sheet in whatever order the
 			// DB felt like, differing between passes.
@@ -1727,7 +1772,9 @@ class Brikpanel_Sheets_Order_Sync {
 			try {
 				$headers     = Brikpanel_Sheets_Mapping::headers_for( 'orders', $columns );
 				$validations = self::build_dropdown_validations( $columns );
-				$client->ensure_tab( $config['spreadsheet_id'], $config['tab'], $headers, $validations );
+				// Kept for the end-of-request tidy (queue_validation_reapply()),
+				// which then needs no call to look the tab up again.
+				self::$tab_sheet_ids[ $tab_key ] = (int) $client->ensure_tab( $config['spreadsheet_id'], $config['tab'], $headers, $validations );
 				$tab_verified[ $tab_key ] = true;
 			} catch ( Brikpanel_Sheets_Exception $e ) {
 				Brikpanel_Sheets_Logger::log( 'orders', 'ensure_tab failed: ' . $e->getMessage(), $e->http_code );
@@ -1923,12 +1970,14 @@ class Brikpanel_Sheets_Order_Sync {
 		// request protects every row appended during it. Issuing it per pass
 		// doubled our write calls against Google's 60-per-minute write quota,
 		// which is what killed a long export part-way through.
-		self::queue_validation_reapply( $config, $columns );
-
 		// Parse updates.updatedRange — "Tab!A12:F19" — to get the starting row
 		// number; assume the rows were inserted in our submitted order.
 		$start_row  = is_array( $resp ) ? $this->extract_start_row( $resp ) : 0;
 		$row_cursor = $start_row > 0 ? $start_row : 0;
+
+		// The same call also sets the appended rows back to plain text: rows
+		// inserted under the bold header took its bold (8 December 2026).
+		self::queue_validation_reapply( $config, $columns, $start_row, $start_row > 0 ? $start_row + count( $flat_rows ) - 1 : 0 );
 
 		// Google did not tell us where the append landed (no range in the
 		// response, or the ambiguous-failure recovery above already read the
@@ -2063,31 +2112,45 @@ class Brikpanel_Sheets_Order_Sync {
 	 * @param array $columns Active column set.
 	 * @return void
 	 */
-	private static function queue_validation_reapply( array $config, array $columns ) {
-		static $queued = [];
-
+	private static function queue_validation_reapply( array $config, array $columns, $first_row = 0, $last_row = 0 ) {
 		$key = $config['spreadsheet_id'] . '|' . $config['tab'];
-		if ( isset( $queued[ $key ] ) ) {
+
+		// Every pass of the request widens the one range set back to plain text.
+		if ( isset( self::$reapply_queue[ $key ] ) ) {
+			if ( $first_row > 0 && $last_row >= $first_row ) {
+				$queued = self::$reapply_queue[ $key ];
+				self::$reapply_queue[ $key ]['first'] = $queued['first'] > 0 ? min( $queued['first'], (int) $first_row ) : (int) $first_row;
+				self::$reapply_queue[ $key ]['last']  = max( $queued['last'], (int) $last_row );
+			}
 			return;
 		}
-		$queued[ $key ] = true;
+		self::$reapply_queue[ $key ] = [
+			'first' => $first_row > 0 && $last_row >= $first_row ? (int) $first_row : 0,
+			'last'  => $first_row > 0 && $last_row >= $first_row ? (int) $last_row : 0,
+		];
 
-		register_shutdown_function( function () use ( $config, $columns ) {
+		register_shutdown_function( function () use ( $config, $columns, $key ) {
 			try {
 				$validations = self::build_dropdown_validations( $columns );
-				if ( empty( $validations ) ) {
+				$rows        = self::$reapply_queue[ $key ];
+				if ( empty( $validations ) && $rows['first'] <= 0 ) {
 					return;
 				}
 				$client   = new Brikpanel_Sheets_Client();
-				$sheet_id = null;
-				foreach ( $client->list_sheets( $config['spreadsheet_id'] ) as $sid => $name ) {
-					if ( strcasecmp( $name, $config['tab'] ) === 0 ) {
-						$sheet_id = (int) $sid;
-						break;
+				$sheet_id = self::$tab_sheet_ids[ $key ] ?? null;
+				if ( null === $sheet_id ) {
+					foreach ( $client->list_sheets( $config['spreadsheet_id'] ) as $sid => $name ) {
+						if ( strcasecmp( $name, $config['tab'] ) === 0 ) {
+							$sheet_id = (int) $sid;
+							break;
+						}
 					}
 				}
 				if ( $sheet_id !== null ) {
-					$client->apply_data_validation( $config['spreadsheet_id'], $sheet_id, $validations );
+					$before = $rows['first'] > 0
+						? [ Brikpanel_Sheets_Client::plain_rows_request( $sheet_id, $rows['first'], $rows['last'] ) ]
+						: [];
+					$client->apply_data_validation( $config['spreadsheet_id'], $sheet_id, $validations, $before );
 				}
 			} catch ( \Throwable $e ) {
 				Brikpanel_Sheets_Logger::log( 'orders', 'Validation reapply failed: ' . $e->getMessage() );
@@ -2369,25 +2432,27 @@ class Brikpanel_Sheets_Order_Sync {
 			// Line item
 			// Line-item columns. With a null $item (one-row-per-order layout,
 			// or an itemless order) they aggregate across the order's items so
-			// the single row still carries the information.
+			// the single row still carries the information: one value per item,
+			// in the order and with the " | " of the Items cell, so the third
+			// SKU belongs to the third product.
 			case 'line_item_id':         return $item ? (int) $item->get_id() : 0;
 			case 'product_id':
 				if ( $item ) { return (int) $item->get_product_id(); }
-				return implode( ', ', $this->aggregate_item_values( $order, function ( $it ) {
+				return $this->per_item_values( $order, function ( $it ) {
 					return (string) (int) $it->get_product_id();
-				} ) );
+				} );
 			case 'variation_id':
+				// 0 for a product without variations, as in the per-item layout.
 				if ( $item ) { return (int) $item->get_variation_id(); }
-				return implode( ', ', $this->aggregate_item_values( $order, function ( $it ) {
-					$vid = (int) $it->get_variation_id();
-					return $vid > 0 ? (string) $vid : '';
-				} ) );
+				return $this->per_item_values( $order, function ( $it ) {
+					return (string) (int) $it->get_variation_id();
+				} );
 			case 'product_sku':
 				if ( $item ) { return $product ? (string) $product->get_sku() : ''; }
-				return implode( ', ', $this->aggregate_item_values( $order, function ( $it ) {
+				return $this->per_item_values( $order, function ( $it ) {
 					$p = $it->get_product();
 					return $p ? (string) $p->get_sku() : '';
-				} ) );
+				} );
 			case 'product_name':
 				// Item names copy the product title: "&amp;", TranslatePress <span>.
 				if ( $item ) { return brikpanel_plain_label( (string) $item->get_name() ); }
@@ -2535,22 +2600,22 @@ class Brikpanel_Sheets_Order_Sync {
 	}
 
 	/**
-	 * Map every line item through $fn, dropping empty results. Used by the
-	 * aggregated (one-row-per-order) cell renderers.
+	 * One value per line item, joined like the Items cell ("2× A | 1× B"), for
+	 * the one-row-per-order layout. An item without a value shows "—" in its
+	 * place: dropping it, as this did until 8 December 2026, slid every later
+	 * value one item to the left ("SKU-A, SKU-C" for three products).
 	 *
 	 * @param WC_Order $order
 	 * @param callable $fn ( WC_Order_Item_Product ): string
-	 * @return string[]
+	 * @return string
 	 */
-	private function aggregate_item_values( $order, $fn ) {
+	private function per_item_values( $order, $fn ) {
 		$out = [];
 		foreach ( $order->get_items( 'line_item' ) as $it ) {
-			$v = (string) call_user_func( $fn, $it );
-			if ( $v !== '' ) {
-				$out[] = $v;
-			}
+			$v     = trim( (string) call_user_func( $fn, $it ) );
+			$out[] = '' !== $v ? $v : '—';
 		}
-		return $out;
+		return implode( ' | ', $out );
 	}
 
 	/**

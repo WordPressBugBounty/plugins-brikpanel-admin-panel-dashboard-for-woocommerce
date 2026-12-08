@@ -121,10 +121,12 @@
                 });
             });
         }
-        // Sort: critical → warning → unknown → ok
+        // Sort: critical → warning → unknown → ok. Up to 3.3.60 a critical
+        // check (0) read as "no rank" and went last.
         var order = { critical: 0, warning: 1, unknown: 2, ok: 3 };
+        var rank = function (s) { return Object.prototype.hasOwnProperty.call(order, s) ? order[s] : 4; };
         rows.sort(function (a, b) {
-            return (order[a.status] || 4) - (order[b.status] || 4);
+            return rank(a.status) - rank(b.status);
         });
         renderRows(rows);
     }
@@ -158,7 +160,8 @@
             .then(function (r) { return r.json(); })
             .then(function () {
                 setTimeout(function () {
-                    fetchStatus();
+                    if (sync) sync.now(['shield']);
+                    else fetchStatus();
                     rescanBtn.disabled = false;
                     rescanBtn.textContent = orig;
                 }, 2500);
@@ -177,8 +180,23 @@
         });
     }
 
+    // Since 3.3.61 the shield is refreshed by the shared background request
+    // (front-end/admin-sync): the page printed the current state, and one tab
+    // per browser asks for every open screen. The shield's own timer below
+    // runs only where that request is missing.
+    var sync = (window.brikpanelAdminSync && typeof window.brikpanelAdminSync.has === 'function' && window.brikpanelAdminSync.has('shield'))
+        ? window.brikpanelAdminSync
+        : null;
+    if (sync) {
+        sync.on('shield', function (data) {
+            if (data && data.bundle) applyPayload(data.bundle, data.last_scan_relative);
+        });
+        return;
+    }
+
     // Periodic refresh, paused while the tab is hidden so a forgotten
-    // background tab stops waking the server every minute.
+    // background tab stops waking the server every minute. No refresh when
+    // the page opens: the server printed the same state.
     var interval = (cfg.refresh_interval && cfg.refresh_interval >= 15000) ? cfg.refresh_interval : 60000;
     var timer = setInterval(fetchStatus, interval);
     document.addEventListener('visibilitychange', function () {
@@ -190,7 +208,4 @@
             timer = setInterval(fetchStatus, interval);
         }
     });
-
-    // First refresh on load (in case server-rendered cache was stale).
-    setTimeout(fetchStatus, 800);
 })();

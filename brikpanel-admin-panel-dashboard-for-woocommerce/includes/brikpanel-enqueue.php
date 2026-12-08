@@ -465,7 +465,10 @@ function brikpanel_enqueue_custom_dashboard_assets($hook) {
             [ 'flatpickr-js', 'cobe-globe', 'brikpanel_dashboard_viz', 'brikpanel_dashboard_regions' ],
             brikpanel_fit_table_dep(),
             brikpanel_fit_row_dep(),
-            brikpanel_narrow_deps( [ 'overflow', 'tip', 'format', 'tiles', 'scroll_strip' ] )
+            brikpanel_narrow_deps( [ 'overflow', 'tip', 'format', 'tiles', 'scroll_strip' ] ),
+            // The Live card follows the store through the shared background
+            // request (3.3.61).
+            function_exists( 'brikpanel_admin_sync_dep' ) ? brikpanel_admin_sync_dep() : []
         ),
         $dash_js_ver,
         true
@@ -522,6 +525,17 @@ function brikpanel_enqueue_custom_dashboard_assets($hook) {
             'v'  => (string) Brikpanel_Dashboard_Regions::version(),
             'cc' => array_keys((array) Brikpanel_Dashboard_Regions::countries()),
         ];
+    }
+
+    // The figures of the remembered period are asked for from the top of the
+    // page, while the browser still reads the rest of it (3.3.61).
+    if ( function_exists( 'brikpanel_first_data' ) ) {
+        $bp_first = [ 'range' => $bp_saved_range['range'] ];
+        if ( 'custom' === $bp_saved_range['range'] ) {
+            $bp_first['start_date'] = $bp_saved_range['start'];
+            $bp_first['end_date']   = $bp_saved_range['end'];
+        }
+        brikpanel_first_data( 'brikpanel_dashboard_data', $bp_first, [ 'nonce' => wp_create_nonce( 'brikpanel_dashboard_nonce' ) ] );
     }
 
     wp_localize_script('brikpanel_dashboard_scripts', 'brikpanelDashboard', [
@@ -951,6 +965,27 @@ function brikpanel_segments_enqueue_for(array $extra = []) {
         ],
     ];
     wp_localize_script('brikpanel_segments_scripts', 'brikpanelSegments', array_merge($cfg, $extra));
+
+    // The filter lists and the first page are asked for from the top of the
+    // page, together (3.3.61): the script asked for the lists, waited for
+    // them, and only then for the list itself.
+    if (function_exists('brikpanel_first_data')) {
+        $seg_first = ['nonce' => $cfg['nonce'], 'nonce_field' => '_ajax_nonce'];
+        brikpanel_first_data('brikpanel_segments_filter_options', [], $seg_first);
+        if (empty($extra['defer'])) {
+            $seg_initial = isset($extra['initial']) && is_array($extra['initial']) ? $extra['initial'] : [];
+            $seg_fields  = [
+                'preset' => isset($seg_initial['preset']) ? (string) $seg_initial['preset'] : '',
+                'page'   => 1,
+                'order'  => 'desc',
+            ];
+            if (!empty($seg_initial['rfm_segments']) && is_array($seg_initial['rfm_segments'])) {
+                $seg_fields['rfm_segments'] = array_values(array_map('strval', $seg_initial['rfm_segments']));
+            }
+            $seg_tab = isset($extra['lock_tab']) && 'customers' === $extra['lock_tab'] ? 'customers' : 'orders';
+            brikpanel_first_data('brikpanel_segments_query_' . $seg_tab, $seg_fields, $seg_first);
+        }
+    }
 }
 
 // =============================================================================
@@ -1059,6 +1094,25 @@ function brikpanel_ca_enqueue_for(array $extra = []) {
         ],
     ];
     wp_localize_script('brikpanel_customer_analytics_scripts', 'brikpanelCA', array_merge($cfg, $extra));
+
+    // The tab the page opens on asks for its figures from the top of the
+    // page (3.3.61), as show() in brikpanel-customer-analytics.js asks.
+    if (function_exists('brikpanel_first_data') && isset($extra['initial_tab'])) {
+        $ca_first = ['nonce' => $nonce, 'nonce_field' => '_ajax_nonce'];
+        switch ($extra['initial_tab']) {
+            case 'ltv':
+                brikpanel_first_data('brikpanel_ca_ltv_summary', [], $ca_first);
+                brikpanel_first_data('brikpanel_ca_ltv_top_customers', ['page' => 1, 'per_page' => 25], $ca_first);
+                brikpanel_first_data('brikpanel_ca_ltv_distribution', [], $ca_first);
+                break;
+            case 'rfm':
+                brikpanel_first_data('brikpanel_ca_rfm_summary', [], $ca_first);
+                break;
+            case 'cohort':
+                brikpanel_first_data('brikpanel_ca_cohort_matrix', ['months' => 12], $ca_first);
+                break;
+        }
+    }
 }
 
 // =============================================================================
@@ -1860,6 +1914,18 @@ function brikpanel_enqueue_woo_assets($hook) {
             brikpanel_overflow_trigger( 'bp-orders-more-menu' );
             $orders_more_trigger = (string) ob_get_clean();
 
+            // The summary above the list is asked for from the top of the page
+            // (3.3.61); its period is kept in the browser ('ordersRange' step,
+            // the same keys as RANGES in brikpanel-orders.js).
+            if ( function_exists( 'brikpanel_first_data' ) && ! ( function_exists( 'brikpanel_orders_overview_hidden_for_user' ) && brikpanel_orders_overview_hidden_for_user() ) ) {
+                brikpanel_first_data( 'brikpanel_orders_overview', [ 'range' => 'today' ], [
+                    'nonce'       => wp_create_nonce( 'brikpanel_nonce_action' ),
+                    'nonce_field' => '_ajax_nonce',
+                    'adjust'      => 'ordersRange',
+                    'data'        => [ 'ranges' => [ 'today', '24h', '7d', '30d' ] ],
+                ] );
+            }
+
             wp_localize_script( 'brikpanel_orders_scripts', 'brikpanelOrdersOverview', [
                 'ajax_url'      => admin_url( 'admin-ajax.php' ),
                 'nonce'         => wp_create_nonce( 'brikpanel_nonce_action' ),
@@ -2134,6 +2200,17 @@ function brikpanel_enqueue_woo_assets($hook) {
             ? Brikpanel_Products_List::get_user_per_page()
             : max(1, min(100, (int) get_option('brikpanel_products_per_page', 20)));
 
+        // The first page of rows is asked for from the top of the page, while
+        // the browser still reads the rest of it (3.3.61).
+        $pl_first = (class_exists('Brikpanel_Products_List') && function_exists('brikpanel_first_data'))
+            ? Brikpanel_Products_List::first_fetch_params() : null;
+        if (is_array($pl_first)) {
+            brikpanel_first_data('brikpanel_fetch_products', $pl_first, [
+                'nonce'  => wp_create_nonce('brikpanel_products_list_nonce'),
+                'adjust' => 'products',
+            ]);
+        }
+
         wp_localize_script('brikpanel_products_list_scripts', 'brikpanelPL', [
             'ajax_url'      => admin_url('admin-ajax.php'),
             'nonce'         => wp_create_nonce('brikpanel_products_list_nonce'),
@@ -2143,6 +2220,9 @@ function brikpanel_enqueue_woo_assets($hook) {
             'per_page'      => (int) $per_page,
             // The sort this user picked last; the list opens in it when the URL names none.
             'sort'          => class_exists('Brikpanel_Products_List') ? Brikpanel_Products_List::get_user_sort() : 'date-desc',
+            // The taxonomy the Brand filter uses: a click on one of its names in the
+            // list sets that filter; a name of any other taxonomy becomes a chip.
+            'brand_taxonomy' => function_exists('brikpanel_pe_brand_taxonomy') ? brikpanel_pe_brand_taxonomy() : '',
             // The shop's default sorting ('menu_order' = the custom order Sort mode
             // sets) and, for a store on "Sort by most recent" whose user may start a
             // custom order, whether products already hold numbers the start replaces.
@@ -2326,6 +2406,11 @@ function brikpanel_enqueue_woo_assets($hook) {
                 /* translators: %d: how many product list filters are set. The search and filter button's accessible name. */
                 'filters_active'      => __('Filters, %d active', 'brikpanel'),
                 'search_and_filter'   => __('Search and filter (F)', 'brikpanel'),
+                // The chip a click on a tag or other taxonomy name adds, worded as
+                // the chip the server prints for the same filter.
+                /* translators: 1: taxonomy label (e.g. Brand), 2: term name (e.g. Aurora) */
+                'tax_chip'            => __('%1$s: %2$s', 'brikpanel'),
+                'remove_filter'       => __('Remove filter', 'brikpanel'),
                 /* translators: %d: number of selected products. */
                 'selected_count'      => __('Selected: %d', 'brikpanel'),
                 'plugin_columns'      => __('Plugin columns', 'brikpanel'),
@@ -2988,6 +3073,9 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'error_no_response' => __('Could not save: the server did not reply. The request may have timed out or been blocked by a firewall or security plugin. Please try again.', 'brikpanel'),
                 /* translators: 1: HTTP status the server returned, e.g. "500 Internal Server Error". 2: first readable line of the server's reply, may be empty. */
                 'error_status'   => __('Could not save. The server replied %1$s. %2$s', 'brikpanel'),
+                // A firewall in front of WordPress answered with its own page.
+                /* translators: %s: HTTP status code the firewall answered with, e.g. 403. */
+                'error_firewall' => __('Could not save: your hosting company\'s firewall blocked the request (%s). This usually happens when a field contains a video or code (iframe, script, svg). Remove it from that field, or ask your hosting company to allow it.', 'brikpanel'),
                 // Counted in the browser: every plural form goes along (brikpanelFormat.count()).
                 /* translators: %s: how many attribute values were pasted in. */
                 'values_added'   => brikpanel_js_plural(_n_noop('%s value added', '%s values added', 'brikpanel')),
@@ -3346,11 +3434,24 @@ function brikpanel_enqueue_woo_assets($hook) {
             brikpanel_coupons_load_screen_assets($cp_owners);
         }
 
+        // The list's first page is asked for from the top of the page, as the
+        // script starts it: page 1, 20 a page, every status, newest first (3.3.61).
+        $cp_per_page = 20;
+        if (function_exists('brikpanel_first_data')) {
+            brikpanel_first_data('brikpanel_fetch_coupons', [
+                'page'     => 1,
+                'per_page' => $cp_per_page,
+                'search'   => '',
+                'status'   => 'any',
+                'sort'     => 'date-desc',
+            ], [ 'nonce' => wp_create_nonce('brikpanel_coupons_nonce') ]);
+        }
+
         wp_localize_script('brikpanel_coupons_scripts', 'brikpanelCP', [
             'ajax_url'        => admin_url('admin-ajax.php'),
             'nonce'           => wp_create_nonce('brikpanel_coupons_nonce'),
             'currency'        => get_woocommerce_currency_symbol(),
-            'per_page'        => 20,
+            'per_page'        => $cp_per_page,
             'enabled_fields'  => class_exists('Brikpanel_Coupons') ? Brikpanel_Coupons::enabled_fields() : [],
             // Coupon links (front-end/coupons/brikpanel-auto-coupons.php): the
             // store's home page plus ?bp-coupon=CODE.
@@ -3686,6 +3787,21 @@ function brikpanel_enqueue_expenses_assets( $hook ) {
         $exp_js_ver,
         true
     );
+
+    // The first page is asked for from the top of the page, with the dates
+    // the page prints into its filter: this month (3.3.61).
+    if ( function_exists( 'brikpanel_first_data' ) && function_exists( 'brikpanel_store_date' )
+        && ( ! function_exists( 'brikpanel_module_available' ) || brikpanel_module_available( 'brikpanel-expenses' ) ) ) {
+        brikpanel_first_data( 'brikpanel_expenses_list', [
+            'date_from' => brikpanel_store_date( 'Y-m-01' ),
+            'date_to'   => brikpanel_store_date( 'Y-m-t' ),
+            'category'  => '',
+            'page'      => 1,
+        ], [
+            'nonce'       => wp_create_nonce( 'brikpanel_expenses_nonce' ),
+            'nonce_field' => '_ajax_nonce',
+        ] );
+    }
 }
 add_action( 'admin_enqueue_scripts', 'brikpanel_enqueue_expenses_assets' );
 
@@ -3716,6 +3832,16 @@ function brikpanel_enqueue_cartab_assets( $hook ) {
         $js_ver,
         true
     );
+
+    // The list's first page is asked for from the top of the page, with the
+    // filters the script starts with: everything, newest activity first (3.3.61).
+    if ( function_exists( 'brikpanel_first_data' ) && class_exists( 'Brikpanel_Cart_Abandonment' )
+        && ( ! function_exists( 'brikpanel_module_available' ) || brikpanel_module_available( 'brikpanel-abandoned-carts' ) ) ) {
+        brikpanel_first_data( 'brikpanel_cartab_list', [ 'page' => 1, 'sort' => Brikpanel_Cart_Abandonment::DEFAULT_SORT ], [
+            'nonce'       => wp_create_nonce( Brikpanel_Cart_Abandonment::NONCE_ACTION ),
+            'nonce_field' => '_ajax_nonce',
+        ] );
+    }
 }
 add_action( 'admin_enqueue_scripts', 'brikpanel_enqueue_cartab_assets' );
 
@@ -3748,6 +3874,17 @@ function brikpanel_enqueue_cron_assets( $hook ) {
         $cron_js_ver,
         true
     );
+
+    // The counts and the first page are asked for from the top of the page,
+    // as the script starts them: every status and task, page 1 (3.3.61).
+    if ( function_exists( 'brikpanel_first_data' ) && class_exists( 'Brikpanel_Cron_Page' ) && current_user_can( 'manage_woocommerce' ) ) {
+        $cron_first = [
+            'nonce'       => wp_create_nonce( Brikpanel_Cron_Page::NONCE_ACTION ),
+            'nonce_field' => '_ajax_nonce',
+        ];
+        brikpanel_first_data( 'brikpanel_cron_kpis', [], $cron_first );
+        brikpanel_first_data( 'brikpanel_cron_list', [ 'page' => 1 ], $cron_first );
+    }
 }
 add_action( 'admin_enqueue_scripts', 'brikpanel_enqueue_cron_assets' );
 

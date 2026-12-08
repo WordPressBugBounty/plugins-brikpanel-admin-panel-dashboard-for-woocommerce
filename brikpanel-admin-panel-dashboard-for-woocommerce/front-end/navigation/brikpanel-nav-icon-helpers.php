@@ -68,11 +68,165 @@ if ( ! function_exists( 'brikpanel_nav_icon_src' ) ) {
 		if ( $style === null ) {
 			$style = brikpanel_nav_icon_style();
 		}
+		// One file for every icon of the style (3.3.61): the icon is a named
+		// region of it. Up to 3.3.60 each icon was a request of its own, about
+		// 22 on every BrikPanel screen.
+		$sprite = brikpanel_nav_icon_sprite_slugs( $style );
+		if ( isset( $sprite[ (string) $file ] ) ) {
+			return plugins_url( 'icons/sprite-' . ( 'line' === $style ? 'line' : 'solid' ) . '.svg', __FILE__ ) . '?ver=' . BRIKPANEL_VERSION . '#' . rawurlencode( (string) $file );
+		}
+		return brikpanel_nav_icon_file_src( $file, $style );
+	}
+}
+
+if ( ! function_exists( 'brikpanel_nav_icon_file_src' ) ) {
+	/**
+	 * The URL of a built-in icon's own file (no sprite): for the Navigation
+	 * settings' icon picker, which lays icons out by their own sizes, and for
+	 * an icon the sprite does not hold.
+	 *
+	 * @param string $file  Icon slug.
+	 * @param string $style Optional style ('solid'|'line'); defaults to the saved preference.
+	 * @return string
+	 */
+	function brikpanel_nav_icon_file_src( $file, $style = null ) {
+		if ( $style === null ) {
+			$style = brikpanel_nav_icon_style();
+		}
 		$rel = 'icons/' . $file . '.svg';
 		if ( $style === 'line' && file_exists( __DIR__ . '/icons/line/' . $file . '.svg' ) ) {
 			$rel = 'icons/line/' . $file . '.svg';
 		}
 		return plugins_url( $rel, __FILE__ ) . '?ver=' . BRIKPANEL_VERSION;
+	}
+}
+
+if ( ! function_exists( 'brikpanel_nav_icon_sprite_slugs' ) ) {
+	/**
+	 * The icons the sprite of a style holds (slug => index), built by
+	 * tools/build-nav-icon-sprite.php into icons/sprite-solid.svg,
+	 * icons/sprite-line.svg and icons/sprite-manifest.php.
+	 *
+	 * Empty, so every icon loads from its own file as before 3.3.61, when the
+	 * `brikpanel_nav_icon_sprite` filter says so or when the sprites do not
+	 * match the icon files next to them (an icon changed without a rebuild).
+	 * That check reads every icon file, so its answer is kept per plugin
+	 * version and manifest (option brikpanel_nav_sprite_ok).
+	 *
+	 * @param string $style 'solid' or 'line'.
+	 * @return array<string,int>
+	 */
+	function brikpanel_nav_icon_sprite_slugs( $style ) {
+		static $cache = array();
+		$style = 'line' === $style ? 'line' : 'solid';
+		if ( isset( $cache[ $style ] ) ) {
+			return $cache[ $style ];
+		}
+		$cache[ $style ] = array();
+		/**
+		 * Whether the sidebar icons come from one sprite file per style.
+		 * Return false to load each icon from its own file.
+		 *
+		 * @since 3.3.61
+		 *
+		 * @param bool $use Default true.
+		 */
+		if ( ! apply_filters( 'brikpanel_nav_icon_sprite', true ) ) {
+			return $cache[ $style ];
+		}
+		$map = brikpanel_nav_icon_sprite_map();
+		if ( ! $map || empty( $map[ $style ] ) || ! is_array( $map[ $style ] ) ) {
+			return $cache[ $style ];
+		}
+		$key  = ( defined( 'BRIKPANEL_VERSION' ) ? BRIKPANEL_VERSION : '' ) . '|' . $map['hash'];
+		$seen = get_option( 'brikpanel_nav_sprite_ok', '' );
+		if ( ! is_string( $seen ) || 0 !== strpos( $seen, $key . '|' ) ) {
+			$seen = $key . '|' . ( brikpanel_nav_icon_sources_hash() === $map['hash'] ? '1' : '0' );
+			update_option( 'brikpanel_nav_sprite_ok', $seen, false );
+		}
+		if ( substr( $seen, -2 ) === '|1' ) {
+			$cache[ $style ] = array_flip( $map[ $style ] );
+		}
+		return $cache[ $style ];
+	}
+}
+
+if ( ! function_exists( 'brikpanel_nav_icon_sprite_map' ) ) {
+	/**
+	 * The sprite manifest (icons/sprite-manifest.php), read once per request.
+	 *
+	 * @return array|null
+	 */
+	function brikpanel_nav_icon_sprite_map() {
+		static $map = false;
+		if ( false === $map ) {
+			$file = __DIR__ . '/icons/sprite-manifest.php';
+			$map  = is_readable( $file ) ? include $file : null;
+			if ( ! is_array( $map ) || empty( $map['hash'] ) ) {
+				$map = null;
+			}
+		}
+		return $map;
+	}
+}
+
+if ( ! function_exists( 'brikpanel_nav_icon_sources_hash' ) ) {
+	/**
+	 * Hash of the icon files the sprites are built from, the same way
+	 * tools/build-nav-icon-sprite.php hashes them.
+	 *
+	 * @return string
+	 */
+	function brikpanel_nav_icon_sources_hash() {
+		$dir   = __DIR__ . '/icons';
+		$h     = hash_init( 'sha256' );
+		$files = array_merge( (array) glob( $dir . '/*.svg' ), (array) glob( $dir . '/line/*.svg' ) );
+		foreach ( $files as $path ) {
+			if ( 0 === strpos( basename( (string) $path ), 'sprite-' ) ) {
+				continue;
+			}
+			hash_update( $h, substr( (string) $path, strlen( $dir ) ) . "\0" . hash_file( 'sha256', (string) $path ) . "\n" );
+		}
+		return hash_final( $h );
+	}
+}
+
+if ( ! function_exists( 'brikpanel_nav_icon_img' ) ) {
+	/**
+	 * A built-in sidebar icon as an <img>, escaped, with both sizes (an icon
+	 * drawn from the sprite gets no size of its own from the file).
+	 *
+	 * @since 3.3.61
+	 *
+	 * @param string $file   Icon slug.
+	 * @param int    $width  Width in pixels.
+	 * @param int    $height Height in pixels.
+	 * @param string $class  Optional class.
+	 * @return string
+	 */
+	function brikpanel_nav_icon_img( $file, $width, $height = 0, $class = '', $css = '' ) {
+		$width  = (float) $width;
+		$height = (float) $height;
+		// Only a width (the rows that always gave one): the height the icon's
+		// own drawing gives it, as the single file did.
+		if ( $height <= 0 ) {
+			$style  = brikpanel_nav_icon_style();
+			$map    = brikpanel_nav_icon_sprite_map();
+			$box    = isset( $map['boxes'][ $style ][ $file ] ) ? $map['boxes'][ $style ][ $file ] : null;
+			$sprite = brikpanel_nav_icon_sprite_slugs( $style );
+			if ( is_array( $box ) && ! empty( $box[0] ) && isset( $sprite[ (string) $file ] ) ) {
+				$height = round( $width * (float) $box[1] / (float) $box[0], 2 );
+			}
+		}
+		$num = static function ( $n ) {
+			return rtrim( rtrim( number_format( (float) $n, 2, '.', '' ), '0' ), '.' );
+		};
+		return '<img' . ( '' !== $class ? ' class="' . esc_attr( $class ) . '"' : '' )
+			. ' src="' . esc_url( brikpanel_nav_icon_src( $file ) ) . '"'
+			. ' width="' . esc_attr( $num( $width ) ) . '"'
+			. ( $height > 0 ? ' height="' . esc_attr( $num( $height ) ) . '"' : '' )
+			. ( '' !== $css ? ' style="' . esc_attr( $css ) . '"' : '' )
+			. ' alt="">';
 	}
 }
 

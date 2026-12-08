@@ -68,6 +68,18 @@
        is whether the server 500'd, timed out, or answered with HTML — usually a
        PHP fatal from another plugin hooking the product save, printed before
        our JSON. Pull the first readable line out of whatever came back. */
+    /* A firewall in front of WordPress (the host's, a CDN's, a security
+       plugin's) refused the request and answered with its own page instead of
+       WordPress's reply. Hostinger's does it (403) to any field but `content`
+       and `excerpt` holding an <iframe>, <svg> or <script>: a video in a
+       variation description, say. WordPress's own refusals in admin-ajax are
+       a bare "-1" or JSON, never a page. '' when it is not that. */
+    function saveFirewallMessage(xhr) {
+        if (!xhr || (xhr.status !== 403 && xhr.status !== 406) || !PE.i18n.error_firewall) return '';
+        if (!/<(?:!doctype|html|head|body|title)\b/i.test(xhr.responseText || '')) return '';
+        return PE.i18n.error_firewall.replace('%s', String(xhr.status));
+    }
+
     function saveFailureDetail(xhr) {
         var generic = PE.i18n.error || 'An error occurred';
         if (!xhr) return generic;
@@ -76,8 +88,14 @@
         if (!xhr.status) {
             return PE.i18n.error_no_response || generic;
         }
+        var firewall = saveFirewallMessage(xhr);
+        if (firewall) return firewall;
         var detail = '';
-        var body = (xhr.responseText || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        // An error page's style and script blocks are code, not words: without
+        // this the message read "403 Forbidden html { font-family: …".
+        var body = (xhr.responseText || '')
+            .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+            .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
         if (body) {
             // A PHP fatal names itself in the first sentence — keep that, drop
             // the rest so the toast stays readable.
@@ -7145,8 +7163,14 @@
         // the editor is actually on the page. An always-present key meant a
         // store that had switched the section off wiped the stored description
         // of every product it saved.
-        if ($('#bpe-short-desc').length) data.short_description = getEditorHtml('bpe-short-desc');
-        if ($('#bpe-description').length) data.description      = getEditorHtml('bpe-description');
+        // Under WordPress's own names: a host's firewall lets `content` and
+        // `excerpt` carry a video embed or code, while Hostinger's refused any
+        // other field holding an <iframe>, <svg> or <script> (403), so a
+        // product with a YouTube video in its description could not be saved.
+        // No other plugin's field uses these names: on WordPress's own product
+        // screen it would collide with the description too.
+        if ($('#bpe-short-desc').length) data.excerpt = getEditorHtml('bpe-short-desc');
+        if ($('#bpe-description').length) data.content = getEditorHtml('bpe-description');
 
         // Only send the GTIN when the field is actually rendered (the section
         // is opt-in). Omitting the key lets the server leave any existing
@@ -8218,6 +8242,10 @@
         var MAX_ITEMS = 3;
         var MAX_CHARS = 1500000;
         var SECRET = /nonce|^security$|^_wp_http_referer$/i;
+        // Copies of version 1 were kept before the descriptions moved to
+        // WordPress's names (`content`, `excerpt`); a restore renames them, so
+        // a kept video does not run into the host's firewall.
+        var V1_NAMES = { description: 'content', short_description: 'excerpt' };
         var startedNew = $('#bpe-product-id').data('new') == 1;
         var savedOnce = false;
         var timer = 0;
@@ -8241,7 +8269,7 @@
             if (!Array.isArray(list)) { return []; }
             var now = Date.now();
             return list.filter(function (e) {
-                return !!e && e.v === 1 && (parseInt(e.pid, 10) || 0) > 0 && typeof e.ts === 'number' && now - e.ts < MAX_AGE
+                return !!e && (e.v === 1 || e.v === 2) && (parseInt(e.pid, 10) || 0) > 0 && typeof e.ts === 'number' && now - e.ts < MAX_AGE
                     && typeof e.name === 'string' && Array.isArray(e.images) && Array.isArray(e.pairs);
             });
         }
@@ -8286,7 +8314,7 @@
             var pairs = saveProduct('draft', true, { dryRun: true });
             if (!pairs) { return; }
             var entry = {
-                v: 1,
+                v: 2,
                 pid: productId(),
                 isNew: startedNew && !savedOnce,
                 ts: Date.now(),
@@ -8403,7 +8431,8 @@
             var fresh = saveProduct('draft', true, { dryRun: true }) || [];
             var fd = new FormData();
             e.pairs.forEach(function (p) {
-                if (p[0] !== 'product_id' && p[0] !== 'status') { fd.append(p[0], p[1]); }
+                var name = (e.v === 1 && Object.prototype.hasOwnProperty.call(V1_NAMES, p[0])) ? V1_NAMES[p[0]] : p[0];
+                if (name !== 'product_id' && name !== 'status') { fd.append(name, p[1]); }
             });
             fresh.forEach(function (p) {
                 if (SECRET.test(p[0])) { fd.append(p[0], p[1]); }
@@ -8429,7 +8458,7 @@
                     try { window.sessionStorage.setItem('bpe-unsaved-restored', '1'); } catch (x) { /* private mode */ }
                     window.location.reload();
                 })
-                .fail(function () { failed(''); });
+                .fail(function (xhr) { failed(saveFirewallMessage(xhr)); });
         }
 
         function discard() {
@@ -8690,7 +8719,7 @@
            scaffold ~1.2s after load and the analysers would grade a blank page.
            PHP already seeded the scaffold with the saved values, so leaving a
            field alone is exactly right. Matches the save payload, which guards
-           the same way before writing description/short_description. */
+           the same way before sending the two descriptions. */
         function pushToNative() {
             var title   = $('#bpe-name').val() || '';
             var content = getEditorHtml('bpe-description') || '';

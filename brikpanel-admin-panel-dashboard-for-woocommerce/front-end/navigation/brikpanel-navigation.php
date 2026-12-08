@@ -747,7 +747,7 @@ function brikpanel_nav_render_child_row( $sub_item, $item_slug, $admin_is_parent
 		if ( $sub_svg !== '' ) {
 			$sub_icon_html = '<img src="' . esc_url( $sub_svg, array( 'data', 'http', 'https' ) ) . '" width="12">';
 		} else {
-			$sub_icon_html = '<img src="' . esc_url( brikpanel_nav_icon_src( $sub_icon ) ) . '" width="12">';
+			$sub_icon_html = brikpanel_nav_icon_img( $sub_icon, 12 );
 		}
 		$html .= "
 			<li class='brikpanel-more-custom-item'>
@@ -809,17 +809,13 @@ function brikpanel_nav_render_child_row( $sub_item, $item_slug, $admin_is_parent
 			'css'       => 'margin-right: 1px;',
 		),
 	);
-	$icon = '<img src="' . brikpanel_nav_icon_src( 'default' ) . '" width="12">';
+	$icon = brikpanel_nav_icon_img( 'default', 12 );
 
 	foreach ( $woocommerce_submenu_has_custom_icon as $slug => $properties ) {
 		if ( $sub_item_slug === $slug ) {
 			$width = isset( $properties['width'] ) ? $properties['width'] : 15;
 			$css   = isset( $properties['css'] ) ? $properties['css'] : '';
-			$icon  = '<img
-				src="' . brikpanel_nav_icon_src( $properties['icon_file'] ) . '"
-				width="' . $width . '"
-				style="' . $css . '"
-			>';
+			$icon  = brikpanel_nav_icon_img( $properties['icon_file'], $width, 0, '', $css );
 			break;
 		}
 	}
@@ -861,7 +857,7 @@ function brikpanel_nav_render_child_row( $sub_item, $item_slug, $admin_is_parent
 			<li$class>
 				<div class='brikpanel-menu-icon-title-container'>
 					$icon
-					<a href='{$sub_item_slug}' $class $aria_attributes>
+					<a href='" . brikpanel_nav_href( $sub_item_url ) . "' $class $aria_attributes>
 						$title
 					</a>
 				</div>
@@ -1048,6 +1044,22 @@ function brikpanel_nav_child_href( $sub_item_slug, $item_slug, $admin_is_parent 
 }
 
 /**
+ * A sidebar row's link, escaped for an href, pointing straight at the screen
+ * it opens. A row whose slug is a WordPress screen BrikPanel takes over with a
+ * redirect (Products, Add new product, Coupons, the Dashboard) links to the
+ * BrikPanel screen itself, saving a whole page load per click (3.3.61,
+ * brikpanel_module_direct_url()). The slug itself never changes, so
+ * highlighting and the Navigation settings keep working.
+ *
+ * @param string $slug Row slug or admin-relative address.
+ * @return string Escaped URL.
+ */
+function brikpanel_nav_href( $slug ) {
+	$slug = (string) $slug;
+	return esc_url( function_exists( 'brikpanel_module_direct_url' ) ? brikpanel_module_direct_url( $slug ) : $slug );
+}
+
+/**
  * Whether a menu's first openable page is a plugin page (`admin.php?page=x`),
  * which is how WordPress decides the menu's own link and its pages' links.
  *
@@ -1198,7 +1210,7 @@ function brikpanel_nav_render_more_row( array $entry ) {
 
 	$title = wptexturize( brikpanel_nav_inline_title( isset( $row[0] ) ? $row[0] : '' ) );
 	$state = $entry['open'] ? 'brikpanel-has-open-submenu' : 'wp-not-current-submenu';
-	$icon  = brikpanel_nav_ame_active() ? '' : '<img src="' . brikpanel_nav_icon_src( 'default' ) . '" width="12">';
+	$icon  = brikpanel_nav_ame_active() ? '' : brikpanel_nav_icon_img( 'default', 12 );
 	// Closed, the row shows the sum of its pages' numbers, like a top-level row.
 	$sum   = brikpanel_nav_title_count( $title ) > 0 ? '' : brikpanel_nav_sum_html( brikpanel_nav_row_count( '', $entry['children'] ) );
 
@@ -1211,7 +1223,7 @@ function brikpanel_nav_render_more_row( array $entry ) {
 						$title$sum
 					</a>
 				</div>
-				<img class=\"brikpanel-menu-chevron\" src=\"" . brikpanel_nav_icon_src( 'chevron-down' ) . "\" width=\"10\" height=\"10\">
+				" . brikpanel_nav_icon_img( 'chevron-down', 10, 10, 'brikpanel-menu-chevron' ) . "
 			</div>
 			<ul class='wp-submenu wp-submenu-wrap brikpanel-submenu'>";
 	foreach ( $entry['children'] as $child ) {
@@ -1713,7 +1725,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 					$brikpanel_sitemgmt_label = function_exists( 'brikpanel_nav_config_sitemgmt_label' )
 						? brikpanel_nav_config_sitemgmt_label()
 						: __( 'Site management', 'brikpanel' );
-					$heading = '<span class="brikpanel-menu-heading">' . esc_html( $brikpanel_sitemgmt_label ) . $brikpanel_sm_mark . '<img class="brikpanel-site-management-toggle" src="' . brikpanel_nav_icon_src( 'chevron-down' ) . '" width="10" height="10"></span><div class="brikpanel-site-management-items">';
+					$heading = '<span class="brikpanel-menu-heading">' . esc_html( $brikpanel_sitemgmt_label ) . $brikpanel_sm_mark . brikpanel_nav_icon_img( 'chevron-down', 10, 10, 'brikpanel-site-management-toggle' ) . '</span><div class="brikpanel-site-management-items">';
 					// A user-created group that is still open must end BEFORE the
 					// "Site management" wrapper starts, otherwise Site management
 					// would nest inside it and collapsing the user's group would
@@ -2083,7 +2095,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			$html .= '<span class="brikpanel-menu-heading brikpanel-menu-group-heading ' . esc_attr( $brikpanel_group_class ) . '" role="button">'
 				. esc_html( $brikpanel_group_label )
 				. $brikpanel_group_mark
-				. '<img class="brikpanel-menu-group-toggle" src="' . brikpanel_nav_icon_src( 'chevron-down' ) . '" width="10" height="10">'
+				. brikpanel_nav_icon_img( 'chevron-down', 10, 10, 'brikpanel-menu-group-toggle' )
 				. '</span><div class="brikpanel-menu-group-items ' . esc_attr( $brikpanel_group_class ) . '">';
 			continue;
 		}
@@ -2126,7 +2138,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			if ( $custom_svg !== '' ) {
 				$icon_html = '<img src="' . esc_url( $custom_svg, array( 'data', 'http', 'https' ) ) . '" width="15" height="18">';
 			} else {
-				$icon_html = '<img src="' . esc_url( brikpanel_nav_icon_src( $custom_icon ) ) . '" width="15" height="18">';
+				$icon_html = brikpanel_nav_icon_img( $custom_icon, 15, 18 );
 			}
 			$html .= "
 				<div class='brikpanel-menu-icon-title-container $toplevel_page_class'>
@@ -2202,14 +2214,14 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 				if ( $override['type'] === 'svg' ) {
 					$icon = '<img src="' . esc_url( (string) $override['value'], array( 'data', 'http', 'https' ) ) . '" width="15" height="18">';
 				} else {
-					$icon = '<img src="' . esc_url( brikpanel_nav_icon_src( $override['value'] ) ) . '" width="15" height="18">';
+					$icon = brikpanel_nav_icon_img( (string) $override['value'], 15, 18 );
 				}
 			}
 		}
 		if ( $icon === '' ) {
 			foreach ( $has_custom_icon as $slug => $icon_file ) {
 				if ( $item_slug === $slug ) {
-					$icon = '<img src="' . brikpanel_nav_icon_src( $icon_file ) . '" width="15" height="18">';
+					$icon = brikpanel_nav_icon_img( $icon_file, 15, 18 );
 					break;
 				}
 			}
@@ -2272,7 +2284,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 						<div class='brikpanel-menu-icon-title-chevron-container'>
 							<div class='brikpanel-menu-icon-title-container $toplevel_page_class'>
 								$icon
-								<a href='admin.php?page={$brikpanel_header_row[2]}' $class $style $aria_attributes>
+								<a href='" . esc_url( 'admin.php?page=' . $brikpanel_header_row[2] ) . "' $class $style $aria_attributes>
 									$title$brikpanel_sum_html
 								</a>
 							</div>
@@ -2282,7 +2294,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			} elseif ( ! $brikpanel_wc_silent ) {
 				// Prefer a custom-link child's real URL over its synthetic slug so
 				// the "More" header never links to a non-existent screen.
-				$parent_href = $first_child_href !== '' ? $first_child_href : $brikpanel_header_row[2];
+				$parent_href = $first_child_href !== '' ? $first_child_href : brikpanel_nav_href( $brikpanel_header_row[2] );
 				$html .= "
 					<div class='brikpanel-menu-icon-title-chevron-container'>
 						<div class='brikpanel-menu-icon-title-container $toplevel_page_class'>
@@ -2302,12 +2314,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			// link with no arrow and no empty list). A silent row opened nothing.
 			if ( $brikpanel_container_open && ! empty( $submenu_items ) ) {
 				$html .= '
-						<img
-							class="brikpanel-menu-chevron"
-							src="' . brikpanel_nav_icon_src( 'chevron-down' ) . '"
-							width="10"
-							height="10"
-						>
+						' . brikpanel_nav_icon_img( 'chevron-down', 10, 10, 'brikpanel-menu-chevron' ) . '
 					</div>
 				';
 			} elseif ( $brikpanel_container_open ) {
@@ -2336,7 +2343,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 				$html .= "
 					<div class='brikpanel-menu-icon-title-container $toplevel_page_class'>
 						{$icon}
-						<a href='admin.php?page={$item_slug}' $class $aria_attributes>
+						<a href='" . esc_url( 'admin.php?page=' . $item_slug ) . "' $class $aria_attributes>
 							{$title}
 						</a>
 					</div>
@@ -2345,7 +2352,7 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 				$html .= "
 					<div class='brikpanel-menu-icon-title-container $toplevel_page_class'>
 						{$icon}
-						<a href='{$item_slug}' $class $aria_attributes>
+						<a href='" . brikpanel_nav_href( $item_slug ) . "' $class $aria_attributes>
 							{$title}
 						</a>
 					</div>

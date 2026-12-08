@@ -71,8 +71,8 @@
         var personQueued = false; // a person touched the page meanwhile
 
         // Idle limit: see the docblock above brikpanel_unified_tracker_config().
-        var INTERVAL_MS = parseInt(C.interval, 10) || 30000;
-        var IDLE_MS     = parseInt(C.idle, 10) || 1800000;
+        var INTERVAL_MS = parseInt(C.interval, 10) || 60000;
+        var IDLE_MS     = parseInt(C.idle, 10) || 600000;
         var listening   = false;
         var lastActive  = Date.now();
         var lastX = null, lastY = null;
@@ -381,7 +381,7 @@
         // An add-to-cart made before this page was counted as a person's (the
         // add button was the very first touch) waits in the shopper's session
         // on the server. Any counted request releases it, so after an add the
-        // next one is sent shortly instead of at the next 30-second ping.
+        // next one is sent shortly instead of at the next ping.
         var flushTries = 0;
         function flushSoon() {
             if (!running) return;

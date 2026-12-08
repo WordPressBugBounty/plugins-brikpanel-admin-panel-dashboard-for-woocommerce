@@ -263,8 +263,159 @@ function brikpanel_module_url( $slug, $args = [], $fallback = '', $use_registry_
 		return '';
 	}
 	$page = brikpanel_module_page( $slug );
-	return $page && ! empty( $page['fallback'] ) ? (string) $page['fallback'] : admin_url( 'index.php' );
+	return brikpanel_module_direct_url( $page && ! empty( $page['fallback'] ) ? (string) $page['fallback'] : admin_url( 'index.php' ) );
 }
+
+/**
+ * The address a link should use so its screen opens in one page load.
+ *
+ * BrikPanel takes over some WordPress and WooCommerce screens with a redirect:
+ * the products list, the product editor, the dashboard and coupons. A link
+ * that still points at the native address costs a whole extra page load
+ * before the screen even starts (measured 8 December 2026: 1.2-1.4 s on a
+ * WooCommerce-only test store, more on a busy one). Every owner of such a
+ * redirect answers `brikpanel_direct_url` with the same target its redirect
+ * would use, and only after it has decided the redirect applies to this user,
+ * so a link changes exactly when the redirect would have fired. Closed
+ * screens and excluded users keep the native address (rule C5).
+ *
+ * The redirects themselves stay: bookmarks, WooCommerce's own links and
+ * e-mails still reach the screens.
+ *
+ * @since 3.3.61
+ *
+ * @param string $url Link as printed: absolute, site-relative or admin-relative.
+ * @return string The direct address, or $url unchanged.
+ */
+function brikpanel_module_direct_url( $url ) {
+	$url = (string) $url;
+	if ( '' === $url || ! has_filter( 'brikpanel_direct_url' ) ) {
+		return $url;
+	}
+	$split = function_exists( 'brikpanel_nav_split_url' ) ? brikpanel_nav_split_url( $url ) : brikpanel_module_split_url( $url );
+	if ( ! is_array( $split ) ) {
+		return $url;
+	}
+	/**
+	 * The BrikPanel screen a native admin link leads to, '' for none.
+	 *
+	 * @since 3.3.61
+	 *
+	 * @param string $direct Address found so far ('' when none).
+	 * @param string $file   Admin file, e.g. "edit.php".
+	 * @param array  $args   Query arguments of the link.
+	 */
+	$direct = (string) apply_filters( 'brikpanel_direct_url', '', (string) $split[0], (array) $split[1] );
+	return '' !== $direct ? $direct : $url;
+}
+
+/**
+ * The dashboard address for "back to the dashboard" links and redirects:
+ * BrikPanel's dashboard when it takes the bare admin address over for this
+ * person, else the bare admin address. Saves the redirect's extra page load.
+ *
+ * @since 3.3.61
+ *
+ * @return string
+ */
+function brikpanel_module_home_url() {
+	return brikpanel_module_direct_url( admin_url( 'index.php' ) );
+}
+
+/**
+ * Split an admin link into [ file, args ] when the navigation module (which
+ * owns brikpanel_nav_split_url()) is not loaded. Links outside this site's
+ * wp-admin return null.
+ *
+ * @since 3.3.61
+ *
+ * @param string $url Link.
+ * @return array{0:string,1:array}|null
+ */
+function brikpanel_module_split_url( $url ) {
+	$url   = trim( html_entity_decode( (string) $url, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	$admin = admin_url();
+	if ( 0 === strpos( $url, $admin ) ) {
+		$url = (string) substr( $url, strlen( $admin ) );
+	} elseif ( '' === $url || '#' === $url[0] || '/' === $url[0] || preg_match( '#^(?:[a-z][a-z0-9+.-]*:)?//#i', $url ) ) {
+		return null;
+	}
+	$q     = strpos( $url, '?' );
+	$file  = false === $q ? $url : substr( $url, 0, $q );
+	$query = false === $q ? '' : (string) substr( $url, $q + 1 );
+	$hash  = strpos( $query, '#' );
+	if ( false !== $hash ) {
+		$query = substr( $query, 0, $hash );
+	}
+	$args = array();
+	if ( '' !== $query ) {
+		parse_str( $query, $args );
+	}
+	return array( '' === $file ? 'index.php' : $file, (array) $args );
+}
+
+/**
+ * Where a person lands after logging in: BrikPanel's dashboard when the bare
+ * admin address would only redirect there, so the first screen of the day
+ * opens in one load. '' when the dashboard would not take over for them.
+ *
+ * Mirrors the dashboard's own redirect (Brikpanel_Dashboard::redirect_dashboard()):
+ * the screen is on, BrikPanel is on for this person, and they can manage the
+ * store.
+ *
+ * @since 3.3.61
+ *
+ * @param WP_User $user The person logging in.
+ * @return string
+ */
+function brikpanel_module_landing_url( $user ) {
+	if ( ! $user instanceof WP_User || ! $user->exists() ) {
+		return '';
+	}
+	if ( get_option( 'brikpanel_modern_dashboard', 'yes' ) !== 'yes' ) {
+		return '';
+	}
+	if ( function_exists( 'brikpanel_master_enabled' ) && ! brikpanel_master_enabled() ) {
+		return '';
+	}
+	if ( function_exists( 'brikpanel_access_is_disabled_for_user' ) && brikpanel_access_is_disabled_for_user( $user ) ) {
+		return '';
+	}
+	if ( ! user_can( $user, 'manage_woocommerce' ) ) {
+		return '';
+	}
+	if ( function_exists( 'brikpanel_user_can_access' ) && ! brikpanel_user_can_access( $user->ID ) ) {
+		return '';
+	}
+	return admin_url( 'admin.php?page=brikpanel-dashboard' );
+}
+
+/**
+ * After logging in, open BrikPanel's dashboard directly instead of the bare
+ * admin address that would redirect there (one page load less on the first
+ * screen of the day). Only a redirect to the bare admin address changes; a
+ * login that asked for any other page keeps it.
+ *
+ * @since 3.3.61
+ *
+ * @param string           $redirect_to Where WordPress will send the person.
+ * @param string           $requested   The address the login form asked for.
+ * @param WP_User|WP_Error $user        The person, or the login error.
+ * @return string
+ */
+function brikpanel_login_redirect_to_dashboard( $redirect_to, $requested, $user ) {
+	if ( ! $user instanceof WP_User ) {
+		return $redirect_to;
+	}
+	$bare = untrailingslashit( admin_url() );
+	$to   = untrailingslashit( (string) $redirect_to );
+	if ( $to !== $bare && $to !== $bare . '/index.php' ) {
+		return $redirect_to;
+	}
+	$landing = brikpanel_module_landing_url( $user );
+	return '' !== $landing ? $landing : $redirect_to;
+}
+add_filter( 'login_redirect', 'brikpanel_login_redirect_to_dashboard', 20, 3 );
 
 /**
  * The settings address that shows a screen's switch, or '' when there is no
@@ -405,7 +556,7 @@ function brikpanel_module_off_register_page() {
 		static function () {
 			$req = brikpanel_module_off_requested();
 			if ( ! $req ) {
-				wp_safe_redirect( admin_url( 'index.php' ) );
+				wp_safe_redirect( brikpanel_module_home_url() );
 				exit;
 			}
 			// Switched back on (in another tab, say): open the screen itself.
@@ -474,7 +625,7 @@ function brikpanel_module_off_render_page() {
 		} else {
 			$actions[] = [
 				'label'   => __( 'Back to the dashboard', 'brikpanel' ),
-				'url'     => admin_url( 'index.php' ),
+				'url'     => brikpanel_module_home_url(),
 				'primary' => ! $can_turn,
 			];
 		}
@@ -504,7 +655,7 @@ function brikpanel_module_off_render_page() {
 			$text = __( 'This page is turned off in the BrikPanel settings. Ask your store administrator to turn it on.', 'brikpanel' );
 		}
 	}
-	$fallback       = ! empty( $page['fallback'] ) ? (string) $page['fallback'] : admin_url( 'index.php' );
+	$fallback       = brikpanel_module_direct_url( ! empty( $page['fallback'] ) ? (string) $page['fallback'] : admin_url( 'index.php' ) );
 	$fallback_label = ! empty( $page['fallback_label'] ) ? (string) $page['fallback_label'] : __( 'Back to the dashboard', 'brikpanel' );
 
 	$actions = [];

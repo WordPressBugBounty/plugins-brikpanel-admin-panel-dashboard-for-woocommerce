@@ -28,6 +28,8 @@ class Brikpanel_Products_List {
 
         add_action('admin_menu', [$this, 'register_page']);
         add_action('admin_init', [$this, 'redirect_default_list']);
+        // Links to WordPress's list open ours in one load (brikpanel_module_direct_url()).
+        add_filter('brikpanel_direct_url', [$this, 'direct_url'], 10, 3);
 
         // AJAX endpoints
         add_action('wp_ajax_brikpanel_fetch_products', [$this, 'ajax_fetch_products']);
@@ -270,7 +272,20 @@ class Brikpanel_Products_List {
     const USER_SORT_META = 'brikpanel_products_sort';
 
     // Every value the Sort dropdown offers, in its order.
-    const SORT_OPTIONS = ['date-desc', 'date-asc', 'title-asc', 'title-desc', 'price-asc', 'price-desc', 'menu-asc'];
+    const SORT_OPTIONS = ['date-desc', 'date-asc', 'title-asc', 'title-desc', 'sku-asc', 'sku-desc', 'price-asc', 'price-desc', 'menu-asc'];
+
+    // The column headers a click sorts by, as on WooCommerce's own product
+    // list (Name, SKU, Price, Date), each with the two sorts it switches
+    // between. A click on a header that is not the sort picks the first: A
+    // to Z, low to high, and the newest first for the date, as WordPress's
+    // own lists do. The buttons carry their pair (data-sorts), so the script
+    // reads the same list.
+    const HEADER_SORTS = [
+        'title' => ['title-asc', 'title-desc'],
+        'sku'   => ['sku-asc', 'sku-desc'],
+        'price' => ['price-asc', 'price-desc'],
+        'date'  => ['date-desc', 'date-asc'],
+    ];
 
     /**
      * The sort the list opens in for a user: the last one they picked in the
@@ -296,6 +311,45 @@ class Brikpanel_Products_List {
         }
         update_user_meta(get_current_user_id(), self::USER_SORT_META, $sort);
         wp_send_json_success(['sort' => $sort]);
+    }
+
+    /**
+     * Prints a sortable header's `aria-sort`, when the list is sorted by that
+     * column. The script keeps it in step afterwards (syncSortHeaders()); the
+     * page opens with it already right, so the arrow does not appear late.
+     *
+     * @param string $key     A HEADER_SORTS key.
+     * @param string $current The list's sort (one of SORT_OPTIONS).
+     */
+    private static function print_sort_th_aria($key, $current) {
+        if (!isset(self::HEADER_SORTS[$key]) || !in_array($current, self::HEADER_SORTS[$key], true)) {
+            return;
+        }
+        printf(' aria-sort="%s"', esc_attr('-asc' === substr($current, -4) ? 'ascending' : 'descending'));
+    }
+
+    /**
+     * Prints a sortable header's label: a button that switches the list
+     * between the column's two sorts, with the arrow of the one in use. The
+     * same look as the sortable headers of the Customers lists (segments).
+     * The arrow sits in the button's own end padding, which a negative margin
+     * gives back, so it never widens the column the table fit measured.
+     *
+     * @param string $label   The column's header text.
+     * @param string $key     A HEADER_SORTS key.
+     * @param string $current The list's sort (one of SORT_OPTIONS).
+     */
+    private static function print_sort_th_button($label, $key, $current) {
+        $pair   = self::HEADER_SORTS[$key];
+        $active = in_array($current, $pair, true);
+        $arrow  = $active ? ('-asc' === substr($current, -4) ? '↑' : '↓') : '';
+        printf(
+            '<button type="button" class="brikpanel-pl-th-sort%1$s" data-sorts="%2$s">%3$s<span class="brikpanel-pl-th-sort-arrow" aria-hidden="true">%4$s</span></button>',
+            esc_attr($active ? ' is-active' : ''),
+            esc_attr(implode(' ', $pair)),
+            esc_html($label),
+            esc_html($arrow)
+        );
     }
 
     // =========================================================================
@@ -327,6 +381,48 @@ class Brikpanel_Products_List {
             return 20;
         }
         return min($n, self::PER_PAGE_MAX);
+    }
+
+    /**
+     * The list's first page as its script will ask for it when it starts
+     * (readStateFromUrl() and buildFetchData() in brikpanel-products-list.js),
+     * for the request the page sends from the top of <head>
+     * (includes/brikpanel-first-data.php). A phone's page number and its way
+     * back to a product are settled in the browser ('products' step).
+     *
+     * @since 3.3.61
+     *
+     * @return array|null Null when the script changes the address first (back
+     *                    from another plugin's bulk action).
+     */
+    public static function first_fetch_params() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view state, as render_page().
+        if (isset($_GET['bpl_pa'])) {
+            return null;
+        }
+        $read = static function ($param) {
+            return isset($_GET[$param]) && is_string($_GET[$param]) ? sanitize_text_field(wp_unslash($_GET[$param])) : '';
+        };
+        $sort = $read('bpl_sort');
+        if (!in_array($sort, self::SORT_OPTIONS, true)) {
+            $sort = self::get_user_sort();
+        }
+        $status = isset($_GET['bpl_status']) && is_string($_GET['bpl_status']) ? sanitize_text_field(wp_unslash($_GET['bpl_status'])) : 'any';
+        $paged  = isset($_GET['bpl_paged']) && is_scalar($_GET['bpl_paged']) ? absint($_GET['bpl_paged']) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        return [
+            'page'         => max(1, $paged),
+            'per_page'     => self::get_user_per_page(),
+            'sort'         => $sort,
+            'search'       => $read('bpl_s'),
+            'status'       => $status,
+            'category'     => $read('bpl_cat'),
+            'brand'        => $read('bpl_brand'),
+            'stock_filter' => $read('bpl_stock'),
+            'product_type' => $read('bpl_type'),
+            'featured'     => $read('bpl_featured'),
+            'tax_filters'  => self::get_request_tax_filters(),
+        ];
     }
 
     /**
@@ -471,62 +567,98 @@ class Brikpanel_Products_List {
     public function redirect_default_list() {
         global $pagenow;
 
-        if (!current_user_can('edit_products')) {
+        if ($pagenow !== 'edit.php' || !current_user_can('edit_products')) {
             return;
         }
 
-        if ($pagenow === 'edit.php' && isset($_GET['post_type']) && sanitize_key($_GET['post_type']) === 'product') {
-            // Don't redirect if it's a specific sub-action, sub-page, or taxonomy page,
-            // or the list asking which bulk actions other plugins add here.
-            if (!empty($_GET['action']) || !empty($_GET['action2']) || !empty($_GET['page']) || !empty($_GET['taxonomy']) || !empty($_GET['brikpanel_bulk_actions'])) {
-                return;
-            }
-
-            $target = admin_url('admin.php?page=brikpanel-products');
-
-            // Carry over any taxonomy filter (Brand/Tag/custom) from the count
-            // link so the modern list opens already filtered instead of showing
-            // every product. Keyed by taxonomy slug for a stable, JS-friendly URL.
-            $tax_filters = self::get_request_tax_filters();
-            if (!empty($tax_filters)) {
-                $target = add_query_arg($tax_filters, $target);
-            }
-
-            // Carry over the native stock/status filters too. WooCommerce's own
-            // "out of stock" links (status widget, inventory reports, plugins)
-            // all point at edit.php?post_type=product&stock_status=outofstock;
-            // without this they'd land on an unfiltered list and the user would
-            // have to re-apply the filter by hand. Only values the modern list
-            // actually supports are forwarded, so an arbitrary URL can't smuggle
-            // in an unexpected filter.
-            $carry       = [];
-            $stock_map   = ['outofstock' => 'outofstock', 'instock' => 'instock', 'lowstock' => 'lowstock'];
-            $stock_param = isset($_GET['stock_status']) && is_string($_GET['stock_status'])
-                ? sanitize_key(wp_unslash($_GET['stock_status']))
-                : '';
-            if (isset($stock_map[$stock_param])) {
-                $carry['bpl_stock'] = $stock_map[$stock_param];
-            }
-
-            // Only statuses the list has a tab for, "Pending review" included:
-            // WordPress's own "Pending" link (and any integration that files new
-            // products for review) lands on that tab. Anything else would put a
-            // filter in the URL that the query then ignores, so it is dropped.
-            $status_allow = ['publish', 'future', 'draft', 'pending', 'private', 'trash'];
-            $status_param = isset($_GET['post_status']) && is_string($_GET['post_status'])
-                ? sanitize_key(wp_unslash($_GET['post_status']))
-                : '';
-            if (in_array($status_param, $status_allow, true)) {
-                $carry['bpl_status'] = $status_param;
-            }
-
-            if (!empty($carry)) {
-                $target = add_query_arg($carry, $target);
-            }
-
-            wp_safe_redirect($target);
-            exit;
+        // Read-only routing: native_target() sanitises every value it uses.
+        $target = self::native_target($_GET);
+        if (null === $target) {
+            return;
         }
+        wp_safe_redirect($target);
+        exit;
+    }
+
+    /**
+     * The BrikPanel list a link to WordPress's products list leads to, the
+     * same address redirect_default_list() sends this person to. A sidebar,
+     * search or dashboard link printed with it opens the list in one page
+     * load instead of two (3.3.61, brikpanel_module_direct_url()).
+     *
+     * @param string $direct Address found so far ('' when none).
+     * @param string $file   Admin file of the link.
+     * @param array  $args   Its query arguments.
+     * @return string
+     */
+    public function direct_url($direct, $file, $args) {
+        if ('' !== (string) $direct || 'edit.php' !== $file || !current_user_can('edit_products')) {
+            return $direct;
+        }
+        $target = self::native_target((array) $args);
+        return null === $target ? $direct : $target;
+    }
+
+    /**
+     * Where WordPress's products list address leads in BrikPanel, or null when
+     * it stays WordPress's own screen: a sub-action, a sub-page, a taxonomy
+     * screen, or the list asking which bulk actions other plugins add here.
+     * Shared by the redirect and by direct_url(), so a link changes only when
+     * the redirect would fire.
+     *
+     * @param array $args Query arguments (raw request or a link's).
+     * @return string|null
+     */
+    private static function native_target(array $args) {
+        if (!isset($args['post_type']) || !is_string($args['post_type']) || sanitize_key($args['post_type']) !== 'product') {
+            return null;
+        }
+        if (!empty($args['action']) || !empty($args['action2']) || !empty($args['page']) || !empty($args['taxonomy']) || !empty($args['brikpanel_bulk_actions'])) {
+            return null;
+        }
+
+        $target = admin_url('admin.php?page=brikpanel-products');
+
+        // Carry over any taxonomy filter (Brand/Tag/custom) from the count
+        // link so the modern list opens already filtered instead of showing
+        // every product. Keyed by taxonomy slug for a stable, JS-friendly URL.
+        $tax_filters = self::get_request_tax_filters($args);
+        if (!empty($tax_filters)) {
+            $target = add_query_arg($tax_filters, $target);
+        }
+
+        // Carry over the native stock/status filters too. WooCommerce's own
+        // "out of stock" links (status widget, inventory reports, plugins)
+        // all point at edit.php?post_type=product&stock_status=outofstock;
+        // without this they'd land on an unfiltered list and the user would
+        // have to re-apply the filter by hand. Only values the modern list
+        // actually supports are forwarded, so an arbitrary URL can't smuggle
+        // in an unexpected filter.
+        $carry       = [];
+        $stock_map   = ['outofstock' => 'outofstock', 'instock' => 'instock', 'lowstock' => 'lowstock'];
+        $stock_param = isset($args['stock_status']) && is_string($args['stock_status'])
+            ? sanitize_key(wp_unslash($args['stock_status']))
+            : '';
+        if (isset($stock_map[$stock_param])) {
+            $carry['bpl_stock'] = $stock_map[$stock_param];
+        }
+
+        // Only statuses the list has a tab for, "Pending review" included:
+        // WordPress's own "Pending" link (and any integration that files new
+        // products for review) lands on that tab. Anything else would put a
+        // filter in the URL that the query then ignores, so it is dropped.
+        $status_allow = ['publish', 'future', 'draft', 'pending', 'private', 'trash'];
+        $status_param = isset($args['post_status']) && is_string($args['post_status'])
+            ? sanitize_key(wp_unslash($args['post_status']))
+            : '';
+        if (in_array($status_param, $status_allow, true)) {
+            $carry['bpl_status'] = $status_param;
+        }
+
+        if (!empty($carry)) {
+            $target = add_query_arg($carry, $target);
+        }
+        return $target;
     }
 
     /**
@@ -2262,6 +2394,8 @@ class Brikpanel_Products_List {
                     'date-asc'   => __('Oldest first', 'brikpanel'),
                     'title-asc'  => __('Name A-Z', 'brikpanel'),
                     'title-desc' => __('Name Z-A', 'brikpanel'),
+                    'sku-asc'    => __('SKU A-Z', 'brikpanel'),
+                    'sku-desc'   => __('SKU Z-A', 'brikpanel'),
                     'price-asc'  => __('Price low-high', 'brikpanel'),
                     'price-desc' => __('Price high-low', 'brikpanel'),
                     'menu-asc'   => __('Custom order', 'brikpanel'),
@@ -2333,6 +2467,8 @@ class Brikpanel_Products_List {
                                     <option value="date-asc"<?php selected($bpl_req['sort'], 'date-asc'); ?>><?php esc_html_e('Oldest first', 'brikpanel'); ?></option>
                                     <option value="title-asc"<?php selected($bpl_req['sort'], 'title-asc'); ?>><?php esc_html_e('Name A-Z', 'brikpanel'); ?></option>
                                     <option value="title-desc"<?php selected($bpl_req['sort'], 'title-desc'); ?>><?php esc_html_e('Name Z-A', 'brikpanel'); ?></option>
+                                    <option value="sku-asc"<?php selected($bpl_req['sort'], 'sku-asc'); ?>><?php esc_html_e('SKU A-Z', 'brikpanel'); ?></option>
+                                    <option value="sku-desc"<?php selected($bpl_req['sort'], 'sku-desc'); ?>><?php esc_html_e('SKU Z-A', 'brikpanel'); ?></option>
                                     <option value="price-asc"<?php selected($bpl_req['sort'], 'price-asc'); ?>><?php esc_html_e('Price low-high', 'brikpanel'); ?></option>
                                     <option value="price-desc"<?php selected($bpl_req['sort'], 'price-desc'); ?>><?php esc_html_e('Price high-low', 'brikpanel'); ?></option>
                                     <option value="menu-asc"<?php selected($bpl_req['sort'], 'menu-asc'); ?>><?php esc_html_e('Custom order', 'brikpanel'); ?></option>
@@ -2443,15 +2579,16 @@ class Brikpanel_Products_List {
                                     <input type="checkbox" id="bpl-check-all" class="brikpanel-pl-checkbox">
                                 </th>
                                 <th class="brikpanel-pl-th-image brikpanel-pl-col brikpanel-pl-col-image"></th>
-                                <th class="brikpanel-pl-th-name brikpanel-pl-col brikpanel-pl-col-name"><?php esc_html_e('Product', 'brikpanel'); ?></th>
+                                <?php // Product, SKU, Price and Date sort the list when clicked (HEADER_SORTS). ?>
+                                <th class="brikpanel-pl-th-name brikpanel-pl-col brikpanel-pl-col-name"<?php self::print_sort_th_aria('title', $bpl_req['sort']); ?>><?php self::print_sort_th_button(__('Product', 'brikpanel'), 'title', $bpl_req['sort']); ?></th>
                                 <th class="brikpanel-pl-th-id brikpanel-pl-col brikpanel-pl-col-id"><?php esc_html_e('ID', 'brikpanel'); ?></th>
-                                <th class="brikpanel-pl-th-sku brikpanel-pl-col brikpanel-pl-col-sku"><?php esc_html_e('SKU', 'brikpanel'); ?></th>
+                                <th class="brikpanel-pl-th-sku brikpanel-pl-col brikpanel-pl-col-sku"<?php self::print_sort_th_aria('sku', $bpl_req['sort']); ?>><?php self::print_sort_th_button(__('SKU', 'brikpanel'), 'sku', $bpl_req['sort']); ?></th>
                                 <th class="brikpanel-pl-th-varskus brikpanel-pl-col brikpanel-pl-col-variation_skus"><?php esc_html_e('Variation SKUs', 'brikpanel'); ?></th>
                                 <th class="brikpanel-pl-th-guid brikpanel-pl-col brikpanel-pl-col-global_unique_id"><?php esc_html_e('GTIN', 'brikpanel'); ?></th>
                                 <?php if (function_exists('brikpanel_pcfw_active') && brikpanel_pcfw_active()) : ?>
                                 <th class="brikpanel-pl-th-pcode brikpanel-pl-col brikpanel-pl-col-product_code"><?php echo esc_html(brikpanel_pcfw_column_label()); ?></th>
                                 <?php endif; ?>
-                                <th class="brikpanel-pl-th-price brikpanel-pl-col brikpanel-pl-col-price"><?php esc_html_e('Price', 'brikpanel'); ?></th>
+                                <th class="brikpanel-pl-th-price brikpanel-pl-col brikpanel-pl-col-price"<?php self::print_sort_th_aria('price', $bpl_req['sort']); ?>><?php self::print_sort_th_button(__('Price', 'brikpanel'), 'price', $bpl_req['sort']); ?></th>
                                 <th class="brikpanel-pl-th-cogs brikpanel-pl-col brikpanel-pl-col-cogs"><?php esc_html_e('Cost', 'brikpanel'); ?></th>
                                 <th class="brikpanel-pl-th-profit brikpanel-pl-col brikpanel-pl-col-profit" title="<?php esc_attr_e('Price minus cost of goods, with the percentage measured against cost. Taxes, shipping and fees are not deducted.', 'brikpanel'); ?>"><?php esc_html_e('Profit', 'brikpanel'); ?></th>
                                 <th class="brikpanel-pl-th-stock brikpanel-pl-col brikpanel-pl-col-stock"><?php esc_html_e('Stock', 'brikpanel'); ?></th>
@@ -2460,7 +2597,7 @@ class Brikpanel_Products_List {
                                 <th class="brikpanel-pl-th-author brikpanel-pl-col brikpanel-pl-col-author"><?php esc_html_e('Author', 'brikpanel'); ?></th>
                                 <th class="brikpanel-pl-th-menu_order brikpanel-pl-col brikpanel-pl-col-menu_order" title="<?php esc_attr_e('Position on the storefront when Custom ordering is active. Click a value to edit.', 'brikpanel'); ?>"><?php esc_html_e('Sort order', 'brikpanel'); ?></th>
                                 <th class="brikpanel-pl-th-status brikpanel-pl-col brikpanel-pl-col-status"><?php esc_html_e('Status', 'brikpanel'); ?></th>
-                                <th class="brikpanel-pl-th-date brikpanel-pl-col brikpanel-pl-col-date"><?php esc_html_e('Date', 'brikpanel'); ?></th>
+                                <th class="brikpanel-pl-th-date brikpanel-pl-col brikpanel-pl-col-date"<?php self::print_sort_th_aria('date', $bpl_req['sort']); ?>><?php self::print_sort_th_button(__('Date', 'brikpanel'), 'date', $bpl_req['sort']); ?></th>
                                 <th class="brikpanel-pl-th-actions"></th>
                             </tr>
                         </thead>
@@ -3030,6 +3167,45 @@ class Brikpanel_Products_List {
     }
 
     /**
+     * SKU order for the product list (the SKU header and "SKU A-Z / Z-A"),
+     * from WooCommerce's lookup table, as WooCommerce's own list sorts its SKU
+     * column. Built like filter_price_sort_clauses(): one row per product on
+     * its primary key, so every product stays in the list. Products with no
+     * SKU, and any WooCommerce never indexed, come last in both directions;
+     * the ID breaks ties. A variable product sorts by its own SKU, the one the
+     * SKU column shows.
+     *
+     * Only touches a query carrying `brikpanel_pl_sku_sort`, while
+     * run_list_query() has it attached.
+     *
+     * @param array    $clauses  The query's SQL clauses.
+     * @param WP_Query $wp_query The query being filtered.
+     * @return array
+     */
+    public static function filter_sku_sort_clauses($clauses, $wp_query) {
+        if (!is_array($clauses) || !($wp_query instanceof WP_Query)) {
+            return $clauses;
+        }
+        $dir = $wp_query->get('brikpanel_pl_sku_sort');
+        if ($dir !== 'ASC' && $dir !== 'DESC') {
+            return $clauses;
+        }
+
+        global $wpdb;
+        $lookup = !empty($wpdb->wc_product_meta_lookup) ? $wpdb->wc_product_meta_lookup : $wpdb->prefix . 'wc_product_meta_lookup';
+
+        // A missing row (NULL) and an empty SKU are the same "no SKU": the
+        // database would put NULL before '' going up and after it going down,
+        // so both sort as '' and the ID orders them.
+        $sku = "COALESCE(bpl_sku_lookup.sku, '')";
+
+        $clauses['join']    = (isset($clauses['join']) ? $clauses['join'] : '') . " LEFT JOIN {$lookup} AS bpl_sku_lookup ON bpl_sku_lookup.product_id = {$wpdb->posts}.ID";
+        $clauses['orderby'] = "{$sku} = '' ASC, {$sku} {$dir}, {$wpdb->posts}.ID {$dir}";
+
+        return $clauses;
+    }
+
+    /**
      * Make the current product query language-agnostic under WPML.
      *
      * BrikPanel's product list is a store-management view, not a translation
@@ -3244,21 +3420,24 @@ class Brikpanel_Products_List {
      * posts_clauses callback can throw out of WP_Query, and an escaped
      * Throwable would leave the posts_search filter attached with a stale term
      * for the rest of the request, silently widening every other search query
-     * on the page. The price order filter is scoped the same way.
+     * on the page. The price and SKU order filters are scoped the same way.
      *
-     * @param array  $args       WP_Query arguments.
-     * @param string $search     The search term ('' for none).
-     * @param bool   $price_sort Order by WooCommerce's price lookup table.
+     * @param array  $args        WP_Query arguments.
+     * @param string $search      The search term ('' for none).
+     * @param string $lookup_sort 'price' or 'sku' to order by WooCommerce's
+     *                            lookup table, '' for none.
      * @return WP_Query
      */
-    private static function run_list_query(array $args, $search, $price_sort = false) {
-        $search = (string) $search;
+    private static function run_list_query(array $args, $search, $lookup_sort = '') {
+        $search       = (string) $search;
+        $sort_filters = ['price' => 'filter_price_sort_clauses', 'sku' => 'filter_sku_sort_clauses'];
+        $sort_filter  = isset($sort_filters[$lookup_sort]) ? $sort_filters[$lookup_sort] : '';
         if ($search !== '') {
             self::$sku_search_term = $search;
             add_filter('posts_search', [__CLASS__, 'filter_search_include_sku'], 10, 2);
         }
-        if ($price_sort) {
-            add_filter('posts_clauses', [__CLASS__, 'filter_price_sort_clauses'], 10, 2);
+        if ('' !== $sort_filter) {
+            add_filter('posts_clauses', [__CLASS__, $sort_filter], 10, 2);
         }
         try {
             return new WP_Query($args);
@@ -3267,8 +3446,8 @@ class Brikpanel_Products_List {
                 remove_filter('posts_search', [__CLASS__, 'filter_search_include_sku'], 10);
                 self::$sku_search_term = '';
             }
-            if ($price_sort) {
-                remove_filter('posts_clauses', [__CLASS__, 'filter_price_sort_clauses'], 10);
+            if ('' !== $sort_filter) {
+                remove_filter('posts_clauses', [__CLASS__, $sort_filter], 10);
             }
         }
     }
@@ -3296,7 +3475,7 @@ class Brikpanel_Products_List {
         $orderby = $sort_parts[0] ?? 'date';
         $order   = strtoupper($sort_parts[1] ?? 'DESC');
 
-        if (!in_array($orderby, ['date', 'title', 'price', 'menu'], true)) {
+        if (!in_array($orderby, ['date', 'title', 'sku', 'price', 'menu'], true)) {
             $orderby = 'date';
         }
         if (!in_array($order, ['ASC', 'DESC'], true)) {
@@ -3321,6 +3500,11 @@ class Brikpanel_Products_List {
             // before dropped every product without a price row from the list.
             $args['orderby'] = ['ID' => $order];
             $args['brikpanel_pl_price_sort'] = $order;
+        } elseif ($orderby === 'sku') {
+            // Ordered by the SKU in WooCommerce's lookup table, as WooCommerce's
+            // own list sorts it (filter_sku_sort_clauses()).
+            $args['orderby'] = ['ID' => $order];
+            $args['brikpanel_pl_sku_sort'] = $order;
         } elseif ($orderby === 'menu') {
             // Custom storefront order: products without an explicit
             // menu_order (defaults to 0) tie-break by title, then ID, so the
@@ -3331,7 +3515,7 @@ class Brikpanel_Products_List {
             unset($args['order']);
         }
 
-        $query = self::run_list_query($args, $search, $orderby === 'price');
+        $query = self::run_list_query($args, $search, in_array($orderby, ['price', 'sku'], true) ? $orderby : '');
 
         $products = [];
 

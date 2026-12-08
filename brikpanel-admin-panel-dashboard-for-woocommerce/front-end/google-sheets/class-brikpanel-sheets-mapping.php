@@ -341,6 +341,20 @@ class Brikpanel_Sheets_Mapping {
 		if ( $opt === '' ) {
 			return false;
 		}
+		update_option( $opt, self::clean_columns( $flow, $columns ), false );
+		return true;
+	}
+
+	/**
+	 * A column selection as set_columns() would store it: known keys only, each
+	 * once, the mandatory ones put back in front. Lets a caller compare a new
+	 * selection with the saved one before anything is written.
+	 *
+	 * @param string   $flow
+	 * @param string[] $columns
+	 * @return string[]
+	 */
+	public static function clean_columns( $flow, array $columns ) {
 		$valid = array_keys( self::available_columns_for( $flow ) );
 		$clean = [];
 		foreach ( $columns as $k ) {
@@ -359,8 +373,7 @@ class Brikpanel_Sheets_Mapping {
 		if ( ! empty( $missing ) ) {
 			$clean = array_merge( $missing, $clean );
 		}
-		update_option( $opt, $clean, false );
-		return true;
+		return $clean;
 	}
 
 	/**

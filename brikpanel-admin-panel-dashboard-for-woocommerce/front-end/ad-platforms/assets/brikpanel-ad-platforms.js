@@ -641,7 +641,7 @@
 				var $last = $card.querySelector('[data-role="last-sync"]');
 				if ($last) { $last.textContent = BP.i18n.just_now; }
 				// Trigger a status refresh so backfill bar can update too.
-				refreshStatus();
+				refreshStatus(true);
 				// New rows may have landed; refresh the imported-data panel.
 				loadInsights();
 			})
@@ -901,10 +901,21 @@
 
 	// ---------- background status polling (backfill progress) ----------
 	var pollTimer = null;
-	function refreshStatus() {
+	// The status only moves while a past-data import runs (its bar is on the
+	// page). Then it is asked every 8 seconds; otherwise once a minute, which
+	// still shows an import the background job starts. Until 3.3.61 every
+	// 8 seconds whenever an account was connected: 7 or 8 requests a minute
+	// on a page left open.
+	var importRunning = !!$root.querySelector('.bp-ads-backfill:not(.is-halted)');
+	// The page printed the status: the first look is a minute later.
+	var statusAt = Date.now();
+	function refreshStatus(force) {
+		if (force !== true && !importRunning && Date.now() - statusAt < 60000) { return; }
+		statusAt = Date.now();
 		ajax('brikpanel_ads_status', {})
 			.then(function (data) {
 				if (!data) { return; }
+				importRunning = false;
 				Object.keys(data).forEach(function (platform) {
 					var $card = $root.querySelector('.bp-ads-card[data-platform="' + platform + '"]');
 					if (!$card) { return; }
@@ -914,6 +925,7 @@
 					var completed = state.backfill && state.backfill.completed || 0;
 					var halted    = !!(state.backfill && state.backfill.halted);
 					var reason    = (state.backfill && state.backfill.error) || '';
+					if (total > 0 && completed < total && !halted) { importRunning = true; }
 					if (total > 0 && completed < total) {
 						if (!$back) {
 							var fragment = document.createElement('div');

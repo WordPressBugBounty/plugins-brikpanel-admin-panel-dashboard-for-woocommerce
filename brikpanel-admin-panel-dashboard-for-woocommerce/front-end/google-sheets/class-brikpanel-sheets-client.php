@@ -467,10 +467,14 @@ class Brikpanel_Sheets_Client {
 	 * @param int    $sheet_id      Numeric sheetId (NOT tab name).
 	 * @param array  $validations   Each entry: [ column_index:int (0-based),
 	 *                              values:string[], strict?:bool (default true) ]
+	 * @param array  $before        Other batchUpdate requests sent first in the
+	 *                              same call (plain_rows_request(),
+	 *                              clear_validation_request()), so tidying the
+	 *                              rows costs no extra call to Google.
 	 * @return array Decoded batchUpdate response.
 	 */
-	public function apply_data_validation( $spreadsheet_id, $sheet_id, array $validations ) {
-		$requests = [];
+	public function apply_data_validation( $spreadsheet_id, $sheet_id, array $validations, array $before = [] ) {
+		$requests = array_values( $before );
 		foreach ( $validations as $v ) {
 			$col_idx = (int) ( $v['column_index'] ?? -1 );
 			$values  = isset( $v['values'] ) ? (array) $v['values'] : [];
@@ -511,6 +515,58 @@ class Brikpanel_Sheets_Client {
 			return [];
 		}
 		return $this->batch_update( $spreadsheet_id, $requests );
+	}
+
+	/**
+	 * A batchUpdate request that sets rows to regular (not bold) text.
+	 *
+	 * values:append with INSERT_ROWS gives the rows it inserts the formatting
+	 * of the row above, so the first rows under the bold header, and every row
+	 * appended after them, came out bold. Only the bold flag is touched; any
+	 * other formatting the merchant gave those cells stays.
+	 *
+	 * @param int $sheet_id  Numeric sheetId.
+	 * @param int $first_row First row, 1-based (2 is the first row under the header).
+	 * @param int $last_row  Last row, 1-based and included; 0 for every row below.
+	 * @return array
+	 */
+	public static function plain_rows_request( $sheet_id, $first_row = 2, $last_row = 0 ) {
+		$range = [
+			'sheetId'       => (int) $sheet_id,
+			'startRowIndex' => max( 1, (int) $first_row - 1 ),
+		];
+		if ( (int) $last_row > 0 ) {
+			$range['endRowIndex'] = max( $range['startRowIndex'] + 1, (int) $last_row );
+		}
+		return [
+			'repeatCell' => [
+				'range'  => $range,
+				'cell'   => [ 'userEnteredFormat' => [ 'textFormat' => [ 'bold' => false ] ] ],
+				'fields' => 'userEnteredFormat.textFormat.bold',
+			],
+		];
+	}
+
+	/**
+	 * A batchUpdate request that removes every dropdown below the header row.
+	 *
+	 * values.clear removes values only: formatting and data validation stay.
+	 * After a tab is wiped and its columns moved, the old dropdown would sit on
+	 * whatever column now holds its place, so a wipe removes them all and puts
+	 * the current ones back in the same call.
+	 *
+	 * @param int $sheet_id Numeric sheetId.
+	 * @return array
+	 */
+	public static function clear_validation_request( $sheet_id ) {
+		return [
+			'setDataValidation' => [
+				'range' => [
+					'sheetId'       => (int) $sheet_id,
+					'startRowIndex' => 1,
+				],
+			],
+		];
 	}
 
 	// =========================================================================

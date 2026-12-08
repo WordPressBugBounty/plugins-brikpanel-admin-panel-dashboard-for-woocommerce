@@ -127,19 +127,16 @@ function brikpanel_order_notify_enqueue( $hook ) {
     // brikpanelFormat counts the items in the store's number format and with
     // the right plural form of the admin language.
     $deps = function_exists( 'brikpanel_narrow_dep' ) ? brikpanel_narrow_dep( 'format' ) : [];
-    if ( $settings['confetti'] ) {
-        $confetti_path = BRIKPANEL_PATH . 'assets/js/confetti.browser.min.js';
-        $confetti_url  = BRIKPANEL_URL . 'assets/js/confetti.browser.min.js';
-        if ( file_exists( $confetti_path ) ) {
-            wp_enqueue_script(
-                'brikpanel-confetti',
-                $confetti_url,
-                [],
-                filemtime( $confetti_path ),
-                true
-            );
-            $deps[] = 'brikpanel-confetti';
-        }
+    // New orders come through the shared background request (3.3.61).
+    if ( function_exists( 'brikpanel_admin_sync_dep' ) ) {
+        $deps = array_merge( $deps, brikpanel_admin_sync_dep() );
+    }
+    // The confetti script is loaded by the first order card that needs it
+    // (brikpanel-order-notify.js), not by every admin page (3.3.61).
+    $confetti_url  = '';
+    $confetti_path = BRIKPANEL_PATH . 'assets/js/confetti.browser.min.js';
+    if ( $settings['confetti'] && file_exists( $confetti_path ) ) {
+        $confetti_url = BRIKPANEL_URL . 'assets/js/confetti.browser.min.js?ver=' . filemtime( $confetti_path );
     }
 
     wp_enqueue_script(
@@ -175,7 +172,12 @@ function brikpanel_order_notify_enqueue( $hook ) {
             'soundUrl' => $sound_url,
             'popup'    => $settings['popup'] ? '1' : '0',
             'sound'    => ( $settings['sound'] && $sound_url ) ? '1' : '0',
-            'confetti' => ( $settings['confetti'] && in_array( 'brikpanel-confetti', $deps, true ) ) ? '1' : '0',
+            'confetti' => ( $settings['confetti'] && '' !== $confetti_url ) ? '1' : '0',
+            'confettiUrl' => $confetti_url,
+            // The newest order's id, printed with the page: a browser that never
+            // looked takes it as its baseline, and a newer one than it has seen
+            // asks right away (3.3.61, no request when the page opens).
+            'seed'     => brikpanel_order_notify_latest_seed(),
             'volume'   => $settings['volume'],
             'interval' => $settings['interval'],
             'viewing'  => brikpanel_order_notify_viewing(),
@@ -409,12 +411,26 @@ function brikpanel_order_notify_ajax_check() {
         wp_send_json_error( [ 'message' => 'Unauthorized' ], 403 );
     }
     check_ajax_referer( 'brikpanel_order_notify', 'security' );
-
     $last_seen = isset( $_POST['last_seen'] ) ? absint( $_POST['last_seen'] ) : 0;
+    $known     = isset( $_POST['known'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['known'] ) );
+    wp_send_json_success( brikpanel_order_notify_check( $last_seen, $known ) );
+}
+
+/**
+ * The new orders a browser has not seen yet: the answer of the old endpoint
+ * above (pages still open from before 3.3.61) and of the "orders" part of the
+ * shared background request.
+ *
+ * @param int  $last_seen Highest order id the browser has seen (0: none).
+ * @param bool $known     The browser took its baseline already (with 0).
+ * @return array{firstRun:bool, baseline:int, nonce:string, orders:array, more?:array|null}
+ */
+function brikpanel_order_notify_check( $last_seen, $known ) {
+    $last_seen = absint( $last_seen );
     // A browser that took its baseline while the shop had no new order yet
     // also sends 0, with "known". Its shop's first orders are news: before,
     // the very first order silently became the baseline and never had a card.
-    $known     = $last_seen <= 0 && isset( $_POST['known'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['known'] ) );
+    $known     = $last_seen <= 0 && (bool) $known;
     $statuses  = function_exists( 'brikpanel_new_order_statuses' ) ? brikpanel_new_order_statuses() : [ 'processing' ];
     $nonce     = wp_create_nonce( 'brikpanel_order_notify' );
 
@@ -445,21 +461,21 @@ function brikpanel_order_notify_ajax_check() {
     $baseline   = ! empty( $latest_ids ) ? (int) $latest_ids[0] : 0;
 
     if ( $last_seen <= 0 && ! $known ) {
-        wp_send_json_success( [
+        return [
             'firstRun' => true,
             'baseline' => $baseline,
             'nonce'    => $nonce,
             'orders'   => [],
-        ] );
+        ];
     }
 
     if ( $baseline <= $last_seen ) {
-        wp_send_json_success( [
+        return [
             'firstRun' => false,
             'baseline' => $baseline,
             'nonce'    => $nonce,
             'orders'   => [],
-        ] );
+        ];
     }
 
     // Fetch up to 5 newest unseen new orders. We cap so a long-idle tab
@@ -551,15 +567,82 @@ function brikpanel_order_notify_ajax_check() {
         }
     }
 
-    wp_send_json_success( [
+    return [
         'firstRun' => false,
         'baseline' => $baseline,
         'nonce'    => $nonce,
         'orders'   => $orders,
         'more'     => $more,
-    ] );
+    ];
 }
 add_action( 'wp_ajax_brikpanel_check_new_orders', 'brikpanel_order_notify_ajax_check' );
+
+/**
+ * The newest order that counts as new (the statuses and the marketplace rule
+ * of the alerts), printed with every admin page so a page needs no request to
+ * learn it. Cached in an option until the shared data version moves (every
+ * new order and status change moves it) or the rule changes, so a page view
+ * adds no query while nothing happened.
+ *
+ * @since 3.3.61
+ *
+ * @return int Order id, 0 when the store has none.
+ */
+function brikpanel_order_notify_latest_seed() {
+    $statuses = function_exists( 'brikpanel_new_order_statuses' ) ? brikpanel_new_order_statuses() : [ 'processing' ];
+    $skip     = brikpanel_order_notify_marketplace_clause();
+    $sig      = md5( wp_json_encode( [ $statuses, (bool) $skip ] ) );
+    $ver      = function_exists( 'brikpanel_data_cache_ver' ) ? (int) brikpanel_data_cache_ver() : 0;
+    $cached   = get_option( 'brikpanel_order_notify_seed' );
+    if ( is_array( $cached ) && isset( $cached['ver'], $cached['sig'], $cached['id'] ) && (int) $cached['ver'] === $ver && $cached['sig'] === $sig && $ver > 0 ) {
+        return (int) $cached['id'];
+    }
+    $query = [
+        'status'  => $statuses,
+        'type'    => 'shop_order',
+        'limit'   => 1,
+        'orderby' => 'ID',
+        'order'   => 'DESC',
+        'return'  => 'ids',
+    ];
+    if ( $skip ) {
+        $query['meta_query'] = $skip; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+    }
+    $ids = function_exists( 'wc_get_orders' ) ? wc_get_orders( $query ) : [];
+    $id  = ! empty( $ids ) ? (int) $ids[0] : 0;
+    update_option( 'brikpanel_order_notify_seed', [ 'ver' => $ver, 'sig' => $sig, 'id' => $id ], false );
+    return $id;
+}
+
+/**
+ * New-order alerts as a part of the shared background request (3.3.61): the
+ * same answer as the old endpoint, at the "Polling interval" pace, also while
+ * every tab is hidden (the cash-register sound is the point).
+ *
+ * @param array $parts Parts so far.
+ * @return array
+ */
+function brikpanel_order_notify_sync_part( $parts ) {
+    if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        return $parts;
+    }
+    $settings = brikpanel_order_notify_settings();
+    if ( ! $settings['enabled'] ) {
+        return $parts;
+    }
+    $parts['orders'] = [
+        'every'  => (int) $settings['interval'],
+        'hidden' => true,
+        'run'    => static function ( array $args ) {
+            return brikpanel_order_notify_check(
+                isset( $args['last_seen'] ) ? absint( $args['last_seen'] ) : 0,
+                ! empty( $args['known'] )
+            );
+        },
+    ];
+    return $parts;
+}
+add_filter( 'brikpanel_admin_sync_parts', 'brikpanel_order_notify_sync_part' );
 
 /**
  * New orders a poll does not send: it sends the newest five, and after a

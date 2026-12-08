@@ -20,7 +20,7 @@ require_once __DIR__ . '/class-brikpanel-cron.php';
 
 Brikpanel_Cron::watch_external_changes();
 
-if ( is_admin() ) {
+if ( function_exists( 'brikpanel_admin_modules_wanted' ) ? brikpanel_admin_modules_wanted() : is_admin() ) {
 	require_once __DIR__ . '/class-brikpanel-cron-page.php';
 }
 

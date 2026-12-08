@@ -4,11 +4,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Seconds after which a visitor with no ping is considered inactive.
-// Derived from the configurable ping interval (default 30s) with a 2.5x
-// tolerance, and never below the historical 75s so the default behaviour
-// is unchanged for existing installs.
+// Derived from the configurable ping interval (default 60s since 3.3.61) with
+// a 2.5x tolerance, and never below the historical 75s.
 if ( ! defined( 'BRIKPANEL_VISITOR_TIMEOUT' ) ) {
-    $brikpanel_live_interval = function_exists( 'brikpanel_live_ping_interval' ) ? brikpanel_live_ping_interval() : 30;
+    $brikpanel_live_interval = function_exists( 'brikpanel_live_ping_interval' ) ? brikpanel_live_ping_interval() : 60;
     define( 'BRIKPANEL_VISITOR_TIMEOUT', max( 75, (int) ceil( $brikpanel_live_interval * 2.5 ) ) );
     unset( $brikpanel_live_interval );
 }
@@ -25,7 +24,7 @@ if ( ! defined( 'BRIKPANEL_VISITOR_MAX' ) ) {
 // comfortably below the ping interval so legitimate pings are never eaten
 // (matters when the merchant lowers the interval to its 10s floor).
 if ( ! defined( 'BRIKPANEL_VISITOR_PING_INTERVAL' ) ) {
-    $brikpanel_live_interval = function_exists( 'brikpanel_live_ping_interval' ) ? brikpanel_live_ping_interval() : 30;
+    $brikpanel_live_interval = function_exists( 'brikpanel_live_ping_interval' ) ? brikpanel_live_ping_interval() : 60;
     define( 'BRIKPANEL_VISITOR_PING_INTERVAL', min( 10, max( 5, $brikpanel_live_interval - 5 ) ) );
     unset( $brikpanel_live_interval );
 }
@@ -34,9 +33,12 @@ if ( ! defined( 'BRIKPANEL_VISITOR_PING_INTERVAL' ) ) {
 // touch, page scroll) before its visitor stops counting as live. A page pings
 // for as long as it is open and on screen, so without this limit a tab left
 // open on a desk, or a program parked on a page, stayed "live" for days.
-// Thirty minutes is the inactivity limit Microsoft Clarity ends a session at.
+// Ten minutes since 3.3.61 (was thirty, Microsoft Clarity's session limit):
+// every ping of a page nobody touches is a full WordPress load on the store's
+// server, for a visitor who is most likely gone (owner's decision, 8 December
+// 2026, with the 60-second ping).
 if ( ! defined( 'BRIKPANEL_VISITOR_IDLE_TIMEOUT' ) ) {
-    define( 'BRIKPANEL_VISITOR_IDLE_TIMEOUT', 30 * MINUTE_IN_SECONDS );
+    define( 'BRIKPANEL_VISITOR_IDLE_TIMEOUT', 10 * MINUTE_IN_SECONDS );
 }
 
 /**

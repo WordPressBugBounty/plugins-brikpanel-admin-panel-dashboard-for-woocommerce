@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BrikPanel: WooCommerce Admin Dashboard Theme
  * Description: Beautiful and modern Shopify-style WooCommerce admin panel & dashboard, fully free, forever.
- * Version: 3.3.60
+ * Version: 3.3.61
  * Author: Brksoft
  * Author URI: https://brksoft.com/
  * Text Domain: brikpanel
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 // =============================================================================
 // CONSTANTS
 // =============================================================================
-define('BRIKPANEL_VERSION', '3.3.60');
+define('BRIKPANEL_VERSION', '3.3.61');
 define('BRIKPANEL_PATH', plugin_dir_path(__FILE__));
 define('BRIKPANEL_URL', plugin_dir_url(__FILE__));
 define('BRIKPANEL_BASENAME', plugin_basename(__FILE__));
@@ -513,6 +513,10 @@ if ( ! brikpanel_wc_present() ) {
  *
  * See includes/brikpanel-option-prime.php for what is primed and why.
  */
+// Which code this request loads: storefront actions sent to admin-ajax skip
+// the admin modules (3.3.61). First, so every gate below can ask.
+brikpanel_require('includes/brikpanel-load-manifest.php');
+
 brikpanel_require('includes/brikpanel-option-prime.php');
 if (function_exists('brikpanel_prime_option_caches')) {
     brikpanel_prime_option_caches();
@@ -796,7 +800,9 @@ brikpanel_require('front-end/orders/brikpanel-order-numbers.php');
 // ADMIN SIDE FILES - Load on init (same timing as 1.4.0)
 // =============================================================================
 function brikpanel_init_admin() {
-    if (!is_admin()) {
+    // Not for a storefront action sent to admin-ajax (a visitor's ping, a cart):
+    // it needs none of the admin screens' code (includes/brikpanel-load-manifest.php).
+    if (!(function_exists('brikpanel_admin_modules_wanted') ? brikpanel_admin_modules_wanted() : is_admin())) {
         return;
     }
 
@@ -804,6 +810,13 @@ function brikpanel_init_admin() {
     // (brikpanel_is_desktop_mode) exists before the top bar / navigation
     // modules below consult it at render time.
     brikpanel_require('includes/brikpanel-desktop-mode-compat.php');
+
+    // One background request per browser for the top bar, the Store Health
+    // shield, new-order alerts and the dashboard's Live card (3.3.61). Loaded
+    // before the modules that register their parts on it.
+    brikpanel_require('front-end/admin-sync/brikpanel-admin-sync.php');
+    // A screen's first request sent from the top of the page (3.3.61).
+    brikpanel_require('includes/brikpanel-first-data.php');
 
     // Front-end files (for admin)
     brikpanel_require('includes/brikpanel-cache-clear.php');
@@ -1620,7 +1633,7 @@ brikpanel_require('front-end/coupons/brikpanel-auto-coupons.php');
 // STORE SUMMARY (on-demand Markdown digest, triggered from dashboard "Copy
 // everything" button — no cron, generated on click only)
 // =============================================================================
-if ( is_admin() ) {
+if ( function_exists( 'brikpanel_admin_modules_wanted' ) ? brikpanel_admin_modules_wanted() : is_admin() ) {
     brikpanel_require('includes/brikpanel-store-summary.php');
 }
 
@@ -2109,6 +2122,36 @@ function brikpanel_apply_profit_tax_default() {
 }
 
 /**
+ * Live visitor pings every 60 seconds by default (3.3.61), was 30.
+ *
+ * Every open store page told the server its visitor was still there every 30
+ * seconds, each time a full WordPress load: on a busy store the largest share
+ * of all its requests (nikash70's "slow admin" report, 8 December 2026). At 60
+ * seconds the Live view reacts a little slower and the server gets half the
+ * pings; a visitor still counts as live for 2.5 intervals after a ping.
+ *
+ * '30' was the default, written by any save of the settings section that
+ * holds it, so it says nothing about a choice (the owner decided on
+ * 8 December 2026 that those stores move once). Any other number is a choice
+ * and stays. No row: written as 60. The one-shot marker makes this run once
+ * per site, so a merchant who sets 30 again afterwards keeps it.
+ */
+function brikpanel_apply_live_ping_default() {
+    if (get_option('brikpanel_live_ping_default_applied') === 'yes') {
+        return;
+    }
+    $current = get_option('brikpanel_live_ping_interval', false);
+    if (false === $current) {
+        // Autoloaded, as WooCommerce's settings save writes it: the storefront
+        // tracker reads it on every page.
+        add_option('brikpanel_live_ping_interval', '60', '', true);
+    } elseif ('30' === trim((string) $current)) {
+        update_option('brikpanel_live_ping_interval', '60');
+    }
+    update_option('brikpanel_live_ping_default_applied', 'yes', false);
+}
+
+/**
  * Whether BrikPanel has never been set up on the current site.
  *
  * A missing brikpanel_db_version alone does not prove it. The stamp arrived in
@@ -2150,6 +2193,7 @@ function brikpanel_provision_site() {
     brikpanel_enable_shipping_cost_default();
     brikpanel_enable_payment_fees_default();
     brikpanel_apply_profit_tax_default();
+    brikpanel_apply_live_ping_default();
     // Stores that already had WooCommerce's native Cost of Goods populated
     // before installing BrikPanel need the catch-up pass here too: stamping
     // db_version below makes brikpanel_maybe_upgrade_db() return early on
@@ -2263,6 +2307,12 @@ add_action('plugins_loaded', 'brikpanel_enable_shipping_cost_default', 20);
  * nothing.
  */
 add_action('plugins_loaded', 'brikpanel_apply_profit_tax_default', 20);
+
+/**
+ * And the 60-second live visitor ping (3.3.61), the same way: its marker is
+ * primed on every request too.
+ */
+add_action('plugins_loaded', 'brikpanel_apply_live_ping_default', 20);
 
 /**
  * Safety net for the native COGS backfill. The version-transition path in
@@ -3646,7 +3696,21 @@ add_action('brikpanel_fix_variable_parent_stock_event', 'brikpanel_fix_variable_
 // the rescheduled cron event fires). Front-end visitors never trigger it, so a
 // large first-run batch can't slow a storefront pageview. The done-flag guard
 // makes this a no-op on every request after it completes.
-add_action('admin_init', 'brikpanel_fix_variable_parent_stock');
+add_action('admin_init', 'brikpanel_fix_variable_parent_stock_on_screen');
+
+/**
+ * The migration's start on a screen load only: up to 3.3.60 any admin-ajax
+ * request could run a batch (a query over every variable product and up to
+ * 200 saves) and keep a background request waiting (3.3.61).
+ *
+ * @return void
+ */
+function brikpanel_fix_variable_parent_stock_on_screen() {
+    if (wp_doing_ajax()) {
+        return;
+    }
+    brikpanel_fix_variable_parent_stock();
+}
 
 
 // =============================================================================

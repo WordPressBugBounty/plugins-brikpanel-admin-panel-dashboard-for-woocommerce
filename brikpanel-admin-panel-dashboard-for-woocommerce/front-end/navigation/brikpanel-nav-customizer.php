@@ -154,7 +154,7 @@ function brikpanel_nav_redirect_synthetic_slug() {
 	// Spacers and section headings are decorative; there is nothing to open.
 	// Send the user home.
 	if ( $is_spacer || $is_heading ) {
-		wp_safe_redirect( admin_url() );
+		wp_safe_redirect( function_exists( 'brikpanel_module_home_url' ) ? brikpanel_module_home_url() : admin_url() );
 		exit;
 	}
 
@@ -183,7 +183,7 @@ function brikpanel_nav_redirect_synthetic_slug() {
 
 	// No matching custom link (stale link after the item was deleted): fall back
 	// to the dashboard instead of a hard error.
-	wp_safe_redirect( admin_url() );
+	wp_safe_redirect( function_exists( 'brikpanel_module_home_url' ) ? brikpanel_module_home_url() : admin_url() );
 	exit;
 }
 add_action( 'admin_page_access_denied', 'brikpanel_nav_redirect_synthetic_slug' );
@@ -2224,11 +2224,11 @@ function brikpanel_render_nav_customizer_field( $value ) {
 									}
 									$is_custom      = ( $row['type'] === 'custom' );
 									$icon_slug      = $is_custom ? ( $row['icon'] ?: 'default' ) : '';
-									$icon_url       = $is_custom ? brikpanel_nav_icon_src( $icon_slug ) : '';
+									$icon_url       = $is_custom ? brikpanel_nav_icon_file_src( $icon_slug ) : '';
 									$icon_override  = $is_custom ? '' : ( isset( $row['icon_override'] ) ? (string) $row['icon_override'] : '' );
 									$icon_svg       = isset( $row['icon_svg'] ) ? (string) $row['icon_svg'] : '';
 									$has_submenus   = ! $is_custom && ! empty( $row['submenus'] );
-									$override_url   = $icon_override !== '' ? brikpanel_nav_icon_src( $icon_override ) : '';
+									$override_url   = $icon_override !== '' ? brikpanel_nav_icon_file_src( $icon_override ) : '';
 									$label_override = $is_custom ? '' : ( isset( $row['label_override'] ) ? (string) $row['label_override'] : '' );
 									$display_label  = $is_custom ? $row['label'] : ( $label_override !== '' ? $label_override : $row['title'] );
 									// A saved system entry whose slug has no counterpart in the

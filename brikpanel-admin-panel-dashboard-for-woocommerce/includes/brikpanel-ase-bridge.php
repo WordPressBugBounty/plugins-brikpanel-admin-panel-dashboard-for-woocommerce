@@ -360,7 +360,7 @@ class Brikpanel_ASE_Bridge {
     public static function render_cell( $post_type, $column_id, $post_id ) {
         $taxonomy = self::taxonomy_for_column_id( $column_id );
         if ( $taxonomy && taxonomy_exists( $taxonomy ) ) {
-            return self::render_taxonomy_cell( $taxonomy, $post_id );
+            return self::render_taxonomy_cell( $taxonomy, $post_id, $post_type );
         }
 
         ob_start();
@@ -423,11 +423,23 @@ class Brikpanel_ASE_Bridge {
     /**
      * Renders the cell content for a taxonomy column — a comma-separated
      * (locale-aware) list of term names. Mirrors the behaviour of
-     * WP_Posts_List_Table::column_default() for taxonomy columns, minus
-     * the per-term edit links (BrikPanel does not expose the edit.php
-     * filtered view those links would target).
+     * WP_Posts_List_Table::column_default() for taxonomy columns.
+     *
+     * On the products list each name is a link that filters the list by its
+     * term, as WordPress links them on its own list and as the Category names
+     * beside them already do. The brand taxonomy goes through the list's own
+     * Brand filter (`bpl_brand`), so a link opened in a new tab shows it chosen
+     * in the Brand box; any other taxonomy becomes a removable chip
+     * (Brikpanel_Products_List::get_request_tax_filters()). A plain click is
+     * applied in place by the products list script. Other lists (coupons)
+     * keep plain names: the products list is the one that reads the filter.
+     *
+     * @param string $taxonomy  Taxonomy slug.
+     * @param int    $post_id   Row's post ID.
+     * @param string $post_type The list's post type.
+     * @return string Cell HTML.
      */
-    private static function render_taxonomy_cell( $taxonomy, $post_id ) {
+    private static function render_taxonomy_cell( $taxonomy, $post_id, $post_type = '' ) {
         $terms = get_the_terms( $post_id, $taxonomy );
 
         if ( empty( $terms ) || is_wp_error( $terms ) ) {
@@ -441,16 +453,44 @@ class Brikpanel_ASE_Bridge {
             return '<span aria-hidden="true">' . esc_html( $no_terms ) . '</span>';
         }
 
+        $linkable   = 'product' === $post_type && function_exists( 'brikpanel_module_url' );
+        $brand_tax  = ( $linkable && function_exists( 'brikpanel_pe_brand_taxonomy' ) ) ? brikpanel_pe_brand_taxonomy() : '';
+        $tax_object = $linkable ? get_taxonomy( $taxonomy ) : null;
+        $tax_label  = ( $tax_object && isset( $tax_object->labels->singular_name ) ) ? (string) $tax_object->labels->singular_name : '';
+
         $labels = [];
         foreach ( $terms as $term ) {
-            $labels[] = esc_html( sanitize_term_field( 'name', $term->name, $term->term_id, $taxonomy, 'display' ) );
+            $name = esc_html( sanitize_term_field( 'name', $term->name, $term->term_id, $taxonomy, 'display' ) );
+            if ( ! $linkable ) {
+                $labels[] = $name;
+                continue;
+            }
+            $filter = ( '' !== $brand_tax && $taxonomy === $brand_tax )
+                ? [ 'bpl_brand' => (int) $term->term_id ]
+                : [ $taxonomy => $term->slug ];
+            $url = brikpanel_module_url(
+                'brikpanel-products',
+                $filter,
+                add_query_arg( [ 'post_type' => 'product', $taxonomy => $term->slug ], admin_url( 'edit.php' ) )
+            );
+            $labels[] = sprintf(
+                '<a href="%1$s" class="brikpanel-pl-term-link" data-taxonomy="%2$s" data-term="%3$s" data-term-id="%4$d" data-tax-label="%5$s">%6$s</a>',
+                esc_url( $url ),
+                esc_attr( $taxonomy ),
+                esc_attr( $term->slug ),
+                (int) $term->term_id,
+                esc_attr( $tax_label ),
+                $name
+            );
         }
 
         /** This filter is documented in wp-admin/includes/class-wp-posts-list-table.php */
         $labels = apply_filters( 'post_column_taxonomy_links', $labels, $taxonomy, $terms );
 
         $separator = function_exists( 'wp_get_list_item_separator' ) ? wp_get_list_item_separator() : ', ';
-        return implode( $separator, $labels );
+        // A callback on the filter may hand back any markup: it goes through the
+        // same allowlist as every other plugin cell.
+        return self::kses_cell( implode( $separator, (array) $labels ) );
     }
 
     /**

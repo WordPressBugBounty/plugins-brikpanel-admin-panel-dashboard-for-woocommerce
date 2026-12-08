@@ -198,14 +198,22 @@
     }
 
     function ajax(data, cb) {
-        data._ajax_nonce = cfg.nonce;
-        var body = new URLSearchParams(data).toString();
-        fetch(cfg.ajax_url, {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-            body:    body,
-        })
-        .then(function (r) { return r.json(); })
+        // The first page was asked for from the top of the page (3.3.61,
+        // includes/brikpanel-first-data.php): taken when it is exactly this
+        // request, else asked for here.
+        var FD = window.brikpanelFirstData;
+        var answer = FD && typeof FD.json === 'function' && data && data.action ? FD.json(data.action, data) : null;
+        if (!answer) {
+            data._ajax_nonce = cfg.nonce;
+            var body = new URLSearchParams(data).toString();
+            answer = fetch(cfg.ajax_url, {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body:    body,
+            })
+            .then(function (r) { return r.json(); });
+        }
+        answer
         .then(function (res) { cb(null, res); })
         .catch(function (err) { cb(err, null); });
     }

@@ -1009,8 +1009,9 @@ function brikpanel_listed_order_statuses() {
  * @return int
  */
 function brikpanel_live_ping_interval() {
-    $interval = (int) get_option( 'brikpanel_live_ping_interval', 30 );
-    return max( 10, min( 300, $interval > 0 ? $interval : 30 ) );
+    // 60 since 3.3.61 (was 30): brikpanel_apply_live_ping_default() in brikpanel.php.
+    $interval = (int) get_option( 'brikpanel_live_ping_interval', 60 );
+    return max( 10, min( 300, $interval > 0 ? $interval : 60 ) );
 }
 
 /**

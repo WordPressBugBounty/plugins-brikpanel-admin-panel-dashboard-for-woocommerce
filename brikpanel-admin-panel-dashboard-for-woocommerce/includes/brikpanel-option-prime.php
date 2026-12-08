@@ -141,9 +141,13 @@ function brikpanel_prime_keys_always() {
 		'brikpanel_cogs_default_applied',
 		'brikpanel_shipping_cost_default_applied',
 		'brikpanel_profit_tax_default_applied',
+		// The 60-second live visitor ping (3.3.61, brikpanel.php).
+		'brikpanel_live_ping_default_applied',
 		'brikpanel_cartab_failed_recovery_repair_done',
 		'brikpanel_cartab_zeroed_repair_done',
 		'brikpanel_cos_legacy_migrated',
+		// init:40 in includes/brikpanel-currency.php (3.3.45 rate backfill).
+		'brikpanel_fx_rates_kept',
 		// init:30, and front-end/brikcontrol/brikpanel-brikcontrol.php is
 		// required OUTSIDE the is_admin() gate — this was in the admin list.
 		'brikpanel_brikcontrol_scan_pileup_cleaned',
@@ -216,6 +220,13 @@ function brikpanel_prime_keys_admin() {
 		// Customer returns: the menu bubble and the top bar count read it on
 		// every admin screen (front-end/returns/class-brikpanel-returns-store.php).
 		'brikpanel_returns_counts',
+
+		// Newest new order, printed with every admin page for the new-order
+		// alerts (brikpanel_order_notify_latest_seed(), 3.3.61).
+		'brikpanel_order_notify_seed',
+		// Whether the sidebar icon sprites match the icon files, read where
+		// the sidebar draws (brikpanel_nav_icon_sprite_slugs(), 3.3.61).
+		'brikpanel_nav_sprite_ok',
 
 		// Topbar rendering (in_admin_header on every admin screen).
 		'brikpanel_topbar_hidden_items',
@@ -435,6 +446,7 @@ function brikpanel_option_autoload_denylist() {
 		'brikpanel_completed_orders_count'              => 'write-hot',
 		'brikpanel_ea_last_flush'                       => 'write-hot',
 		'brikpanel_order_notify_latest_id'              => 'write-hot',
+		'brikpanel_order_notify_seed'                   => 'write-hot: rewritten after every order change',
 		'brikpanel_push_vapid'                          => 'signing key (encrypted private half)',
 		'brikpanel_push_vapid_unreadable'               => 'signing key (quarantined ciphertext)',
 		'brikpanel_push_jwt'                            => 'signed tokens, rewritten twice a day',
@@ -466,6 +478,8 @@ function brikpanel_prime_option_caches() {
 	$done = true;
 
 	$keys = brikpanel_prime_keys_always();
+	// Every admin request, the light admin-ajax actions too: their code still
+	// reads a few admin keys, and priming them rides on the same one query.
 	if ( is_admin() ) {
 		$keys = array_merge( $keys, brikpanel_prime_keys_admin() );
 	}

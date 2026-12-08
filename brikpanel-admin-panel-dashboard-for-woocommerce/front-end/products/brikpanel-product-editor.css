@@ -627,6 +627,10 @@ html[dir="rtl"] .brikpanel-pe .brikpanel-pe-cat-wrap input.brikpanel-pe-cat-sear
 .brikpanel-pe-editor img.aligncenter{display:block;margin-left:auto;margin-right:auto}
 .brikpanel-pe-editor img.alignnone{display:inline-block}
 .brikpanel-pe-editor img.brikpanel-lightbox{outline:2px dashed var(--pe-border);outline-offset:2px}
+/* A video embed or <video> in a description (the editor shows it to whoever
+   may keep it) fits the card like an image does. */
+.brikpanel-pe-editor iframe,.brikpanel-pe-editor video{display:block;max-width:100%;border:0;border-radius:4px}
+.brikpanel-pe-editor video{height:auto}
 /* Image dialog (rides on .brikpanel-pe-linkdlg base for vars/box/backdrop) */
 .brikpanel-pe-imgdlg-preview{display:flex;align-items:center;justify-content:center;min-height:120px;margin:0 0 .75rem;padding:.5rem;background:var(--pe-bg);border:1px solid var(--pe-border);border-radius:var(--pe-radius-sm);overflow:hidden}
 .brikpanel-pe-imgdlg-preview.is-empty{color:var(--pe-text-secondary, #616161);font-size:.8125rem}

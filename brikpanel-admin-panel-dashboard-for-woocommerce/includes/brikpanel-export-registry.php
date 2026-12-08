@@ -227,6 +227,11 @@ function brikpanel_export_user_layout_keys() {
 			'kind'     => 'option',
 			'sanitize' => 'brikpanel_order_sanitize_import_side_boxes',
 		],
+		// The columns turned off in the orders Export window.
+		'brikpanel_orders_export_columns'    => [
+			'kind'     => 'option',
+			'sanitize' => 'brikpanel_order_export_sanitize_import_columns',
+		],
 	];
 }
 
@@ -256,6 +261,7 @@ function brikpanel_export_core_table() {
 		'brikpanel_native_cogs_backfilled',
 		'brikpanel_payment_fees_default_applied',
 		'brikpanel_profit_tax_default_applied',
+		'brikpanel_live_ping_default_applied',
 		'brikpanel_shipping_cost_default_applied',
 		'brikpanel_var_stock_fix_cursor',
 		'brikpanel_var_stock_fix_done',
@@ -273,6 +279,8 @@ function brikpanel_export_core_table() {
 		'brikpanel_nav_index_transients_cleared',
 		'brikpanel_brikcontrol_scan_pileup_cleaned',
 		'brikpanel_size_color_migrated_v1',
+		// WooCommerce Multilingual rates kept on old orders (3.3.45, includes/brikpanel-currency.php).
+		'brikpanel_fx_rates_kept',
 		// Caches and counters.
 		'brikpanel_data_cache_ver',
 		'brikpanel_data_cache_version',
@@ -281,6 +289,8 @@ function brikpanel_export_core_table() {
 		// apart from "ran, no customers" in the Customer Analytics header.
 		'brikpanel_ca_last_run',
 		'brikpanel_order_notify_latest_id',
+		'brikpanel_order_notify_seed',
+		'brikpanel_nav_sprite_ok',
 		'brikpanel_completed_orders_count',
 		'brikpanel_last_new_order',
 		'brikpanel_shopify_orders',

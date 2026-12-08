@@ -909,9 +909,11 @@ class Brikpanel_Sheets_Products_Sync {
 				// (the new rows fall outside the rule's frozen range). Reapply
 				// our dropdowns so the merchant always gets a working dropdown
 				// in the freshly-pushed rows. Only paid on append, not on the
-				// (more common) update-in-place path.
-				if ( ! empty( $validations ) ) {
-					$this->reapply_validations( $client, $config, $validations );
+				// (more common) update-in-place path. The same call sets the
+				// new rows back to plain text: they took the bold of the header
+				// row above them (8 December 2026).
+				if ( ! empty( $validations ) || $cursor > 0 ) {
+					$this->reapply_validations( $client, $config, $validations, $cursor, $cursor > 0 ? $cursor + count( $flat ) - 1 : 0 );
 				}
 			} catch ( Brikpanel_Sheets_Exception $e ) {
 				Brikpanel_Sheets_Logger::log( 'products', 'append_rows failed: ' . $e->getMessage(), $e->http_code );
@@ -1028,15 +1030,21 @@ class Brikpanel_Sheets_Products_Sync {
 	 * @param Brikpanel_Sheets_Client $client
 	 * @param array                   $config       { spreadsheet_id, tab }
 	 * @param array                   $validations  As returned by build_dropdown_validations.
+	 * @param int                     $first_row    First appended row (1-based) to set back to
+	 *                                              plain text, 0 for none.
+	 * @param int                     $last_row     Last appended row (1-based, included).
 	 */
-	private function reapply_validations( $client, array $config, array $validations ) {
+	private function reapply_validations( $client, array $config, array $validations, $first_row = 0, $last_row = 0 ) {
 		try {
 			$sheet_id = null;
 			foreach ( $client->list_sheets( $config['spreadsheet_id'] ) as $sid => $name ) {
 				if ( strcasecmp( $name, $config['tab'] ) === 0 ) { $sheet_id = (int) $sid; break; }
 			}
 			if ( $sheet_id !== null ) {
-				$client->apply_data_validation( $config['spreadsheet_id'], $sheet_id, $validations );
+				$before = $first_row > 0 && $last_row >= $first_row
+					? [ Brikpanel_Sheets_Client::plain_rows_request( $sheet_id, $first_row, $last_row ) ]
+					: [];
+				$client->apply_data_validation( $config['spreadsheet_id'], $sheet_id, $validations, $before );
 			}
 		} catch ( \Throwable $e ) {
 			Brikpanel_Sheets_Logger::log( 'products', 'Validation reapply failed: ' . $e->getMessage() );

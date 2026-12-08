@@ -151,7 +151,13 @@ function brikpanel_pwa_entry_serve() {
 	$to = isset( $_GET['to'] ) ? brikpanel_pwa_entry_target( esc_url_raw( wp_unslash( $_GET['to'] ) ) ) : '';
 	if ( brikpanel_pwa_entry_logged_in() ) {
 		nocache_headers();
-		wp_safe_redirect( '' !== $to ? $to : admin_url(), 302 );
+		if ( '' === $to ) {
+			// Straight to the dashboard when the bare admin address would only
+			// redirect there: one page load less when the app opens (3.3.61).
+			$landing = function_exists( 'brikpanel_module_landing_url' ) ? brikpanel_module_landing_url( wp_get_current_user() ) : '';
+			$to      = '' !== $landing ? $landing : admin_url();
+		}
+		wp_safe_redirect( $to, 302 );
 		exit;
 	}
 	brikpanel_pwa_entry_page( '' !== $to ? $to : admin_url() );
