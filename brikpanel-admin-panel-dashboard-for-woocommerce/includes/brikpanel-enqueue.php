@@ -829,6 +829,13 @@ function brikpanel_enqueue_custom_dashboard_assets($hook) {
             'list_title_cart'    => __('Most added to cart', 'brikpanel'),
             'search_pages'       => __('Search pages', 'brikpanel'),
             'search_products'    => __('Search products', 'brikpanel'),
+            // The same window with every campaign of the Visitors card.
+            'list_title_campaigns' => __('Top campaigns', 'brikpanel'),
+            'search_campaigns'   => __('Search campaigns', 'brikpanel'),
+            /* translators: %s: number of campaigns, already formatted (e.g. 20). Read out by screen readers on the "View all" link of the campaign list. */
+            'campaigns_view_all' => brikpanel_js_plural(_n_noop('View all %s campaign', 'View all %s campaigns', 'brikpanel')),
+            /* translators: %s: number of campaigns, already formatted (e.g. 20). */
+            'campaigns_count'    => brikpanel_js_plural(_n_noop('%s campaign', '%s campaigns', 'brikpanel')),
             /* translators: 1: the date range, e.g. "Last 30 days"; 2: number of pages, e.g. "20 pages". */
             'pages_sub'          => __('%1$s · %2$s', 'brikpanel'),
             'pages_no_match'     => __('No matches found.', 'brikpanel'),

@@ -66,6 +66,9 @@ class Brikpanel_Sheets_Mapping {
 				'coupon_codes'         => [ 'label' => __( 'Coupon codes',         'brikpanel' ), 'group' => 'order' ],
 				'customer_note'        => [ 'label' => __( 'Customer note',        'brikpanel' ), 'group' => 'order' ],
 				'customer_id'          => [ 'label' => __( 'Customer user ID',     'brikpanel' ), 'group' => 'order' ],
+				// The address WooCommerce saved when the customer placed the
+				// order (empty for most orders created in the admin).
+				'customer_ip'          => [ 'label' => __( 'Customer IP address',  'brikpanel' ), 'group' => 'order' ],
 				'shipping_method'      => [ 'label' => __( 'Shipping method',      'brikpanel' ), 'group' => 'order' ],
 				'order_cogs_total'     => [ 'label' => __( 'Order COGS total',     'brikpanel' ), 'group' => 'order' ],
 

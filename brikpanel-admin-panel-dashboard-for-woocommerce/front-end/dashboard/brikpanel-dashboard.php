@@ -780,13 +780,14 @@ class Brikpanel_Dashboard {
     }
 
     /**
-     * The Products and pages window: the whole list of a card's open tab
-     * (Best sellers, Most viewed pages or Most added to cart) for the period,
-     * opened from the card's "View all" button. Printed inside the dashboard
-     * so it takes the dashboard's type and colours, and only when a Products
-     * card is on it. The browser's own dialog keeps it above the top bar,
-     * keeps the keyboard inside it and closes it on Esc
-     * (brikpanel-dashboard.js initPagesWindow()).
+     * The list window: the whole list of a card's open tab for the period
+     * (Best sellers, Most viewed pages or Most added to cart; every campaign
+     * of the Visitors card), opened from the card's "View all" button.
+     * Printed inside the dashboard so it takes the dashboard's type and
+     * colours, and only when a Products or Visitors card is on it. The
+     * browser's own dialog keeps it above the top bar, keeps the keyboard
+     * inside it and closes it on Esc (brikpanel-dashboard.js
+     * initPagesWindow()).
      *
      * @param array[] $rows From plan_rows().
      * @return void
@@ -795,7 +796,7 @@ class Brikpanel_Dashboard {
         $has_lists = false;
         foreach ( $rows as $row ) {
             foreach ( isset( $row['cards'] ) ? $row['cards'] : [] as $card ) {
-                if ( 'products' === $card['box'] ) {
+                if ( in_array( $card['box'], [ 'products', 'visitors' ], true ) ) {
                     $has_lists = true;
                 }
             }
@@ -1429,9 +1430,10 @@ class Brikpanel_Dashboard {
     }
 
     /**
-     * AJAX: one load of the Products and pages window (list, search, offset):
-     * Best sellers ('sold'), Most viewed pages ('viewed') or Most added to
-     * cart ('cart'), the same lists the cards and the Excel sheets read.
+     * AJAX: one load of the list window (list, search, offset): Best sellers
+     * ('sold'), Most viewed pages ('viewed') or Most added to cart ('cart')
+     * from the Products and pages card, or every campaign ('campaigns') from
+     * the Visitors card; the same lists the cards and the Excel sheets read.
      */
     public function ajax_list() {
         if ( ! check_ajax_referer( 'brikpanel_dashboard_nonce', 'security', false ) ) {
@@ -1441,7 +1443,7 @@ class Brikpanel_Dashboard {
             wp_send_json_error( [ 'message' => 'Unauthorized.' ], 403 );
         }
         $kind = isset( $_POST['list'] ) && is_string( $_POST['list'] ) ? sanitize_key( wp_unslash( $_POST['list'] ) ) : '';
-        if ( ! in_array( $kind, [ 'sold', 'viewed', 'cart' ], true ) ) {
+        if ( ! in_array( $kind, [ 'sold', 'viewed', 'cart', 'campaigns' ], true ) ) {
             wp_send_json_error( [ 'message' => 'Unknown list.' ], 400 );
         }
         $range  = $this->request_range( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked above.
@@ -1461,6 +1463,23 @@ class Brikpanel_Dashboard {
             $list = $this->most_viewed_query( $dates['start_local'], $dates['end_local'], $args );
             foreach ( $list['rows'] as $row ) {
                 $rows[] = [ 'key' => $row['key'], 'title' => $row['title'], 'type' => $row['type'], 'value' => $row['views'], 'url' => $row['url'] ];
+            }
+        } elseif ( 'campaigns' === $kind ) {
+            // The card's row (name, orders, conversion, revenue), on the
+            // card's basis: marketplace orders out while BrikMarket is on.
+            $args['exclude_marketplace'] = function_exists( 'brikpanel_brikmarket_active' ) && brikpanel_brikmarket_active();
+            $list = $this->campaigns_list_query( $dates, $args );
+            foreach ( $list['rows'] as $row ) {
+                $rows[] = [
+                    'key'          => 'campaign:' . $row['key'],
+                    'title'        => $row['name'],
+                    'type'         => '',
+                    'value'        => $row['revenue'],
+                    'url'          => '',
+                    'orders'       => $row['orders'],
+                    'conversion'   => $row['conversion'],
+                    'revenue_text' => $row['revenue_text'],
+                ];
             }
         } else {
             $args['exclude_marketplace'] = function_exists( 'brikpanel_brikmarket_active' ) && brikpanel_brikmarket_active();
@@ -2714,6 +2733,23 @@ class Brikpanel_Dashboard {
     }
 
     /**
+     * "View all" at the end of a campaign list's heading line (the Top
+     * campaigns tab, the Sources tab's campaign column): it opens the list
+     * window with every campaign of the period (initPagesWindow() in
+     * brikpanel-dashboard.js). In the heading line rather than a foot like
+     * the Products card's, so the card is no taller. Hidden until the period
+     * has more campaigns than the card lists; the script shows it and gives
+     * it the count for screen readers.
+     *
+     * @return void
+     */
+    private function render_campaigns_view_all() {
+        ?>
+        <button type="button" class="brikpanel-btn brikpanel-btn--link bp-dv-more bp-dv-pages-open bp-dv-camps-all" data-bp-dv-list="campaigns" aria-haspopup="dialog" hidden><?php esc_html_e( 'View all', 'brikpanel' ); ?><svg class="bp-dv-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="9 6 15 12 9 18"></polyline></svg></button>
+        <?php
+    }
+
+    /**
      * The Visitors card: devices, traffic sources and top campaigns.
      */
     private function render_box_visitors() {
@@ -2765,15 +2801,19 @@ class Brikpanel_Dashboard {
                         // narrower card keeps the tab, so the card never grows.
                         ?>
                         <div class="bp-dv-src-camps">
-                            <h3 class="bp-dv-h3"><?php esc_html_e( 'Top campaigns', 'brikpanel' ); ?><?php $this->render_campaigns_hint(); ?></h3>
+                            <div class="bp-dv-camps-head">
+                                <h3 class="bp-dv-h3"><span class="bp-dv-camps-h"><?php esc_html_e( 'Top campaigns', 'brikpanel' ); ?></span><?php $this->render_campaigns_hint(); ?></h3>
+                                <?php $this->render_campaigns_view_all(); ?>
+                            </div>
                             <div data-bp-dv-slot="campaigns-col"></div>
                         </div>
                     </div>
                 </div>
                 <div class="bp-dv-panel" id="<?php echo esc_attr( $ids['campaigns'] ); ?>" role="tabpanel" data-bp-dv-view="campaigns"<?php echo $hide( 'campaigns' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attribute. ?>>
-                    <div class="bp-dv-sub">
-                        <span><?php esc_html_e( 'Orders from campaign links', 'brikpanel' ); ?></span>
+                    <div class="bp-dv-sub bp-dv-camps-sub">
+                        <span class="bp-dv-camps-h"><?php esc_html_e( 'Orders from campaign links', 'brikpanel' ); ?></span>
                         <?php $this->render_campaigns_hint(); ?>
+                        <?php $this->render_campaigns_view_all(); ?>
                     </div>
                     <div data-bp-dv-slot="campaigns"></div>
                 </div>
@@ -4319,8 +4359,9 @@ class Brikpanel_Dashboard {
         // yet, for the question above the store cards (3.3.58). "g9": Gross
         // sales and Returns in the Revenue list also count money refunded on
         // orders outside the valid-sales statuses, and the list may carry a
-        // gift card line (3.3.60).
-        $cache_key  = 'bp_dash_g9_' . $cache_ver . '_' . $range_key . '_mp' . $exclude_mp_for_key . '_sc' . $shipping_for_key . '_pf' . $fees_for_key . '_tx' . $tax_for_key . '_fl' . $fields_for_key . '_' . $locale_for_key . '_rf' . $focus_for_key . '_fx' . $fx_for_key . '_pe' . ( get_option( 'brikpanel_simple_product_editor', 'yes' ) === 'yes' ? 1 : 0 );
+        // gift card line (3.3.60). "g10": the campaigns carry their count
+        // (top_campaigns_total) for the Visitors card's "View all" (3.3.62).
+        $cache_key  = 'bp_dash_g10_' . $cache_ver . '_' . $range_key . '_mp' . $exclude_mp_for_key . '_sc' . $shipping_for_key . '_pf' . $fees_for_key . '_tx' . $tax_for_key . '_fl' . $fields_for_key . '_' . $locale_for_key . '_rf' . $focus_for_key . '_fx' . $fx_for_key . '_pe' . ( get_option( 'brikpanel_simple_product_editor', 'yes' ) === 'yes' ? 1 : 0 );
         $cached    = get_transient( $cache_key );
         if ( false !== $cached ) {
             wp_send_json_success( $this->with_data_ver( $this->with_tracking_state( $this->with_today( $cached ) ), $cache_ver ) );
@@ -4502,8 +4543,12 @@ class Brikpanel_Dashboard {
         $sources       = $this->get_traffic_source_breakdown( $start_local, $end_local );
         $top_referrers = $this->get_top_referrers( $start_local, $end_local );
         // Campaigns: orders and revenue from WooCommerce's order attribution,
-        // visits from BrikPanel's own campaign counter.
-        $top_campaigns = $this->get_campaigns( $start_gmt, $end_gmt, $start_local, $end_local, 5, $exclude_mp );
+        // visits from BrikPanel's own campaign counter. The card shows five;
+        // the count is for its "View all" link.
+        $top_campaigns = $this->campaigns_list_query(
+            [ 'start_gmt' => $start_gmt, 'end_gmt' => $end_gmt, 'start_local' => $start_local, 'end_local' => $end_local ],
+            [ 'limit' => 5, 'count' => true, 'exclude_marketplace' => $exclude_mp ]
+        );
 
         // Carts first left in this period, compared with the previous one.
         $abandoned_carts = $this->get_abandoned_carts( $start_gmt, $end_gmt, $prev_start_gmt, $prev_end_gmt );
@@ -4659,7 +4704,9 @@ class Brikpanel_Dashboard {
             'order_devices'    => $order_devices,
             'sources'          => $sources,
             'top_referrers'    => $top_referrers,
-            'top_campaigns'    => $top_campaigns,
+            'top_campaigns'    => $top_campaigns['rows'],
+            // Campaigns of the period in all: the card's "View all" link.
+            'top_campaigns_total' => $top_campaigns['total'],
             'abandoned_carts'  => $abandoned_carts,
             'customer_types'     => $customer_types,
             'subscription_stats' => $subscription_stats,
@@ -5174,10 +5221,68 @@ class Brikpanel_Dashboard {
      * currency. Visits: BrikPanel's own count of visits that landed on a
      * campaign link. The two are matched by name, ignoring case.
      *
-     * @param int $limit Rows to return (the dashboard shows 5, Excel all).
+     * @param int $limit Rows to return (0: all, as the Excel sheet lists them).
      * @return array<int, array{name:string, orders:int, revenue:float, revenue_text:string, visits:int, conversion:float|null}>
      */
     private function get_campaigns( $start_gmt, $end_gmt, $start_local, $end_local, $limit = 5, $exclude_marketplace = false ) {
+        $rows = $this->campaign_rows( $start_gmt, $end_gmt, $start_local, $end_local, $exclude_marketplace );
+        if ( $limit > 0 ) {
+            $rows = array_slice( $rows, 0, $limit );
+        }
+        return $this->format_campaign_rows( $rows );
+    }
+
+    /**
+     * One load of the campaigns list: the Visitors card's first five (with
+     * the period's count, for its "View all" link) or a load of the window
+     * that lists them all (render_pages_window()). The order of
+     * get_campaigns(); a search keeps the campaigns whose name holds it,
+     * ignoring case.
+     *
+     * @param array $dates start_gmt, end_gmt, start_local, end_local.
+     * @param array $args  limit, offset, search, count (also give the total),
+     *                     exclude_marketplace.
+     * @return array{rows: array[], total: int|null, has_more: bool}
+     */
+    private function campaigns_list_query( array $dates, array $args = [] ) {
+        $args   = wp_parse_args(
+            $args,
+            [ 'limit' => 5, 'offset' => 0, 'search' => '', 'count' => false, 'exclude_marketplace' => false ]
+        );
+        $rows   = $this->campaign_rows( $dates['start_gmt'], $dates['end_gmt'], $dates['start_local'], $dates['end_local'], (bool) $args['exclude_marketplace'] );
+        $search = trim( (string) $args['search'] );
+        if ( '' !== $search ) {
+            // The four Turkish i's count as one letter: lower case keeps the
+            // dot of a capital İ as a mark of its own ("i̇ndirim") and turns
+            // a capital I into i, never into ı ("KIŞ" is "kiş", "Kış" is
+            // "kış"). Without that, "indirim" missed "İndirim".
+            $fold   = static function ( $text ) {
+                $text = function_exists( 'brikpanel_strtolower' ) ? brikpanel_strtolower( $text ) : strtolower( (string) $text );
+                return str_replace( [ "\u{0307}", 'ı' ], [ '', 'i' ], $text );
+            };
+            $needle = $fold( $search );
+            $rows   = array_values( array_filter( $rows, static function ( $row ) use ( $fold, $needle ) {
+                return false !== strpos( $fold( $row['key'] ), $needle );
+            } ) );
+        }
+        $total  = count( $rows );
+        $offset = max( 0, (int) $args['offset'] );
+        $page   = array_slice( $rows, $offset, max( 1, (int) $args['limit'] ) );
+        return [
+            'rows'     => $this->format_campaign_rows( $page ),
+            'total'    => $args['count'] ? $total : null,
+            'has_more' => $offset + count( $page ) < $total,
+        ];
+    }
+
+    /**
+     * Every campaign of the period, most revenue first (see get_campaigns()),
+     * with its orders, revenue and visits as numbers, and its name in lower
+     * case as the row's key.
+     *
+     * @return array<int, array{name:string, orders:int, revenue:float, visits:int, key:string}>
+     */
+    private function campaign_rows( $start_gmt, $end_gmt, $start_local, $end_local, $exclude_marketplace = false ) {
         global $wpdb;
 
         $statuses     = brikpanel_paid_order_statuses();
@@ -5261,7 +5366,15 @@ class Brikpanel_Dashboard {
             $by_key[ $key ]['visits'] += (int) $row->hits;
         }
 
-        $rows = array_values( $by_key );
+        // The name in lower case is the row's key: the window loads the list
+        // in parts and finds a row again by it.
+        $rows = [];
+        foreach ( $by_key as $key => $row ) {
+            $row['key'] = (string) $key;
+            $rows[]     = $row;
+        }
+        // Rows equal in all three keep a fixed order (by name), so the
+        // window's next load starts where the last one ended.
         usort( $rows, static function ( $a, $b ) {
             if ( $a['revenue'] !== $b['revenue'] ) {
                 return $b['revenue'] <=> $a['revenue'];
@@ -5269,12 +5382,22 @@ class Brikpanel_Dashboard {
             if ( $a['orders'] !== $b['orders'] ) {
                 return $b['orders'] <=> $a['orders'];
             }
-            return $b['visits'] <=> $a['visits'];
+            if ( $a['visits'] !== $b['visits'] ) {
+                return $b['visits'] <=> $a['visits'];
+            }
+            return strcmp( $a['key'], $b['key'] );
         } );
-        if ( $limit > 0 ) {
-            $rows = array_slice( $rows, 0, $limit );
-        }
+        return $rows;
+    }
 
+    /**
+     * Campaign rows as the dashboard and the Excel sheet show them: revenue
+     * rounded and written in the store's currency, and the conversion rate.
+     *
+     * @param array[] $rows From campaign_rows().
+     * @return array<int, array{name:string, orders:int, revenue:float, revenue_text:string, visits:int, conversion:float|null}>
+     */
+    private function format_campaign_rows( array $rows ) {
         foreach ( $rows as &$row ) {
             $row['revenue']      = round( $row['revenue'], 2 );
             $row['revenue_text'] = $row['orders'] > 0 ? brikpanel_money_text( $row['revenue'] ) : '';

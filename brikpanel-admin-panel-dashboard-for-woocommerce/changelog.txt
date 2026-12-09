@@ -2,6 +2,11 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.62 (2026-12-09) =
+* New: **Customer IP address in Google Sheets.** The Orders tab can include the address each order was placed from. Tick it under Google Sheets > Orders > Show more columns.
+* New: **Every campaign on the dashboard.** When a period has more than five campaigns, Top campaigns shows a "View all" link that lists them all with their orders and revenue, with a search box.
+* Fix: **Leading zeros in Google Sheets.** Phone numbers, postcodes and SKUs that start with 0 keep their zero in the Orders and Products tabs.
+
 = 3.3.61 (2026-12-08) =
 * New: **Sort the products list by its headers.** Click Product, SKU, Price or Date to sort the list, click again to reverse it. The Sort box also offers SKU A-Z and Z-A.
 * New: **Click a brand to see its products.** A brand name in the products list filters the list to that brand, as category names do.

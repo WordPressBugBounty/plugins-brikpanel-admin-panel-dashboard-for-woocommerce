@@ -2646,12 +2646,14 @@
         return li;
     }
 
-    // The three lists of the Products and pages card, as the payload and the
-    // window name them: its rows, the period's count, the "View all" text.
-    var PRODUCT_LISTS = {
+    // The lists the window opens, as the payload and the window name them:
+    // its rows, the period's count, the "View all" text. The three of the
+    // Products and pages card, and the Visitors card's campaigns.
+    var WINDOW_LISTS = {
         sold: { rows: 'top_products', total: 'top_products_total', viewAll: 'products_view_all', count: 'products_count', title: 'list_title_sold', search: 'search_products', unit: 'unit_sold' },
         viewed: { rows: 'most_viewed', total: 'most_viewed_total', viewAll: 'pages_view_all', count: 'pages_count', title: 'list_title_viewed', search: 'search_pages', unit: 'unit_views' },
-        cart: { rows: 'most_cart', total: 'most_cart_total', viewAll: 'products_view_all', count: 'products_count', title: 'list_title_cart', search: 'search_products', unit: 'unit_adds' }
+        cart: { rows: 'most_cart', total: 'most_cart_total', viewAll: 'products_view_all', count: 'products_count', title: 'list_title_cart', search: 'search_products', unit: 'unit_adds' },
+        campaigns: { rows: 'top_campaigns', total: 'top_campaigns_total', viewAll: 'campaigns_view_all', count: 'campaigns_count', title: 'list_title_campaigns', search: 'search_campaigns', unit: '' }
     };
 
     // The card's foot follows its open tab: "View all N products" (or pages)
@@ -2662,7 +2664,7 @@
         if (!viewAllBtn) return;
         var on = card.querySelector('[role="tab"][aria-selected="true"]');
         var view = on ? on.getAttribute('data-bp-dv-tab') : String(card.getAttribute('data-views') || '').split(' ')[0];
-        var list = PRODUCT_LISTS[view];
+        var list = view !== 'campaigns' ? WINDOW_LISTS[view] : null;
         if (!list) {
             viewAllBtn.hidden = true;
             return;
@@ -2704,9 +2706,15 @@
             note.hidden = !text;
         }
 
+        // What the window says when the period has nothing in its list.
+        function emptyText(kind) {
+            if (kind === 'campaigns') return i18n.camp_none || '';
+            return (kind === 'sold' ? emptyReason('orders', 'site') : emptyReason('visits')).text;
+        }
+
         function setSub() {
             var label = st.period && st.period.label ? String(st.period.label) : '';
-            var count = st.total !== null && BF ? BF.count(i18n[PRODUCT_LISTS[st.list].count], st.total) : '';
+            var count = st.total !== null && BF ? BF.count(i18n[WINDOW_LISTS[st.list].count], st.total) : '';
             sub.textContent = label && count && BF ? BF.format(i18n.pages_sub, [label, count]) : (label || count);
         }
 
@@ -2759,20 +2767,24 @@
                     if (data.total !== null && data.total !== undefined) st.total = Number(data.total) || 0;
                     // The bars measure against the list's first row of the period.
                     if (!st.top && !st.search && rows.length) st.top = Number(rows[0].value) || 0;
-                    var unit = i18n[PRODUCT_LISTS[st.list].unit];
+                    var unit = i18n[WINDOW_LISTS[st.list].unit];
                     var frag = document.createDocumentFragment();
                     rows.forEach(function (r) {
                         var key = String(r.key || '');
                         if (!key || st.keys[key]) return;
                         st.keys[key] = true;
                         st.count++;
+                        if (st.list === 'campaigns') {
+                            frag.appendChild(campaignRow({ name: r.title, orders: r.orders, conversion: r.conversion, revenue_text: r.revenue_text }));
+                            return;
+                        }
                         var value = Number(r.value) || 0;
                         frag.appendChild(productRow(String(r.title || ''), value, st.top || value, unit, r.url, st.search ? '' : st.count, String(r.type || '')));
                     });
                     list.appendChild(frag);
                     st.next = Number(data.next) || st.next + rows.length;
                     moreBtn.hidden = !data.has_more;
-                    setNote(st.count ? '' : (st.search ? i18n.pages_no_match : (st.list === 'sold' ? emptyReason('orders', 'site') : emptyReason('visits')).text));
+                    setNote(st.count ? '' : (st.search ? i18n.pages_no_match : emptyText(st.list)));
                     setSub();
                 })
                 .catch(function (err) {
@@ -2796,13 +2808,17 @@
         function open(opener) {
             var p = lastData && lastData.period ? lastData.period : null;
             var kind = opener.getAttribute('data-bp-dv-list');
-            kind = PRODUCT_LISTS[kind] ? kind : 'viewed';
+            kind = WINDOW_LISTS[kind] ? kind : 'viewed';
             var same = kind === st.list && st.period && p && st.period.from_iso === p.from_iso && st.period.to_iso === p.to_iso;
             st.opener = opener;
             st.period = p;
             st.list = kind;
-            if (title) title.textContent = i18n[PRODUCT_LISTS[kind].title] || '';
-            input.placeholder = i18n[PRODUCT_LISTS[kind].search] || '';
+            // Campaign rows are the card's (name, orders, revenue), not the
+            // products' grid of rank, tile, bar and count.
+            list.classList.toggle('bp-dv-plist', kind !== 'campaigns');
+            list.classList.toggle('bp-dv-camps', kind === 'campaigns');
+            if (title) title.textContent = i18n[WINDOW_LISTS[kind].title] || '';
+            input.placeholder = i18n[WINDOW_LISTS[kind].search] || '';
             input.setAttribute('aria-label', input.placeholder);
             if (!same || !st.count) {
                 st.search = '';
@@ -3004,6 +3020,7 @@
                 if (!panel.hidden) drawVisitorsPanel(panel, d);
                 else panel.setAttribute('data-bp-dv-stale', '1');
             });
+            updateCampaignsLinks(card);
             if (allowPlay !== false) {
                 schedulePlay(card, function () { playVisitorsPanel(card); });
             }
@@ -3087,16 +3104,41 @@
             showEmpty(slot, { text: i18n.camp_none || '', note: '', preset: '' });
             return;
         }
-        slot.innerHTML = '<ul class="bp-dv-camps">' + list.map(function (c) {
-            var orders = BF ? BF.count(i18n.camp_orders, Number(c.orders) || 0) : String(Number(c.orders) || 0);
-            var meta = orders;
-            if (c.conversion !== null && c.conversion !== undefined && BF) {
-                meta = BF.format(i18n.camp_meta || '', [orders, fmtPct(Number(c.conversion), 1)]);
-            }
-            return '<li><span class="bp-dv-camp" dir="auto" title="' + escapeAttr(c.name || '') + '">' + escapeHtml(c.name || '') + '</span>' +
-                '<span class="bp-dv-cmeta"><bdi>' + escapeHtml(meta) + '</bdi></span>' +
-                '<span class="bp-dv-crev"><bdi>' + escapeHtml(c.revenue_text || '—') + '</bdi></span></li>';
-        }).join('') + '</ul>';
+        var ul = document.createElement('ul');
+        ul.className = 'bp-dv-camps';
+        list.forEach(function (c) { ul.appendChild(campaignRow(c)); });
+        slot.textContent = '';
+        slot.appendChild(ul);
+    }
+
+    // One campaign: its name, orders and conversion rate, and revenue. The
+    // card's rows and the list window's.
+    function campaignRow(c) {
+        var name = String(c.name || '');
+        var orders = BF ? BF.count(i18n.camp_orders, Number(c.orders) || 0) : String(Number(c.orders) || 0);
+        var meta = orders;
+        if (c.conversion !== null && c.conversion !== undefined && BF) {
+            meta = BF.format(i18n.camp_meta || '', [orders, fmtPct(Number(c.conversion), 1)]);
+        }
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="bp-dv-camp" dir="auto" title="' + escapeAttr(name) + '">' + escapeHtml(name) + '</span>' +
+            '<span class="bp-dv-cmeta"><bdi>' + escapeHtml(meta) + '</bdi></span>' +
+            '<span class="bp-dv-crev"><bdi>' + escapeHtml(c.revenue_text || '—') + '</bdi></span>';
+        return li;
+    }
+
+    // "View all" beside the campaign lists' headings, once the period has
+    // more campaigns than the card lists; it opens the list window
+    // (initPagesWindow()). Its words stay "View all"; screen readers hear
+    // the count.
+    function updateCampaignsLinks(card) {
+        var total = lastData ? Number(lastData.top_campaigns_total) || 0 : 0;
+        var shown = lastData && Array.isArray(lastData.top_campaigns) ? lastData.top_campaigns.length : 0;
+        var hasWindow = !!document.getElementById('bp-dv-pages');
+        card.querySelectorAll('.bp-dv-camps-all').forEach(function (campsAll) {
+            campsAll.hidden = !hasWindow || total <= shown;
+            if (BF && !campsAll.hidden) campsAll.setAttribute('aria-label', BF.count(i18n.campaigns_view_all, total));
+        });
     }
 
     function playVisitorsPanel(card) {

@@ -2404,6 +2404,12 @@ class Brikpanel_Sheets_Order_Sync {
 			case 'coupon_codes':         return implode( ', ', array_map( 'brikpanel_plain_name', $order->get_coupon_codes() ) );
 			case 'customer_note':        return (string) $order->get_customer_note();
 			case 'customer_id':          return (int) $order->get_customer_id();
+			case 'customer_ip':
+				// Sent as text (the leading quote, which Sheets hides): rows go
+				// in as typed, and a sheet whose language groups thousands with
+				// dots reads "185.220.101.134" as the number 185220101134.
+				$ip = (string) $order->get_customer_ip_address();
+				return '' === $ip ? '' : "'" . $ip;
 			case 'shipping_method':      return brikpanel_plain_label( (string) $order->get_shipping_method() ); // comma-joined titles
 			case 'order_cogs_total':     return round( $this->order_cogs_total( $order ), 2 );
 

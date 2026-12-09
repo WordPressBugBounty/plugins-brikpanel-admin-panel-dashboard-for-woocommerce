@@ -153,6 +153,14 @@ class Brikpanel_Sheets_Client {
 	 * stores values as text and is not vulnerable. Numeric values (int/float)
 	 * are left alone so date/number auto-parsing still works.
 	 *
+	 * The same quote keeps a string of digits that starts with 0 as it is:
+	 * typed into Sheets, "05321234567" becomes the number 5321234567, a
+	 * postcode "02108" becomes 2108, an SKU "007" becomes 7 (measured on 9
+	 * December 2026). Other digit strings stay numbers, so order numbers and
+	 * counts still sort as numbers; past 15 digits Sheets keeps them as text
+	 * by itself. Callers that fingerprint a row (the products pull) hash the
+	 * row before it gets here, and hash_row() reads "007" and 7 alike.
+	 *
 	 * Also enforces Sheets' 50,000-char-per-cell limit so a runaway customer
 	 * note doesn't fail the whole batch with INVALID_ARGUMENT.
 	 *
@@ -183,6 +191,8 @@ class Brikpanel_Sheets_Client {
 				}
 				$first = $cell[0];
 				if ( $first === '=' || $first === '+' || $first === '-' || $first === '@' || $first === "\t" || $first === "\r" ) {
+					$rows[ $r ][ $c ] = "'" . $cell;
+				} elseif ( $first === '0' && isset( $cell[1] ) && preg_match( '/^[0-9]+$/', $cell ) ) {
 					$rows[ $r ][ $c ] = "'" . $cell;
 				}
 			}

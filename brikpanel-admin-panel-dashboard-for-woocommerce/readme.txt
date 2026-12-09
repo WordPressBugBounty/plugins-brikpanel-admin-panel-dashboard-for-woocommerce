@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.61
+Stable tag: 3.3.62
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,11 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.62 (2026-12-09) =
+* New: **Customer IP address in Google Sheets.** The Orders tab can include the address each order was placed from. Tick it under Google Sheets > Orders > Show more columns.
+* New: **Every campaign on the dashboard.** When a period has more than five campaigns, Top campaigns shows a "View all" link that lists them all with their orders and revenue, with a search box.
+* Fix: **Leading zeros in Google Sheets.** Phone numbers, postcodes and SKUs that start with 0 keep their zero in the Orders and Products tabs.
+
 = 3.3.61 (2026-12-08) =
 * New: **Sort the products list by its headers.** Click Product, SKU, Price or Date to sort the list, click again to reverse it. The Sort box also offers SKU A-Z and Z-A.
 * New: **Click a brand to see its products.** A brand name in the products list filters the list to that brand, as category names do.
@@ -570,10 +575,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Column choices in Screen Options are kept.** Turning a column on and quickly off again no longer brings it back after a reload.
 * Fix: **Google Sheets no longer misses product changes.** A product changed while a sync was running, or among more than 250 changed at once, now reaches the sheet right away. Category changes that do not save the product, such as bulk category actions and renamed categories, update the sheet too.
 * Fix: **Two-way product sync without a stock column.** Price, cost and status edits in the sheet now apply even when the Products tab has no Stock or Stock status column. The tab's help texts now name every column that syncs back.
-
-= 3.3.56 (2026-11-23) =
-* New: **Free help before you deactivate.** When you deactivate BrikPanel because something did not work, it conflicted with another plugin or it slowed down your site, the window now offers free help on the support forum. "A feature I need is missing" links there too, to ask for it.
-* New: **A support button in the top bar.** The headset button between Create and the order bell opens the support forum in a new tab. Turn it off or hide it from some roles in WooCommerce → Settings → BrikPanel → Dashboard → Top bar items.
-* New: **"Where did you first hear about BrikPanel?"** On new installs, the welcome tour's last screen asks this once per site. Nothing is sent unless you tap an answer.
-* Fix: **WhatsApp buttons on PagBank orders.** PagBank's official plugin keeps the customer's mobile in its own "Celular" field and leaves WooCommerce's phone empty, so the WhatsApp buttons did not show. The orders list, the order screen and the customer page now use that number when the phone is empty.
-* Fix: **WhatsApp links for Brazil's area code 55.** A number such as (55) 99123-4567 lost Brazil's country code in the link. It now opens the right chat.

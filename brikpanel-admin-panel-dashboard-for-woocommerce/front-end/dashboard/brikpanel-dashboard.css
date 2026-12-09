@@ -4956,6 +4956,69 @@ button.brikpanel-country-row:focus-visible .bp-loc-mapicon,
     text-overflow: ellipsis;
 }
 
+/* "View all" at the end of a campaign list's heading line (the Top campaigns
+   tab, the Sources tab's campaign column; render_campaigns_view_all()). The
+   line stays one line: short of room, the heading's words are cut with "…"
+   first, so the card is no taller than without the link. */
+.bp-dv-camps-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-bottom: 0.5rem;
+}
+
+.bp-dv-camps-head .bp-dv-h3 {
+    min-width: 0;
+    margin: 0;
+}
+
+.bp-dv-camps-h {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bp-dv-camps-all {
+    margin-inline-start: auto;
+}
+
+/* The list window's campaign rows: the card's, one line, sharing the list's
+   columns (subgrid) so orders and revenue line up from row to row; on a
+   phone the orders go under the name and the revenue stays at the end. */
+.bp-dv-pages-list.bp-dv-camps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    column-gap: 1rem;
+}
+
+.bp-dv-pages-list.bp-dv-camps li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+}
+
+@media (max-width: 600px) {
+    .bp-dv-pages-list.bp-dv-camps {
+        grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
+    .bp-dv-pages-list.bp-dv-camps li {
+        row-gap: 0.125rem;
+    }
+
+    .bp-dv-pages-list.bp-dv-camps .bp-dv-cmeta {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .bp-dv-pages-list.bp-dv-camps .bp-dv-crev {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
+}
+
 /* ---- Customers (new and returning, segments in three groups) ---- */
 .bp-dv-cust-body {
     justify-content: flex-start;
