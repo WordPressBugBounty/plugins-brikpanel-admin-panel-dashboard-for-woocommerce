@@ -233,6 +233,12 @@
     // ------------------------------------------------------------------
 
     var audio = null;
+    // True from a play() this script asked for until the chime ends or hush()
+    // stops it. A start the browser makes on its own is stopped at once.
+    var wanted = false;
+    // Each unlock and each chime takes a turn: an unlock that settles after a
+    // chime started must not stop that chime.
+    var turns = 0;
     if (enableSound && cfg.soundUrl) {
         try {
             // Nothing is downloaded until the first tap (unlockAudio() plays it
@@ -242,7 +248,33 @@
             audio.preload = 'none';
             audio.src = cfg.soundUrl;
             audio.volume = volume;
+            // Muted whenever no order is ringing; playSound() unmutes it.
+            audio.muted = true;
+            audio.addEventListener('playing', function () {
+                if (!wanted) hush();
+            });
+            audio.addEventListener('ended', function () {
+                if (!audio.ended) return; // a new chime already started over
+                wanted = false;
+                audio.muted = true;
+            });
         } catch (e) { audio = null; }
+    }
+
+    // Stops the chime and keeps it muted until the next order. Chrome pauses a
+    // player that has not loaded its file yet when its tab goes to the
+    // background, and starts it again by itself when the tab comes back. The
+    // silent play of unlockAudio() then rang the cash register with no order
+    // when the tap that started it opened the store in a new tab (the top
+    // bar's "View store"). Muted and stopped, nothing of that is heard.
+    function hush() {
+        wanted = false;
+        if (!audio) return;
+        try {
+            audio.muted = true;
+            audio.pause();
+            audio.currentTime = 0;
+        } catch (e) { /* ignore */ }
     }
 
     var unlocked = false;
@@ -254,7 +286,9 @@
     function onGesture(e) {
         if (e && e.type === 'keydown' && IGNORED_KEYS.indexOf(e.key) !== -1) return;
         disarmUnlock();
-        unlockAudio();
+        // A chime already played here: the page may play, and the silent
+        // unlock would stop a chime that is still ringing.
+        if (!unlocked) unlockAudio();
     }
 
     // Browsers (and iPhones above all) let a page play sound only after a tap
@@ -278,37 +312,34 @@
 
     function unlockAudio() {
         if (!audio) return;
-        var reset = function () {
-            try {
-                audio.pause();
-                audio.currentTime = 0;
-            } catch (e) { /* ignore */ }
-            audio.muted = false;
+        var turn = ++turns;
+        var settle = function (ok) {
+            // An order rang in the meantime: its chime plays on.
+            if (turn !== turns) return;
+            hush();
+            if (ok) unlocked = true;
+            else armUnlock();
         };
         try {
+            wanted = true;
             audio.muted = true;
             var p = audio.play();
             if (p && typeof p.then === 'function') {
-                p.then(function () {
-                    reset();
-                    unlocked = true;
-                }, function () {
-                    audio.muted = false;
-                    armUnlock();
-                });
+                p.then(function () { settle(true); }, function () { settle(false); });
             } else {
-                reset();
-                unlocked = true;
+                settle(true);
             }
         } catch (e) {
-            audio.muted = false;
+            settle(false);
         }
     }
 
     // Resolves true when the sound really started.
     function playSound() {
         if (!enableSound || !audio) return Promise.resolve(false);
+        var turn = ++turns;
         try {
+            wanted = true;
             audio.muted = false;
             audio.currentTime = 0;
             audio.volume = volume;
@@ -318,7 +349,11 @@
                     unlocked = true;
                     return true;
                 }, function () {
-                    // Blocked until the next tap or key press: wait for it.
+                    // Blocked until the next tap or key press, or stopped by
+                    // the browser in a background tab, which would start it
+                    // again by itself later: silence it and wait for the tap.
+                    // The order goes back to the card, which plays it.
+                    if (turn === turns) hush();
                     unlocked = false;
                     armUnlock();
                     return false;
@@ -326,6 +361,7 @@
             }
             return Promise.resolve(true);
         } catch (e) {
+            hush();
             return Promise.resolve(false);
         }
     }

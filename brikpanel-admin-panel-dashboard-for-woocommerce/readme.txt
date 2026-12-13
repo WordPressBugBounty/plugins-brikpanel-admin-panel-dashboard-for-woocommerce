@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.62
+Stable tag: 3.3.63
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,14 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.63 (2026-12-12) =
+* Fix: **No order sound without an order.** After opening your store in a new tab, for example with View store in the top bar, Chrome could play the new order sound when you came back to BrikPanel, with no new order.
+* Fix: **Google Sheets no longer changes the wrong product.** When both the SKU and the name in a Products tab row differ from the product with that row's ID, for example in a tab shared by two stores, the row is skipped when the sheet's edits are read, and the Sheets log says so.
+* Fix: **A courier fee typed on an order is not counted twice.** With "Subtract shipping cost from Net profit" on, an order with a "Paid to the courier" amount no longer also gets the "Orders shipped free" cost from Expenses.
+* Fix: **Rank Math scores match WooCommerce's screen.** In BrikPanel's product editor, Rank Math's SEO analysis now includes the short description, so the score is the same as on WooCommerce's own product screen. Rank Math's SEO Details column in the products list is now wide enough to keep rows short.
+* Fix: **Even boxes on the order screen.** Every box and dropdown on the order edit screen has the same height, on phones too, and the Order actions and Payment method dropdowns show their arrow again.
+* Fix: **WooCommerce's Payments menu item on WordPress 7.2.** It shows BrikPanel's payments icon and no longer causes a failed request on every admin page.
+
 = 3.3.62 (2026-12-09) =
 * New: **Customer IP address in Google Sheets.** The Orders tab can include the address each order was placed from. Tick it under Google Sheets > Orders > Show more columns.
 * New: **Every campaign on the dashboard.** When a period has more than five campaigns, Top campaigns shows a "View all" link that lists them all with their orders and revenue, with a search box.
@@ -565,13 +573,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Shipped orders stay in your figures.** Shipping statuses that other plugins add, such as "Shipped" or "Delivered", now count in Revenue, Orders and Profit once their orders turn out to be sales. Statuses that mean the order did not go through are left out, and a status you remove from the list is never added back.
 * Fix: **The order summary prints a shared address once.** When billing and shipping are the same, it prints under "Billing and shipping address". A SKU next to a long product name no longer breaks in the middle.
 * Fix: **Nothing of BrikPanel shows while it is switched off.** The WhatsApp column, the Orders explorer link and the "Search BrikPanel" item no longer appear on WooCommerce's own screens.
-
-= 3.3.57 (2026-11-24) =
-* New: **Product categories in Google Sheets.** The Products tab has a new "Categories" column and the Orders tab a "Product categories" column. A variation row shows its parent product's categories.
-* New: **Publish or draft many products at once.** The Bulk update window has a new Status group with "Publish" and "Set as draft", for selected products, a category or the whole store.
-* New: **Bulk actions on everything the filters show.** Bulk update and Bulk delete can apply to "All products matching the current filters", on every page of the list.
-* New: **Products per page in Screen Options.** On the products list, each user can pick 10, 20, 50 or 100 products per page. Users who never pick keep the number from the settings.
-* Fix: **Publishing a trashed product restores it properly.** A trashed variable product now comes back with its variations. In the Trash tab, the selection bar shows "Restore" instead of "Move to trash".
-* Fix: **Column choices in Screen Options are kept.** Turning a column on and quickly off again no longer brings it back after a reload.
-* Fix: **Google Sheets no longer misses product changes.** A product changed while a sync was running, or among more than 250 changed at once, now reaches the sheet right away. Category changes that do not save the product, such as bulk category actions and renamed categories, update the sheet too.
-* Fix: **Two-way product sync without a stock column.** Price, cost and status edits in the sheet now apply even when the Products tab has no Stock or Stock status column. The tab's help texts now name every column that syncs back.

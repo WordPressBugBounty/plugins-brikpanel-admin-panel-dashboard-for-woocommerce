@@ -1290,6 +1290,14 @@ class Brikpanel_Sheets_Products_Sync {
 		$snapshots = self::snapshot_prefetch( $row_ids );
 		$col_count = count( $columns );
 
+		// SKU and name tell whether a row still describes the product with its
+		// ID (row_is_this_product). Without both columns there is no safe way
+		// to tell, and every row is trusted as before.
+		$identity_cols = ( isset( $col_map['sku'], $col_map['name'] ) )
+			? [ 'sku' => (int) $col_map['sku'], 'name' => (int) $col_map['name'] ]
+			: [];
+		$foreign_rows  = [];
+
 		foreach ( $rows as $row_index => $row ) {
 			// One row must not stop the pull: a product another plugin's save
 			// hook throws on, or a value WooCommerce refuses, is logged and the
@@ -1332,6 +1340,19 @@ class Brikpanel_Sheets_Products_Sync {
 				// The product's own copy of the snapshot decides from here, as before.
 				$snapshot_hash = (string) $this->get_product_meta( $product, self::META_SNAPSHOT_HASH );
 				if ( $snapshot_hash !== '' && $snapshot_hash === $row_hash ) {
+					continue;
+				}
+
+				// A row whose SKU and name both belong to another product is not
+				// this product's row. Product IDs differ from store to store, so
+				// a second store reading the first store's tab finds its own,
+				// unrelated products behind the first store's IDs: on 12 December
+				// 2026 a test store changed the prices and stock of 21 of them
+				// that way, while its T-shirt with the same SKU stayed untouched.
+				// Leave such a row alone and do not re-push it either, or this
+				// store would overwrite the other store's row with its product.
+				if ( $identity_cols && ! $this->row_is_this_product( $row_values, $identity_cols, $product ) ) {
+					$foreign_rows[] = $row_index + 2; // The read starts at row 2.
 					continue;
 				}
 
@@ -1656,14 +1677,68 @@ class Brikpanel_Sheets_Products_Sync {
 			}
 		}
 
+		// One line per poll, the same text while the same rows stay foreign, so
+		// the log folds a scheduled pull's repeats into one entry.
+		if ( $foreign_rows ) {
+			$shown = array_slice( $foreign_rows, 0, 10 );
+			Brikpanel_Sheets_Logger::log(
+				'products',
+				sprintf(
+					'Pull skipped %1$d row(s) whose SKU and name belong to another product with the same ID (row %2$s%3$s). Is this tab shared with another store? Each store needs its own tab.',
+					count( $foreign_rows ),
+					implode( ', ', $shown ),
+					count( $foreign_rows ) > count( $shown ) ? ', ...' : ''
+				)
+			);
+		}
+
 		update_option( self::OPT_LAST_PULL, [
 			'ts'        => time(),
 			'checked'   => $checked,
 			'applied'   => $applied,
 			'conflicts' => $conflicts,
+			'foreign'   => count( $foreign_rows ),
 		], false );
 
-		return [ 'checked' => $checked, 'applied' => $applied, 'conflicts' => $conflicts ];
+		return [ 'checked' => $checked, 'applied' => $applied, 'conflicts' => $conflicts, 'foreign' => count( $foreign_rows ) ];
+	}
+
+	/**
+	 * Whether a pulled row still describes this product: its SKU or its name is
+	 * what the push writes for the product. Only both differing makes the row
+	 * another product's. One changed cell is the merchant's own edit (names are
+	 * often retyped in the sheet, an SKU cell now and then) or a value the next
+	 * push refreshes, and its stock and price edits must still apply.
+	 *
+	 * @param array      $row           Pulled row, padded to the column count.
+	 * @param array      $identity_cols { 'sku' => index, 'name' => index }
+	 * @param WC_Product $product
+	 * @return bool
+	 */
+	private function row_is_this_product( array $row, array $identity_cols, $product ) {
+		foreach ( $identity_cols as $col => $index ) {
+			if ( self::same_cell( $row[ $index ] ?? '', $this->resolve_column_value( $col, $product ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A cell read back from the sheet against the value the push writes. The
+	 * rows are written as typed input, so Google turns digit strings into
+	 * numbers ("007" comes back 7 on sheets filled before 3.3.62): compare
+	 * numbers as numbers, the same way hash_row() does.
+	 *
+	 * @param mixed $sheet
+	 * @param mixed $store
+	 * @return bool
+	 */
+	private static function same_cell( $sheet, $store ) {
+		if ( is_numeric( $sheet ) && is_numeric( $store ) ) {
+			return (float) $sheet === (float) $store;
+		}
+		return trim( (string) $sheet ) === trim( (string) $store );
 	}
 
 	/**

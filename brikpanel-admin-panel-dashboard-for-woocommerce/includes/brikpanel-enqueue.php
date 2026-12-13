@@ -2815,6 +2815,49 @@ function brikpanel_enqueue_woo_assets($hook) {
                 wp_deregister_script('rank-math-acf-post-analysis');
             }
 
+            // Rank Math's WooCommerce add-on (`rank-math-description-analysis`)
+            // adds the product's short description to the SEO analysis. It was
+            // written for WooCommerce's own product screen, which always
+            // carries WordPress's classic editor, so its start-up calls
+            // `tinymce.on('AddEditor', ...)` without checking that TinyMCE is
+            // there. This editor does not load TinyMCE (the descriptions are
+            // our own editors), so that call threw, the add-on never registered
+            // its content filter, and the short description dropped out of the
+            // analysis: same product and keyword, a lower score here than on
+            // WooCommerce's screen (52 instead of 64 with Rank Math 1.0.284),
+            // and the lower score was the one saved and shown in the products
+            // list.
+            //
+            // Loading TinyMCE for one call would add the whole classic editor
+            // to every product screen. The add-on only needs an empty TinyMCE
+            // (no editors, none active) while it starts, a state its own code
+            // already handles; it then reads the short description from
+            // #excerpt, which the SEO bridge keeps in step with our field. So a
+            // stand-in goes up in a ready callback queued just before the
+            // add-on's and comes down in one queued just after it: the add-on
+            // starts cleanly and no other script ever sees the stand-in. A page
+            // that really has TinyMCE is left as it is.
+            //
+            // The add-on appends the short description straight onto the
+            // description (filter priority 11). On WooCommerce's screen both
+            // come out of TinyMCE wrapped in <p>, so they never touch; here they
+            // can be the plain text of our fields, and "leo." + "Our" counted as
+            // one word. A line break in front (priority 10) keeps them apart, so
+            // both screens count the same words.
+            if (wp_script_is('rank-math-description-analysis', 'enqueued')) {
+                wp_add_inline_script(
+                    'rank-math-description-analysis',
+                    'window.jQuery && jQuery(function () { if (typeof window.tinymce === "undefined") { window.tinymce = { brikpanelStandIn: true, editors: {}, activeEditor: null, on: function () {}, off: function () {}, get: function () { return null; } }; } });',
+                    'before'
+                );
+                wp_add_inline_script(
+                    'rank-math-description-analysis',
+                    'window.jQuery && jQuery(function () { if (window.tinymce && window.tinymce.brikpanelStandIn) { try { delete window.tinymce; } catch (e) { window.tinymce = undefined; } } });'
+                    . ' if (window.wp && wp.hooks && typeof wp.hooks.addFilter === "function") { wp.hooks.addFilter("rank_math_content", "brikpanel/short-description-gap", function (content) { return (typeof content === "string" && content !== "" && !/[\\s>]$/.test(content)) ? content + "\\n" : content; }, 10); }',
+                    'after'
+                );
+            }
+
             // SEOPress: `seopress-pre-publish-checklist` is a block-editor
             // panel whose whole body is a `wp.plugins.registerPlugin()` call,
             // and SEOPress enqueues it with an EMPTY dependency array. Nothing

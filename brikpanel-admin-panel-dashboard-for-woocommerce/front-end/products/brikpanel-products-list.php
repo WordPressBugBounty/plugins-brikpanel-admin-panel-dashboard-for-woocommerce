@@ -124,6 +124,13 @@ class Brikpanel_Products_List {
                     'default' => false,
                     'extra'   => true,
                 ];
+                // Rank Math's "SEO Details" cell is four short lines (score,
+                // focus keyword, schema, links). At the width an unsized
+                // column got here (about 110 px at 1440) each line wrapped
+                // in two and every row grew about four times taller.
+                if ('rank_math_seo_details' === $col_id) {
+                    $defs[$col_id]['width'] = '190px';
+                }
             }
         }
 

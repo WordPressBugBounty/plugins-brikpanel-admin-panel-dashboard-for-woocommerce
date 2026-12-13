@@ -401,14 +401,21 @@ body.bp-order-tabs {
 	font-weight: 550;
 }
 
+/* The box height and corners of every other field (it was 32px with 6px
+   corners); the button beside it matches. */
 .brikpanel-modern-edit.bp-order-tabs #woocommerce-order-notes div.add_note .order_note_visibility select {
+	box-sizing: border-box;
 	width: auto !important;
 	min-width: 200px;
 	max-width: 100%;
-	height: 32px;
-	min-height: 32px;
-	padding: 0 28px 0 10px !important;
-	font-size: .8125rem !important;
+	height: var(--brikpanel-control-h, 2.5rem);
+	min-height: var(--brikpanel-control-h, 2.5rem);
+	margin: 0;
+	padding: 0 28px 0 12px !important;
+	border-radius: var(--brikpanel-control-radius, .5rem) !important;
+	font-size: .875rem !important;
+	line-height: 1.5;
+	vertical-align: top;
 }
 
 .brikpanel-modern-edit.bp-order-tabs #woocommerce-order-notes div.add_note .add_note_email_settings {
@@ -422,9 +429,11 @@ body.bp-order-tabs {
 
 .brikpanel-modern-edit.bp-order-tabs #woocommerce-order-notes div.add_note .add_note_actions .button {
 	width: auto !important;
-	height: 32px;
-	min-height: 32px;
-	padding: 0 14px !important;
+	height: var(--brikpanel-control-h, 2.5rem);
+	min-height: var(--brikpanel-control-h, 2.5rem);
+	margin: 0 !important;
+	padding: 0 16px !important;
+	border-radius: var(--brikpanel-control-radius, .5rem) !important;
 	font-size: .8125rem !important;
 	line-height: 1 !important;
 }
@@ -1359,11 +1368,14 @@ body.bp-order-tabs {
 	padding: 0 !important;
 }
 
+/* No gap between the label and the boxes: the label's own bottom margin is
+   the space, as in Status and Customer beside it (a row gap put the date
+   boxes 4px lower than theirs). */
 .brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general > p.form-field:first-of-type {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 4px;
+	gap: 0 4px;
 }
 
 .brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general > p.form-field:first-of-type > label {
@@ -1376,13 +1388,26 @@ body.bp-order-tabs {
 	min-width: 0;
 }
 
+/* Two digits, centred, without the up/down arrows: in Firefox the arrows sat
+   on the second digit ("5" of "56" was cut). The arrow keys still count. */
 .brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general input.hour,
 .brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general input.minute {
 	flex: 0 0 46px;
 	width: 46px !important;
 	min-width: 0;
-	padding-left: 8px !important;
+	padding-left: 4px !important;
 	padding-right: 4px !important;
+	text-align: center;
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+
+.brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general input.hour::-webkit-inner-spin-button,
+.brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general input.hour::-webkit-outer-spin-button,
+.brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general input.minute::-webkit-inner-spin-button,
+.brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column_general input.minute::-webkit-outer-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
 }
 
 /* The address fields are floated; clear them so what follows starts below.
@@ -1414,9 +1439,10 @@ body.bp-order-tabs {
 	border-radius: .5rem;
 }
 
-/* Customer picker: the clear cross sits before the arrow, not on top of it. */
+/* Customer picker: the clear cross sits before the arrow, not on top of it
+   (in right-to-left languages too, where the arrow is on the left). */
 .brikpanel-modern-edit.bp-order-tabs #order_data .select2-selection__clear {
-	margin-right: 20px !important;
+	margin-inline-end: 20px !important;
 }
 
 .brikpanel-modern-edit.bp-order-tabs #order_data .order_data_column > h3 {
@@ -1603,7 +1629,25 @@ body.bp-order-tabs {
 	max-width: 480px;
 }
 
+/* The product search: the box height and corners of the other fields. */
+.brikpanel-modern-edit.bp-order-tabs #woocommerce-order-downloads p.buttons .select2-selection--multiple {
+	box-sizing: border-box;
+	min-height: var(--brikpanel-control-h, 2.5rem);
+	border-radius: var(--brikpanel-control-radius, .5rem);
+}
+
+/* Select2 sizes its search box from the width it measured when the page
+   opened, while the More tab was hidden: the hint was cut ("Search for a
+   downloadabl"). The box takes the line instead. */
+.brikpanel-modern-edit.bp-order-tabs #woocommerce-order-downloads p.buttons .select2-search--inline,
+.brikpanel-modern-edit.bp-order-tabs #woocommerce-order-downloads p.buttons .select2-search--inline .select2-search__field {
+	width: 100% !important;
+}
+
 .brikpanel-modern-edit.bp-order-tabs #woocommerce-order-downloads .button.grant_access {
+	box-sizing: border-box;
+	height: var(--brikpanel-control-h, 2.5rem);
+	min-height: var(--brikpanel-control-h, 2.5rem);
 	margin: 0 !important;
 }
 

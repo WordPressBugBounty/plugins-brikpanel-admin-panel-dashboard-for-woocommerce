@@ -2097,6 +2097,30 @@ function brikpanel_profit_scoped_order_count( $scope, $start_gmt, $end_gmt, $exc
 			   AND CAST(COALESCE(NULLIF(bpshc.meta_value, ''), '0') AS DECIMAL(20,4)) = 0
 			   AND SUBSTRING_INDEX(COALESCE(bpshm.meta_value, ''), ':', 1) <> 'local_pickup'
 		)";
+
+		// An order whose courier fee was typed in by hand ("Paid to the courier"
+		// on the order screen) already pays that exact fee through
+		// brikpanel_profit_shipping_cost(). Counting it here as well charged the
+		// same parcel's courier twice (12 Dec 2026: a typed 80 plus a 5 "Orders
+		// shipped free" cost booked 85 for one order). The typed figure wins, the
+		// same way it wins over the charged amount there, a stored '0' included.
+		// Only while that setting is on: with it off the typed figure is ignored,
+		// so this cost must still count the order. Same first-row rule as the
+		// shipping-cost join, so the two can never disagree about whether an
+		// order carries a typed fee.
+		if ( function_exists( 'brikpanel_shipping_cost_enabled' ) && brikpanel_shipping_cost_enabled() ) {
+			$ov_scope = $is_hpos ? 'order' : 'post';
+			$ov_table = brikpanel_sql_meta_table( $ov_scope );
+			$preds[]  = "NOT EXISTS (
+				SELECT 1
+				  FROM {$ov_table['table']} bpov
+				 WHERE bpov.{$ov_table['object']} = {$oid}
+				   AND bpov.meta_key = %s
+				   AND bpov.meta_value <> ''
+				   AND " . brikpanel_sql_first_meta_guard( $ov_scope, 'bpov' ) . '
+			)';
+			$pargs[]  = BRIKPANEL_SHIPPING_COST_META;
+		}
 	} elseif ( 0 === strpos( (string) $scope, 'shipping_class:' ) ) {
 		$map  = brikpanel_shipping_class_ttid_map();
 		$ttid = (int) ( $map[ (int) substr( (string) $scope, 15 ) ] ?? 0 );
@@ -2208,7 +2232,9 @@ function brikpanel_per_order_scope_label( $scope ) {
  * therefore ranked by amount and each one counts only the orders no
  * higher-ranked class row already claimed. "Every order" and "Orders shipped
  * free" costs stack on top independently, because a free-shipping courier fee and a
- * bulky box are two different real costs on the same parcel.
+ * bulky box are two different real costs on the same parcel. An order whose
+ * courier fee was typed in on the order screen is left out of "Orders shipped
+ * free": that typed fee already reaches Net profit as its shipping cost.
  *
  * Multi-currency: NO conversion is applied, and this is the one place the
  * treatment differs from brikpanel_profit_shipping_cost(). That figure reads a

@@ -2,6 +2,14 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.63 (2026-12-12) =
+* Fix: **No order sound without an order.** After opening your store in a new tab, for example with View store in the top bar, Chrome could play the new order sound when you came back to BrikPanel, with no new order.
+* Fix: **Google Sheets no longer changes the wrong product.** When both the SKU and the name in a Products tab row differ from the product with that row's ID, for example in a tab shared by two stores, the row is skipped when the sheet's edits are read, and the Sheets log says so.
+* Fix: **A courier fee typed on an order is not counted twice.** With "Subtract shipping cost from Net profit" on, an order with a "Paid to the courier" amount no longer also gets the "Orders shipped free" cost from Expenses.
+* Fix: **Rank Math scores match WooCommerce's screen.** In BrikPanel's product editor, Rank Math's SEO analysis now includes the short description, so the score is the same as on WooCommerce's own product screen. Rank Math's SEO Details column in the products list is now wide enough to keep rows short.
+* Fix: **Even boxes on the order screen.** Every box and dropdown on the order edit screen has the same height, on phones too, and the Order actions and Payment method dropdowns show their arrow again.
+* Fix: **WooCommerce's Payments menu item on WordPress 7.2.** It shows BrikPanel's payments icon and no longer causes a failed request on every admin page.
+
 = 3.3.62 (2026-12-09) =
 * New: **Customer IP address in Google Sheets.** The Orders tab can include the address each order was placed from. Tick it under Google Sheets > Orders > Show more columns.
 * New: **Every campaign on the dashboard.** When a period has more than five campaigns, Top campaigns shows a "View all" link that lists them all with their orders and revenue, with a search box.

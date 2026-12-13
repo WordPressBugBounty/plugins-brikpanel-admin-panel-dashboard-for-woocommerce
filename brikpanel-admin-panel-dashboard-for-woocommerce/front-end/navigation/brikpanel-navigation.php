@@ -1975,6 +1975,15 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			} elseif ( str_starts_with( $item[6], 'dashicons-' ) ) {
 				$img       = '<br />';
 				$img_class = ' dashicons-before ' . sanitize_html_class( $item[6] );
+			} elseif ( function_exists( 'wp_is_valid_icon_name' ) && wp_is_valid_icon_name( $item[6] ) ) {
+				// WordPress 7.2 names menu icons ("core-admin/payment") and core
+				// draws them as inline SVG, which this sidebar's wp_kses() strips.
+				// Left to the URL default above, the name became
+				// <img src="http://core-admin/payment">: a failed request on every
+				// admin page (WooCommerce's Payments row, WooCommerce 11.3). Rows
+				// BrikPanel knows take its own icon from $has_custom_icon below;
+				// any other keeps an empty slot instead of a broken address.
+				$img = '<br />';
 			}
 		}
 
@@ -2175,6 +2184,9 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			'brikpanel-brikmentor' => 'star',
 			'wf_woocommerce_packing_list' => 'invoice',
 			'admin.php?page=wc-settings&tab=checkout' => 'payments',
+			// WooCommerce's own Payments row (WooCommerce 10+), which links to
+			// the same settings tab with a `from` marker.
+			'admin.php?page=wc-settings&tab=checkout&from=PAYMENTS_MENU_ITEM' => 'payments',
 			'wc-admin&path=/wc-pay-welcome-page' => 'payments',
 			'wc-admin&path=/payments/connect' => 'payments',
 			'wc-admin&path=/payments/overview' => 'payments',
