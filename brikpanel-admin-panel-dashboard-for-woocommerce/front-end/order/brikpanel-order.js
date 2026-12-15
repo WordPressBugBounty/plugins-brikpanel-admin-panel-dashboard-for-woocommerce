@@ -846,12 +846,20 @@
 				// cheapest move is the one not made.
 				if (box && box.parentElement !== sideSortables) sideSortables.appendChild(box);
 			});
-			// Anything that measured itself before this ran — every
-			// `wp.domReady` consumer enqueued ahead of this script — is now in a
-			// 320px column and has to look again. Queued as a jQuery ready
-			// callback, which lands after every other plugin's own setup.
+			// Anything that measured itself before this ran is now in a 320px
+			// column and has to look again. Queued as a jQuery ready callback,
+			// which lands after every other plugin's own setup; queued at
+			// DOMContentLoaded, because this runs before the rest of the footer's
+			// scripts have queued theirs.
 			if (window.jQuery) {
-				window.jQuery(function () { window.dispatchEvent(new Event('resize')); });
+				var queueResize = function () {
+					window.jQuery(function () { window.dispatchEvent(new Event('resize')); });
+				};
+				if (document.readyState === 'loading') {
+					document.addEventListener('DOMContentLoaded', queueResize);
+				} else {
+					queueResize();
+				}
 			}
 		}
 
@@ -1028,79 +1036,14 @@
 			}
 		}
 
-		// WordPress saves which boxes are hidden (Screen Options, collapse toggles)
-		// by collecting every `.postbox` that is `:hidden` on screen. Boxes in an
-		// inactive tab match that, so the first Screen Options click stored the
-		// Customer / Notes / More boxes as hidden and they vanished on the next
-		// load. Open every panel for the synchronous read, then restore; nothing
-		// paints in between.
-		if (window.postboxes && typeof window.postboxes.save_state === 'function' && !window.postboxes.bpTabsPatched) {
-			var saveState = window.postboxes.save_state;
-			window.postboxes.save_state = function () {
-				var closedPanels = Array.prototype.slice.call(document.querySelectorAll('.bp-otabs__panel[hidden]'));
-				closedPanels.forEach(function (panel) { panel.hidden = false; });
-				try {
-					return saveState.apply(this, arguments);
-				} finally {
-					closedPanels.forEach(function (panel) { panel.hidden = true; });
-				}
-			};
-			window.postboxes.bpTabsPatched = true;
-		}
-
-		// WordPress also persists WHICH COLUMN each box sits in. `save_order`
-		// reads `$('.meta-box-sortables').sortable('toArray')` straight off the
-		// live DOM and posts it as `order[side]` / `order[normal]`, which
-		// `wp_ajax_meta_box_order` writes to the `meta-box-order_<screen>` user
-		// meta. `do_meta_boxes()` then replays that on every load — including
-		// with this feature switched off, and even with BrikPanel deactivated.
-		// Since this screen arranges the boxes itself, persisting its own
-		// arrangement would silently rewrite the merchant's native layout for
-		// good. Dropping the `order[*]` vars stops that: the handler only writes
-		// the meta `if ( $order )`, while `page_columns` still saves, so the
-		// legacy 1/2-column picker keeps working.
-		if (window.postboxes && typeof window.postboxes.save_order === 'function' && !window.postboxes.bpOrderPatched) {
-			window.postboxes.save_order = function (page) {
-				if (!window.jQuery) return;
-				var $ = window.jQuery;
-				$.post(window.ajaxurl || cfg.ajax_url, {
-					action: 'meta-box-order',
-					_ajax_nonce: $('#meta-box-order-nonce').val(),
-					page_columns: $('.columns-prefs input:checked').val() || 0,
-					page: page
-				});
-			};
-			window.postboxes.bpOrderPatched = true;
-		}
-
-		// Nothing on this screen is meant to be dragged: the right column is
-		// built from a saved preference and the boxes inside the tabs are not in
-		// a sortable at all. A drag that cannot be saved would just snap back on
-		// the next load, so the drag itself is switched off.
-		//
-		// `sortable('disable')` does NOT work here: core's own
-		// `columns.enableSortables()` (wp-admin/js/common.js) re-enables every
-		// `.meta-box-sortables` on each `wp-window-resized`, and this file fires
-		// synthetic resize events of its own. `cancel` is the option core never
-		// touches, and matching everything stops a drag from ever starting.
-		//
-		// jQuery UI binds the sortable inside `postboxes.init()`, so this wraps
-		// that call rather than racing it on jQuery ready: the script runs on
-		// DOMContentLoaded, always before any ready callback, so the wrapper is
-		// in place in time.
-		if (window.postboxes && typeof window.postboxes.init === 'function' && !window.postboxes.bpInitPatched) {
-			var postboxInit = window.postboxes.init;
-			window.postboxes.init = function () {
-				var result = postboxInit.apply(this, arguments);
-				try {
-					var $side = window.jQuery && window.jQuery('#side-sortables');
-					if ($side && $side.length && $side.data('ui-sortable')) {
-						$side.sortable('option', 'cancel', '*');
-					}
-				} catch (error) { /* jQuery UI missing; nothing to lock */ }
-				return result;
-			};
-			window.postboxes.bpInitPatched = true;
+		// WordPress's postbox.js prints later in the footer than this file, which
+		// runs as soon as the order is in the page (brikpanel_order_print_edit_script_early()):
+		// the patches go in once it is there, at DOMContentLoaded at the latest,
+		// which is still before WordPress starts it on jQuery ready.
+		if (window.postboxes) {
+			patchPostboxes();
+		} else if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', patchPostboxes);
 		}
 
 		// A required field inside a hidden tab would block saving without the
@@ -1250,6 +1193,86 @@
 					labelItemCells();
 				});
 			}).observe(panels.items, { childList: true, subtree: true });
+		}
+	}
+
+	/* WordPress's postbox.js while the tabs hold the boxes (buildTabs()). */
+	function patchPostboxes() {
+		if (!window.postboxes) return;
+
+		// WordPress saves which boxes are hidden (Screen Options, collapse toggles)
+		// by collecting every `.postbox` that is `:hidden` on screen. Boxes in an
+		// inactive tab match that, so the first Screen Options click stored the
+		// Customer / Notes / More boxes as hidden and they vanished on the next
+		// load. Open every panel for the synchronous read, then restore; nothing
+		// paints in between.
+		if (window.postboxes && typeof window.postboxes.save_state === 'function' && !window.postboxes.bpTabsPatched) {
+			var saveState = window.postboxes.save_state;
+			window.postboxes.save_state = function () {
+				var closedPanels = Array.prototype.slice.call(document.querySelectorAll('.bp-otabs__panel[hidden]'));
+				closedPanels.forEach(function (panel) { panel.hidden = false; });
+				try {
+					return saveState.apply(this, arguments);
+				} finally {
+					closedPanels.forEach(function (panel) { panel.hidden = true; });
+				}
+			};
+			window.postboxes.bpTabsPatched = true;
+		}
+
+		// WordPress also persists WHICH COLUMN each box sits in. `save_order`
+		// reads `$('.meta-box-sortables').sortable('toArray')` straight off the
+		// live DOM and posts it as `order[side]` / `order[normal]`, which
+		// `wp_ajax_meta_box_order` writes to the `meta-box-order_<screen>` user
+		// meta. `do_meta_boxes()` then replays that on every load — including
+		// with this feature switched off, and even with BrikPanel deactivated.
+		// Since this screen arranges the boxes itself, persisting its own
+		// arrangement would silently rewrite the merchant's native layout for
+		// good. Dropping the `order[*]` vars stops that: the handler only writes
+		// the meta `if ( $order )`, while `page_columns` still saves, so the
+		// legacy 1/2-column picker keeps working.
+		if (window.postboxes && typeof window.postboxes.save_order === 'function' && !window.postboxes.bpOrderPatched) {
+			window.postboxes.save_order = function (page) {
+				if (!window.jQuery) return;
+				var $ = window.jQuery;
+				$.post(window.ajaxurl || cfg.ajax_url, {
+					action: 'meta-box-order',
+					_ajax_nonce: $('#meta-box-order-nonce').val(),
+					page_columns: $('.columns-prefs input:checked').val() || 0,
+					page: page
+				});
+			};
+			window.postboxes.bpOrderPatched = true;
+		}
+
+		// Nothing on this screen is meant to be dragged: the right column is
+		// built from a saved preference and the boxes inside the tabs are not in
+		// a sortable at all. A drag that cannot be saved would just snap back on
+		// the next load, so the drag itself is switched off.
+		//
+		// `sortable('disable')` does NOT work here: core's own
+		// `columns.enableSortables()` (wp-admin/js/common.js) re-enables every
+		// `.meta-box-sortables` on each `wp-window-resized`, and this file fires
+		// synthetic resize events of its own. `cancel` is the option core never
+		// touches, and matching everything stops a drag from ever starting.
+		//
+		// jQuery UI binds the sortable inside `postboxes.init()`, so this wraps
+		// that call rather than racing it on jQuery ready: it goes in by
+		// DOMContentLoaded at the latest (buildTabs()), always before any ready
+		// callback, so the wrapper is in place in time.
+		if (window.postboxes && typeof window.postboxes.init === 'function' && !window.postboxes.bpInitPatched) {
+			var postboxInit = window.postboxes.init;
+			window.postboxes.init = function () {
+				var result = postboxInit.apply(this, arguments);
+				try {
+					var $side = window.jQuery && window.jQuery('#side-sortables');
+					if ($side && $side.length && $side.data('ui-sortable')) {
+						$side.sortable('option', 'cancel', '*');
+					}
+				} catch (error) { /* jQuery UI missing; nothing to lock */ }
+				return result;
+			};
+			window.postboxes.bpInitPatched = true;
 		}
 	}
 
@@ -1581,9 +1604,16 @@
 		}
 	}
 
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', init);
-	} else {
+	// The order stays hidden until init() has laid it out, so it runs as soon as
+	// the order is in the page: this file prints first in the footer
+	// (brikpanel_order_print_edit_script_early()), ahead of the other plugins'
+	// scripts, which on a store with many plugins kept the order hidden for
+	// seconds after it had arrived (merynhome, December 2026). jQuery's ready
+	// callbacks still come after it. Anywhere this file loads before the order,
+	// it waits for the page as before.
+	if (document.readyState !== 'loading' || document.getElementById('wpfooter')) {
 		init();
+	} else {
+		document.addEventListener('DOMContentLoaded', init);
 	}
 })();

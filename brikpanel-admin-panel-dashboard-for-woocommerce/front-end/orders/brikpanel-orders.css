@@ -815,7 +815,10 @@ html {
 	border-radius: .75rem;
 }
 
-.wrap:has(.one-page)+.brikpanel-bulk-actions {
+/* Any later sibling, not the next one: WooCommerce's admin script puts its own
+   box straight after .wrap too, and since the list's scripts run first
+   (brikpanel_orders_print_list_scripts_early()) that box lands in between. */
+.wrap:has(.one-page) ~ .brikpanel-bulk-actions {
 	margin-top: -6.4375rem;
 }
 

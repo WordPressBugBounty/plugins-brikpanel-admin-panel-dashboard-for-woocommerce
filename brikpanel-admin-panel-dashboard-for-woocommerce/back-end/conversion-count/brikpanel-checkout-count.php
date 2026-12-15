@@ -10,11 +10,21 @@ if( ! defined( 'ABSPATH' ) ) exit;
  * carrying the "this is a person" mark or a signed-in customer; anyone else
  * waits in the session until the checkout page's own tracker proves it.
  *
+ * A speculative request (prefetch, prerender) is skipped here, as the bot
+ * filter says. Since WordPress 6.8 every guest page asks Chromium browsers to
+ * prefetch a link the moment it is pressed, and when the press becomes a
+ * click the browser shows that very response without asking again: this
+ * hook never sees the visit. The page reports itself instead, through the
+ * visit counter once it is on screen (brikpanel_count_checkout_from_page(),
+ * 3.3.64); the day's "c" flag keeps the two at one count. Before that, every
+ * guest checkout reached through a pressed link went uncounted while its
+ * order was counted (merynhome, December 2026).
+ *
  * @return void
  */
 function brikpanel_checkout_counter() {
     // Sadece sitenin ön yüzünde ve ana ödeme sayfasında çalışır.
-    if ( is_admin() || wp_doing_ajax() || ! is_checkout() || is_wc_endpoint_url() ) {
+    if ( is_admin() || wp_doing_ajax() || ! brikpanel_is_checkout_page() ) {
         return;
     }
 
@@ -44,6 +54,52 @@ function brikpanel_checkout_counter() {
     brikpanel_count_checkout_visit();
 }
 add_action('template_redirect', 'brikpanel_checkout_counter');
+
+/**
+ * Whether the current storefront page is the checkout page itself, not its
+ * order-pay or order-received address. The page counter above and the visit
+ * counter's settings (brikpanel_unified_tracker_config()) share this answer.
+ *
+ * @return bool
+ */
+function brikpanel_is_checkout_page() {
+    if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+        return false;
+    }
+    return ! ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url() );
+}
+
+/**
+ * The checkout page's own report, sent by the visit counter once the page is
+ * on screen (3.3.64). See brikpanel_checkout_counter() for why the page
+ * request alone misses visits a browser loaded ahead of the click.
+ *
+ * Called by brikpanel_ajax_unified_track() after its person check passed and
+ * the day's mark went out (staff, bots and the consent gate are handled
+ * there), never on the "counted when the page opened" path. The checks run
+ * before brikpanel_count_checkout_visit(), whose once-per-request latch would
+ * otherwise also swallow a parked visit released in the same request.
+ *
+ * Counts only a session that still holds a cart, the same rule the page
+ * request follows: WooCommerce sends an empty cart away from checkout, so a
+ * report without one is not a checkout visit. WooCommerce loads its session
+ * for admin-ajax requests, so this reads what is already in memory.
+ *
+ * @return bool Whether a count was written.
+ */
+function brikpanel_count_checkout_from_page() {
+    if ( function_exists( 'brikpanel_frontend_tracking_allowed' ) && ! brikpanel_frontend_tracking_allowed( 'checkout' ) ) {
+        return false;
+    }
+    if ( ! function_exists( 'WC' ) || ! WC() || empty( WC()->session ) || ! is_object( WC()->session ) ) {
+        return false;
+    }
+    $cart = WC()->session->get( 'cart' );
+    if ( empty( $cart ) || ! is_array( $cart ) ) {
+        return false;
+    }
+    return brikpanel_count_checkout_visit();
+}
 
 /**
  * Count one checkout visit for this browser today, unless it already has one.

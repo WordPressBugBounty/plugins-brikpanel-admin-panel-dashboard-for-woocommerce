@@ -58,6 +58,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   page_id, page_type      — page-view counter for "Most visited pages".
  *   visitor=1, ref, url     — daily visitor + device + traffic-source count.
  *   product=1               — daily product-view counter.
+ *   checkout=1              : the page is the checkout page (3.3.64). Counts
+ *                             the day's checkout visit for a person whose
+ *                             session holds a cart, when the page request
+ *                             did not (a browser that prefetched the page
+ *                             never sends one). Not on the page-open path.
  *   campaign                : the landing address's campaign (utm_campaign),
  *                             once per campaign a day: visits per campaign for
  *                             the dashboard's "Top campaigns".
@@ -221,6 +226,15 @@ function brikpanel_ajax_unified_track() {
     // The mark goes out with this reply, so it arrives even when the page
     // that asked is already gone.
     brikpanel_human_issue( $flags );
+
+    // 6) The checkout page reports itself once it is on screen (3.3.64): a
+    //    browser that loaded it ahead of the click never asked the server
+    //    again, so the page-request counter could not see that visit. After
+    //    the mark above, so its "c" flag is added to that mark rather than
+    //    overwritten by it; the flag keeps this and the page request at one.
+    if ( ! empty( $_POST['checkout'] ) && function_exists( 'brikpanel_count_checkout_from_page' ) ) {
+        brikpanel_count_checkout_from_page();
+    }
 
     // Add-to-carts and checkout visits this session made before it proved
     // itself are counted now.
@@ -415,6 +429,9 @@ function brikpanel_unified_tracker_config() {
         'v'              => 1,
         'endpoint'       => admin_url( 'admin-ajax.php' ),
         'isProduct'      => (bool) $is_product,
+        // The checkout page reports the day's checkout visit once on screen
+        // (3.3.64): a prefetched copy of it never reaches the page counter.
+        'isCheckout'     => function_exists( 'brikpanel_is_checkout_page' ) && brikpanel_is_checkout_page(),
         'pageId'         => $page_id,
         'pageType'       => $page_type,
         // What the Live list calls this page: its post or term, or the front

@@ -385,6 +385,11 @@ function brikpanel_ip_in_cidr( $ip, $cidr ) {
  * turn "do not count prefetches" into "stop counting altogether". Callers that
  * emit markup ask brikpanel_is_bot_request( false ) instead.
  *
+ * The same reuse means a counter that records only on the page request itself
+ * never sees a visit it skipped as a prefetch: the click shows that response
+ * and asks nothing more. Such a counter needs a second chance from the shown
+ * page, as the checkout count got in 3.3.64 (brikpanel_count_checkout_from_page()).
+ *
  * @return bool True when the request was issued speculatively.
  */
 function brikpanel_is_speculative_request() {

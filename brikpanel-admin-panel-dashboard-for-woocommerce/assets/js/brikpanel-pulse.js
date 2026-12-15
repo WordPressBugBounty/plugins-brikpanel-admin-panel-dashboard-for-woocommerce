@@ -15,10 +15,11 @@
  * is brikpanel_ajax_unified_track() (tv=2), unchanged: pages cached with the
  * old inline code keep counting.
  *
- * Settings shape: { v: 1, endpoint, isProduct, pageId, pageType, livePage,
- * day, humanCookie, liveSource, requireConsent, consentCat, consentCookie,
- * countOnOpen, interval, idle }. A missing key falls back to the old default,
- * so a page cached with an older shape still works with a newer file.
+ * Settings shape: { v: 1, endpoint, isProduct, isCheckout, pageId, pageType,
+ * livePage, day, humanCookie, liveSource, requireConsent, consentCat,
+ * consentCookie, countOnOpen, interval, idle }. A missing key falls back to
+ * the old default, so a page cached with an older shape still works with a
+ * newer file.
  */
 (function() {
     function readConfig() {
@@ -35,6 +36,10 @@
     function boot(C) {
         var endpoint   = String(C.endpoint || '');
         var isProduct  = !!C.isProduct;
+        // The checkout page counts its own visit once it is on screen
+        // (3.3.64): a copy the browser fetched ahead of the click never
+        // reached the server's page counter.
+        var isCheckout = !!C.isCheckout;
         var pageId     = parseInt(C.pageId, 10) || 0;
         var pageType   = String(C.pageType || '');
         var LIVE_PAGE  = String(C.livePage || '');
@@ -313,6 +318,10 @@
                 fd.append('url', window.location.href || '');
             } catch (e) {}
             if (isProduct) fd.append('product', '1');
+            // Once per page view, like the others; the server counts it once a
+            // day and only for a person. Never with the recurring live ping:
+            // a checkout tab left open past midnight would count again.
+            if (isCheckout) fd.append('checkout', '1');
             var campaign = landingCampaign();
             var wantCampaign = campaignDue(campaign);
             if (wantCampaign) fd.append('campaign', campaign);

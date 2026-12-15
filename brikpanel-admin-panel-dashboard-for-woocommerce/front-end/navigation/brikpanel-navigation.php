@@ -1270,8 +1270,19 @@ function brikpanel_render_navigation() {
     echo '</nav>';
     
     // --- GÜNCELLENMİŞ JAVASCRIPT ---
+    // The sidebar goes in place as soon as this runs: it is printed after the
+    // page (admin_footer), where WordPress's #adminmenuwrap is already there.
+    // It used to wait for DOMContentLoaded, i.e. for every footer script, and
+    // the sidebar stayed empty for seconds on stores with many plugins
+    // (merynhome, December 2026). Without #adminmenuwrap it waits as before.
     echo '<script>
-        document.addEventListener("DOMContentLoaded", function() {
+        (function (start) {
+            if (document.getElementById("adminmenuwrap") && document.getElementById("brikpanel-navigation")) {
+                start();
+            } else {
+                document.addEventListener("DOMContentLoaded", start);
+            }
+        })(function() {
             const brikpanelNavigation = document.querySelector("#brikpanel-navigation");
             const container = document.querySelector("#adminmenuwrap");
             if (container && brikpanelNavigation) {

@@ -53,10 +53,6 @@ const BP_ICONBAR_MAX_ROWS = 3;
 /* Hard ceiling on the reserved width, counted in icon slots. */
 const BP_ICONBAR_MAX_COLS = 4;
 
-document.addEventListener('DOMContentLoaded', () => {
-	brikpanelOrderTableFilters();
-});
-
 function brikpanelOrderTableFilters() {
 	// Date filter
 	brikpanelFilterCustomDropdown('date', 'date', '#filter-by-date', '[selected="selected"]:not([value="0"])');
@@ -78,7 +74,25 @@ function brikpanelOrderTableFilters() {
 	brikpanelClearFilters(['#filter-by-date', 'select[name="wcot_order_tags_filter"]', '#brikpanel_shipping_method', '.wc-customer-search', '#dropdown_shop_order_subtype']);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+/* The list is laid out here and stays hidden until then (#wpbody-content.show),
+   so this runs as soon as the list is in the page instead of waiting for every
+   other script on it. The list's own scripts print first in the footer
+   (brikpanel_orders_print_list_scripts_early()), when the whole list has
+   arrived; on a store with many plugins the rest of the footer (the theme's,
+   Elementor's, WooCommerce's admin packages, WordPress's command palette) kept
+   the list blank for seconds after it was there (merynhome, December 2026).
+   jQuery's ready callbacks still come after this, as they always did. Anywhere
+   this file loads earlier than the list, it waits for the page as before. */
+function brikpanelOrdersBoot() {
+	if (brikpanelOrdersBoot.done) return;
+	brikpanelOrdersBoot.done = true;
+
+	try {
+		brikpanelOrderTableFilters();
+	} catch (error) {
+		console.error(error);
+	}
+
 	// First, and behind its own guard: it needs nothing the calls below build,
 	// and any one of them throwing on a page it did not expect would otherwise
 	// skip it and leave a store's icon columns stacked.
@@ -133,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	} finally {
 		showBrikpanel();
 	}
-});
+}
 
 /**
  * Build an SVG area-sparkline (smooth curve + gradient fill + dotted baseline)
@@ -2541,13 +2555,23 @@ function showBrikpanel() {
 	document.querySelector('#wpbody-content')?.classList.add('show');
 }
 
+// Looks once a frame until the page has loaded, and 10 seconds more: what it
+// waits for comes from this page's own start-up or WooCommerce's (a Select2
+// clear button only exists while that filter has a value). It used to look
+// every frame for as long as the list was open when the thing never came.
 function waitForElement(selector) {
 	return new Promise((resolve) => {
+		let until = 0;
 		const checkElement = () => {
 			const element = document.querySelector(selector);
 			if (element !== null) {
 				resolve(element);
-			} else {
+				return;
+			}
+			if (document.readyState === 'complete' && !until) {
+				until = Date.now() + 10000;
+			}
+			if (!until || Date.now() < until) {
 				requestAnimationFrame(checkElement);
 			}
 		};
@@ -2590,4 +2614,11 @@ function brikpanelListTableSearchResultCount() {
 			${total} result${parseInt(total) === 1 ? '' : 's'}
 		</span>
 	`);
+}
+
+// Last in the file: every constant above is set by now (brikpanelOrdersBoot()).
+if (document.readyState !== 'loading' || document.getElementById('wpfooter')) {
+	brikpanelOrdersBoot();
+} else {
+	document.addEventListener('DOMContentLoaded', brikpanelOrdersBoot);
 }

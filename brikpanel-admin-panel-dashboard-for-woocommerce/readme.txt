@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.63
+Stable tag: 3.3.64
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,10 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.64 (2026-12-14) =
+* Fix: **Every checkout visit in the conversion funnel.** Since WordPress 6.8, Chrome loads the checkout page in advance when a shopper presses the checkout button. Those visits were not counted, so some buyers showed under "Did not continue". They are counted now.
+* Fix: **Faster orders list and order screen.** The orders list, the order screen and the sidebar menu show up as soon as they load, instead of waiting for every other plugin's scripts on the page.
+
 = 3.3.63 (2026-12-12) =
 * Fix: **No order sound without an order.** After opening your store in a new tab, for example with View store in the top bar, Chrome could play the new order sound when you came back to BrikPanel, with no new order.
 * Fix: **Google Sheets no longer changes the wrong product.** When both the SKU and the name in a Products tab row differ from the product with that row's ID, for example in a tab shared by two stores, the row is skipped when the sheet's edits are read, and the Sheets log says so.
@@ -565,11 +569,3 @@ The full release history of every version is in changelog.txt, included with the
 * New: **Stock history.** Every change of a stock quantity is kept with the quantity before and after, who made it and why: an order, a refund, a return, the products list, the bulk editor, an import, the API and more. See it under Products → Stock history, in the product editor under the stock, and from the stock box of the products list.
 * New: **Staff who cannot delete orders cannot delete their notes or refunds either.** When a role has no permission to delete orders, its users can no longer trash or delete orders from the orders list or the order screen, or delete order notes and refunds.
 * Fix: **The right stock in a pack refund's note.** When a refund puts a pack back in stock, the order note now shows the real stock before the refund.
-
-= 3.3.58 (2026-11-26) =
-* New: **One feature or the full panel, from the first setup.** The welcome tour asks what you installed BrikPanel for. Keep the full panel, or keep just one feature, such as abandoned cart recovery or Google Sheets sync, with the rest of WordPress as it was. The "Full panel" button in the WordPress top bar switches at any time.
-* New: **Choose what the order summary prints.** "Show on the summary" turns the customer's phone and email, product images, SKUs, the tick boxes, and prices and totals on or off, and "Footer text" adds your own note at the bottom. Both are in WooCommerce → Settings → BrikPanel → Orders.
-* New: **The dashboard asks about orders it does not count.** When orders of the chosen dates sit in a status such as "On hold", one line above the store cards asks whether they are sales. One tap counts them, or leaves them out for good.
-* Fix: **Shipped orders stay in your figures.** Shipping statuses that other plugins add, such as "Shipped" or "Delivered", now count in Revenue, Orders and Profit once their orders turn out to be sales. Statuses that mean the order did not go through are left out, and a status you remove from the list is never added back.
-* Fix: **The order summary prints a shared address once.** When billing and shipping are the same, it prints under "Billing and shipping address". A SKU next to a long product name no longer breaks in the middle.
-* Fix: **Nothing of BrikPanel shows while it is switched off.** The WhatsApp column, the Orders explorer link and the "Search BrikPanel" item no longer appear on WooCommerce's own screens.

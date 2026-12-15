@@ -2,6 +2,10 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.64 (2026-12-14) =
+* Fix: **Every checkout visit in the conversion funnel.** Since WordPress 6.8, Chrome loads the checkout page in advance when a shopper presses the checkout button. Those visits were not counted, so some buyers showed under "Did not continue". They are counted now.
+* Fix: **Faster orders list and order screen.** The orders list, the order screen and the sidebar menu show up as soon as they load, instead of waiting for every other plugin's scripts on the page.
+
 = 3.3.63 (2026-12-12) =
 * Fix: **No order sound without an order.** After opening your store in a new tab, for example with View store in the top bar, Chrome could play the new order sound when you came back to BrikPanel, with no new order.
 * Fix: **Google Sheets no longer changes the wrong product.** When both the SKU and the name in a Products tab row differ from the product with that row's ID, for example in a tab shared by two stores, the row is skipped when the sheet's edits are read, and the Sheets log says so.

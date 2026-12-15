@@ -1674,6 +1674,68 @@ function brikpanel_order_screen_context() {
     return $context;
 }
 
+/**
+ * The orders list's own scripts, first in the footer.
+ *
+ * brikpanel-orders.js lays the list out (title row, tabs, search, compact
+ * rows) and the list stays hidden until it has, so nothing jumps. In the
+ * footer these scripts came last, behind every other plugin's: the theme's,
+ * Elementor's, WooCommerce's admin packages, WordPress's command palette, a
+ * web font loaded from another server. On a store with many plugins the list
+ * stayed blank for seconds after it had arrived, while WooCommerce's own list
+ * shows as soon as it is there (merynhome, December 2026: 2.6 s against 5.7 s
+ * on a test store with WoodMart and Elementor). Printed here they run as soon
+ * as the list is in the page; the layout itself is unchanged.
+ *
+ * Their order among themselves stays as it was: the title row asks the Export
+ * script for its button and the status script names the status column, so
+ * both come before the list's own script. Stylesheets printed late go out
+ * first, as WordPress does at this point, because the list reads how other
+ * plugins' icons are drawn. Anything else in the footer prints after, as
+ * before, and jQuery's ready callbacks still run after the layout.
+ *
+ * Hooked from brikpanel_enqueue_woo_assets() on the orders list only.
+ *
+ * @return void
+ */
+function brikpanel_orders_print_list_scripts_early() {
+    if ( ! wp_script_is( 'brikpanel_orders_scripts', 'enqueued' ) || wp_script_is( 'brikpanel_orders_scripts', 'done' ) ) {
+        return;
+    }
+
+    $handles = array_values( array_filter(
+        [ 'brikpanel_order_export', 'brikpanel_order_print_list', 'brikpanel_order_print_mark', 'brikpanel_order_status_inline', 'brikpanel_orders_scripts' ],
+        static function ( $handle ) {
+            return wp_script_is( $handle, 'enqueued' ) && ! wp_script_is( $handle, 'done' );
+        }
+    ) );
+
+    print_late_styles();
+    wp_print_scripts( $handles );
+}
+
+/**
+ * The order screen's own script, first in the footer.
+ *
+ * The same wait as the orders list (brikpanel_orders_print_list_scripts_early()):
+ * brikpanel-order.js lays the order out (header, tabs, summary) and the order
+ * stays hidden until it has (body.bp-order-booting), while its script came
+ * after every other plugin's in the footer (2.4 s against 4.6 s on a test
+ * store with WoodMart and Elementor). Its patches to WordPress's postbox.js,
+ * which prints later, go in by DOMContentLoaded (buildTabs()).
+ *
+ * Hooked from brikpanel_enqueue_woo_assets() on the order screen only.
+ *
+ * @return void
+ */
+function brikpanel_order_print_edit_script_early() {
+    if ( ! wp_script_is( 'brikpanel_order_edit', 'enqueued' ) || wp_script_is( 'brikpanel_order_edit', 'done' ) ) {
+        return;
+    }
+    print_late_styles();
+    wp_print_scripts( [ 'brikpanel_order_edit' ] );
+}
+
 // =============================================================================
 // WOOCOMMERCE PAGE SPECIFIC ASSETS (PREMIUM)
 // =============================================================================
@@ -1893,6 +1955,10 @@ function brikpanel_enqueue_woo_assets($hook) {
                     'print_summary'       => __( 'Print order summary', 'brikpanel' ),
                 ],
             ] );
+
+            // The order stays hidden until brikpanel-order.js has laid it out:
+            // its script goes first in the footer (see the function).
+            add_action( 'admin_print_footer_scripts', 'brikpanel_order_print_edit_script_early', 1 );
         }
 
         // ── Enhanced orders page (list only, never the single-order screen) ──
@@ -1989,6 +2055,10 @@ function brikpanel_enqueue_woo_assets($hook) {
                     'row_columns_error' => __( 'Could not save this choice. Please try again.', 'brikpanel' ),
                 ],
             ] );
+
+            // The list stays hidden until brikpanel-orders.js has laid it out:
+            // its scripts go first in the footer (see the function).
+            add_action( 'admin_print_footer_scripts', 'brikpanel_orders_print_list_scripts_early', 1 );
         }
     }
 
