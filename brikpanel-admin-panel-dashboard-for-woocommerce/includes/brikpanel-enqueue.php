@@ -1736,6 +1736,36 @@ function brikpanel_order_print_edit_script_early() {
     wp_print_scripts( [ 'brikpanel_order_edit' ] );
 }
 
+/**
+ * Envia's box mover stays off the order screen while the tabs hold the boxes.
+ *
+ * Envia Shipping and Fulfillment prints a "Shipping label" box on the classic
+ * order screen, and a script (handle `orderBox`, admin/js/enviaOrders.js) that
+ * presses the box's "Move up" arrow on jQuery ready until the box is the first
+ * one of the main column. Inside the tabs it never is (it sits under More),
+ * and up to Envia 5.0 the loop had no other way out: the order screen froze as
+ * soon as it opened, "This page is slowing down Firefox", the tabs dead
+ * (Juan Carlos, padelstyle.com, December 2026). Envia 5.1 gives up after 24
+ * tries. Either way the tabs place the box themselves, so the mover has
+ * nothing to do here. Without the tabs (Modern order edit off) it runs as before.
+ *
+ * Hooked from brikpanel_enqueue_woo_assets() on the order screen only, before
+ * the footer scripts print (the box enqueues it while it renders).
+ *
+ * @return void
+ */
+function brikpanel_order_screen_drop_envia_box_mover() {
+    $scripts = wp_scripts();
+    if ( ! isset( $scripts->registered['orderBox'] ) || ! wp_script_is( 'orderBox', 'enqueued' ) ) {
+        return;
+    }
+    $path = (string) wp_parse_url( (string) $scripts->registered['orderBox']->src, PHP_URL_PATH );
+    if ( 'enviaOrders.js' !== wp_basename( $path ) ) {
+        return;
+    }
+    wp_dequeue_script( 'orderBox' );
+}
+
 // =============================================================================
 // WOOCOMMERCE PAGE SPECIFIC ASSETS (PREMIUM)
 // =============================================================================
@@ -1959,6 +1989,8 @@ function brikpanel_enqueue_woo_assets($hook) {
             // The order stays hidden until brikpanel-order.js has laid it out:
             // its script goes first in the footer (see the function).
             add_action( 'admin_print_footer_scripts', 'brikpanel_order_print_edit_script_early', 1 );
+            // Envia's "move my box to the top" loop never ends inside the tabs.
+            add_action( 'admin_print_footer_scripts', 'brikpanel_order_screen_drop_envia_box_mover', 1 );
         }
 
         // ── Enhanced orders page (list only, never the single-order screen) ──

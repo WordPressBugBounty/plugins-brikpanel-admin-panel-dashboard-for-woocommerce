@@ -2,6 +2,9 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.65 (2026-12-15) =
+* Fix: **Order screen no longer freezes with Envia.** With Envia Shipping and Fulfillment 5.0 on stores that keep orders as WordPress posts (HPOS off), the order screen froze as soon as it opened. Envia's script that moves its box to the top is now left out while "Modern order edit" is on.
+
 = 3.3.64 (2026-12-14) =
 * Fix: **Every checkout visit in the conversion funnel.** Since WordPress 6.8, Chrome loads the checkout page in advance when a shopper presses the checkout button. Those visits were not counted, so some buyers showed under "Did not continue". They are counted now.
 * Fix: **Faster orders list and order screen.** The orders list, the order screen and the sidebar menu show up as soon as they load, instead of waiting for every other plugin's scripts on the page.

@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.64
+Stable tag: 3.3.65
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,9 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.65 (2026-12-15) =
+* Fix: **Order screen no longer freezes with Envia.** With Envia Shipping and Fulfillment 5.0 on stores that keep orders as WordPress posts (HPOS off), the order screen froze as soon as it opened. Envia's script that moves its box to the top is now left out while "Modern order edit" is on.
+
 = 3.3.64 (2026-12-14) =
 * Fix: **Every checkout visit in the conversion funnel.** Since WordPress 6.8, Chrome loads the checkout page in advance when a shopper presses the checkout button. Those visits were not counted, so some buyers showed under "Did not continue". They are counted now.
 * Fix: **Faster orders list and order screen.** The orders list, the order screen and the sidebar menu show up as soon as they load, instead of waiting for every other plugin's scripts on the page.
@@ -564,8 +567,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Deleting products no longer deletes images that other products use.** "Also delete product images" in the bulk delete now deletes only the images nothing else on the site uses. A copy made with Duplicate shares the original's images, so deleting the copy used to delete the original's images and its category image too.
 * Fix: **Shipping dimensions with a decimal comma keep their value.** In stores that write decimals with a comma, saving a product turned a dimension like 10,5 into 105.
 * Fix: **Stock changes read the right way in right-to-left languages.** In Arabic, stock history drew a change like "10 → 3, -7" backwards. It now reads from the old to the new quantity in every language.
-
-= 3.3.59 (2026-11-29) =
-* New: **Stock history.** Every change of a stock quantity is kept with the quantity before and after, who made it and why: an order, a refund, a return, the products list, the bulk editor, an import, the API and more. See it under Products → Stock history, in the product editor under the stock, and from the stock box of the products list.
-* New: **Staff who cannot delete orders cannot delete their notes or refunds either.** When a role has no permission to delete orders, its users can no longer trash or delete orders from the orders list or the order screen, or delete order notes and refunds.
-* Fix: **The right stock in a pack refund's note.** When a refund puts a pack back in stock, the order note now shows the real stock before the refund.
