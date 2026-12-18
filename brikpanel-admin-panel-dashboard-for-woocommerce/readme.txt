@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.65
+Stable tag: 3.3.66
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,10 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.66 (2026-12-18) =
+* New: **Bot protection for the email popup.** Bots that fill the popup with other people's addresses are now stopped by a hidden field and a short time check. A suspicious signup still sees its code on screen, but it is not saved as a signup, so no email goes to that address.
+* Fix: **No "new order" phone notification for a finished order.** A cash on delivery or bank transfer order placed before phone notifications were switched on is no longer announced as a new order when it moves to Completed from a status of your own, such as Shipped.
+
 = 3.3.65 (2026-12-15) =
 * Fix: **Order screen no longer freezes with Envia.** With Envia Shipping and Fulfillment 5.0 on stores that keep orders as WordPress posts (HPOS off), the order screen froze as soon as it opened. Envia's script that moves its box to the top is now left out while "Modern order edit" is on.
 
@@ -554,16 +558,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Back to products keeps the brand filter.** Going back from a product opened in a list filtered by brand showed every product.
 * Fix: **Add coupon opens the new coupon form.** "Add coupon" links used to open the coupons list with the form closed.
 * Fix: **Store health lists critical checks first.** In the top bar's Store health list, critical warnings came last.
-
-= 3.3.60 (2026-12-04) =
-* New: **Cart share finds products from a link.** Paste a product link your customer sent, even several in one message, and the product is found with the size in the link already chosen. Paste a cart share link to load its products, quantities, coupon and checkout setting. Search also finds SKUs, barcodes, IDs and a variation by its options, like "tee black xl".
-* New: **Low and sold-out sizes in the products list.** A variable product's Stock cell now shows the sizes that are running low or sold out, and tapping one opens the stock window on that size. The "Low stock" filter finds these products too.
-* New: **Each variation has its own weight and dimensions.** Open a variation's details to set its weight, length, width and height. An empty box uses the main product's value, shown in grey. They show while the Shipping weight and Shipping dimensions sections are on.
-* New: **A green dot on printed orders.** Once an order summary has been printed, its Print buttons show a green dot and when it was last printed. Turn it off with "Printed mark" in WooCommerce → Settings → BrikPanel → Orders.
-* New: **Gift cards on the Revenue card.** With PW Gift Cards or YITH Gift Cards, a line under Coupons shows how much customers paid with gift cards. The totals already include it.
-* New: **One more question after "Where did you first hear about BrikPanel?"** Those who answer it get a second one-tap question, what they will use BrikPanel for most. The search answers offer an optional note too: what you searched for. Nothing is sent unless you tap.
-* Fix: **Refunds show in Gross sales and Returns even when the order is not a sale.** Money refunded on orders that do not count as sales, such as fully refunded or cancelled ones, now appears in both lines of the Revenue card. Revenue, Total sales and Net profit stay the same.
-* Fix: **The dashboard works with Persian calendar plugins.** With WP-Parsidate or Persian WooCommerce the dashboard stopped after its header or showed 0 in every box. BrikPanel now does its date math on the plain calendar and still shows dates in your store's calendar. Visits counted on a Persian calendar date move to the right day after the update.
-* Fix: **Deleting products no longer deletes images that other products use.** "Also delete product images" in the bulk delete now deletes only the images nothing else on the site uses. A copy made with Duplicate shares the original's images, so deleting the copy used to delete the original's images and its category image too.
-* Fix: **Shipping dimensions with a decimal comma keep their value.** In stores that write decimals with a comma, saving a product turned a dimension like 10,5 into 105.
-* Fix: **Stock changes read the right way in right-to-left languages.** In Arabic, stock history drew a change like "10 → 3, -7" backwards. It now reads from the old to the new quantity in every language.

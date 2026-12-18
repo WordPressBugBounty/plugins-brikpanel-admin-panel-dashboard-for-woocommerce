@@ -40,6 +40,8 @@ function brikpanel_light_ajax_actions() {
 		// Abandoned carts: the address typed at checkout and in the popup.
 		'brikpanel_cartab_capture',
 		'brikpanel_cartab_popup_update_email',
+		// The popup's signed time token (3.3.66).
+		'brikpanel_cartab_token',
 		// Cart share: the link of the cart on screen.
 		'brikpanel_cartshare_current',
 		// Consent: "forget me".

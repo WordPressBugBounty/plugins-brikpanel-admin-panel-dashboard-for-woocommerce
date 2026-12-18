@@ -156,6 +156,9 @@ class Brikpanel_Cart_Abandonment {
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_frontend' ] );
 		add_action( 'wp_ajax_nopriv_brikpanel_cartab_capture', [ $this, 'ajax_capture' ] );
 		add_action( 'wp_ajax_brikpanel_cartab_capture',        [ $this, 'ajax_capture' ] );
+		// The popup's signed time token (3.3.66), asked for when the popup opens.
+		add_action( 'wp_ajax_nopriv_brikpanel_cartab_token', [ $this, 'ajax_popup_token' ] );
+		add_action( 'wp_ajax_brikpanel_cartab_token',        [ $this, 'ajax_popup_token' ] );
 
 		// Popup "edit email" correction: lets a visitor who mistyped their
 		// address fix it and have the coupon re-delivered to the right inbox.
@@ -549,6 +552,21 @@ class Brikpanel_Cart_Abandonment {
 
 	/** Where the per-language wording is stored. */
 	const POPUP_I18N_OPTION = 'brikpanel_cartab_popup_i18n';
+
+	/**
+	 * The popup guard (3.3.66): what each popup submit looked like, per UTC day
+	 * for the last 31 days. [ 'Y-m-d' => [ verdict => count ] ]. Not autoloaded.
+	 */
+	const POPUP_GUARD_OPTION = 'brikpanel_cartab_popup_guard';
+
+	/** The form id the popup's time token is signed for. */
+	const POPUP_GUARD_FORM = 'brikpanel_popup';
+
+	/** A token younger than this many seconds was filled in too fast for a person. */
+	const POPUP_GUARD_MIN_AGE = 2;
+
+	/** A token older than this many seconds no longer counts (two hours). */
+	const POPUP_GUARD_MAX_AGE = 7200;
 
 	/**
 	 * The six merchant-written slots, and the option each one falls back to.
@@ -1549,6 +1567,30 @@ class Brikpanel_Cart_Abandonment {
 			$source = 'checkout';
 		}
 
+		// THE POPUP GUARD (3.3.66). Bots fill shop popups with strangers'
+		// addresses, and every such address got a code email and a welcome
+		// series it never asked for: on 15 Dec 2026 one store's popup sent 61
+		// code emails in four days to insurers and US institutions, and one of
+		// them was marked as spam on the email account every BrikMentor store
+		// shares. The endpoint has to stay nonce-less (cached pages), so the
+		// popup carries what BrikFront's forms carry: a field no person sees
+		// and a signed time token it asks for when it opens.
+		//  - The hidden field filled: nothing is recorded, and the answer looks
+		//    like an ordinary signup without a code. A hint helps a bot tune.
+		//  - No token, a forged or stale one, or one used within two seconds of
+		//    being given: a suspect. The code is shown on screen, and nothing
+		//    else happens - no cart row, no brikpanel_cartab_email_captured, so
+		//    a companion plugin opens no contact and sends no email. A person
+		//    who lands here still gets their code.
+		// Judged here, acted on after the rate limits below, so a flood is
+		// slowed by them before it is even counted.
+		$guard = 'popup' === $source
+			? self::popup_guard_verdict(
+				isset( $_POST['bp_hp'] ) ? sanitize_text_field( wp_unslash( $_POST['bp_hp'] ) ) : '',
+				isset( $_POST['bp_token'] ) ? sanitize_text_field( wp_unslash( $_POST['bp_token'] ) ) : ''
+			)
+			: '';
+
 		// Read the id the request actually ARRIVED with before minting one:
 		// visitor_id() both creates a new id and writes it into $_COOKIE, so
 		// after that call there is no way left to tell a returning browser from
@@ -1588,6 +1630,20 @@ class Brikpanel_Cart_Abandonment {
 			// gets the popup's thank-you state, just without a coupon. Telling
 			// an abusive client that it hit a limit only helps it tune.
 			wp_send_json_success( [ 'throttled' => true ] );
+		}
+
+		// The hidden field filled, or a suspect popup submit (see THE POPUP
+		// GUARD above).
+		if ( 'trap' === $guard ) {
+			self::count_popup_guard( 'trap' );
+			wp_send_json_success( [ 'id' => 0 ] );
+		}
+		if ( '' !== $guard ) {
+			self::count_popup_guard( $guard );
+			wp_send_json_success( array_merge( [ 'id' => 0 ], self::deliver_popup_coupon( strtolower( $email ), 0, true ) ) );
+		}
+		if ( 'popup' === $source ) {
+			self::count_popup_guard( 'passed' );
 		}
 
 		$extra = [];
@@ -1731,6 +1787,112 @@ class Brikpanel_Cart_Abandonment {
 		set_transient( $key, $bucket, HOUR_IN_SECONDS );
 		return false;
 	}
+
+	/**
+	 * The popup's signed time token (3.3.66). Asked for by the popup when it
+	 * opens, never printed in a page: a cached page would hand every visitor
+	 * the same stale token. Writes nothing, so it needs no limit of its own;
+	 * the capture's limits guard the writes.
+	 */
+	public function ajax_popup_token() {
+		nocache_headers();
+		wp_send_json_success( [ 'token' => self::popup_token() ] );
+	}
+
+	/**
+	 * "<time>.<signature>", the shape BrikFront's forms use.
+	 *
+	 * @param int|null $time When it was given (now by default).
+	 * @return string
+	 */
+	public static function popup_token( $time = null ) {
+		$time = null === $time ? time() : (int) $time;
+		return $time . '.' . substr( hash_hmac( 'sha256', $time . '|' . self::POPUP_GUARD_FORM, wp_salt( 'nonce' ) ), 0, 32 );
+	}
+
+	/**
+	 * What a popup submit looks like.
+	 *
+	 * @param string   $trap  The hidden field's value.
+	 * @param string   $token The time token it carried.
+	 * @param int|null $now
+	 * @return string '' for a person by every sign we have; 'trap' (the hidden
+	 *                field was filled), 'no_token', 'forged', 'too_fast' or
+	 *                'stale' for a suspect.
+	 */
+	public static function popup_guard_verdict( $trap, $token, $now = null ) {
+		if ( '' !== trim( (string) $trap ) ) {
+			return 'trap';
+		}
+		$token = trim( (string) $token );
+		if ( '' === $token ) {
+			return 'no_token';
+		}
+		if ( ! preg_match( '/^(\d{9,11})\.([a-f0-9]{32})$/', $token, $m ) ) {
+			return 'forged';
+		}
+		$expect = substr( hash_hmac( 'sha256', $m[1] . '|' . self::POPUP_GUARD_FORM, wp_salt( 'nonce' ) ), 0, 32 );
+		if ( ! hash_equals( $expect, $m[2] ) ) {
+			return 'forged';
+		}
+		$age = ( null === $now ? time() : (int) $now ) - (int) $m[1];
+		if ( $age < self::POPUP_GUARD_MIN_AGE ) {
+			return 'too_fast';
+		}
+		if ( $age > self::POPUP_GUARD_MAX_AGE ) {
+			return 'stale';
+		}
+		return '';
+	}
+
+	/**
+	 * One popup submit, counted by its verdict ('passed' for a person).
+	 *
+	 * @param string $verdict
+	 * @return void
+	 */
+	private static function count_popup_guard( $verdict ) {
+		$data = get_option( self::POPUP_GUARD_OPTION, [] );
+		$data = is_array( $data ) ? $data : [];
+		$day  = gmdate( 'Y-m-d' );
+		$key  = sanitize_key( (string) $verdict );
+		$data[ $day ][ $key ] = (int) ( $data[ $day ][ $key ] ?? 0 ) + 1;
+		ksort( $data );
+		update_option( self::POPUP_GUARD_OPTION, array_slice( $data, -31, null, true ), false );
+	}
+
+	/**
+	 * The popup guard's counts over the last $days UTC days, for the store's
+	 * own reports and for a companion plugin's telemetry. Every verdict is a
+	 * key, zero when it never happened, so "nothing caught" and "not counted"
+	 * can be told apart by the presence of this method alone.
+	 *
+	 * @param int      $days
+	 * @param int|null $now
+	 * @return array{passed:int, trap:int, no_token:int, forged:int, too_fast:int, stale:int, since:string}
+	 */
+	public static function popup_guard_stats( $days = 30, $now = null ) {
+		$out  = [ 'passed' => 0, 'trap' => 0, 'no_token' => 0, 'forged' => 0, 'too_fast' => 0, 'stale' => 0, 'since' => '' ];
+		$data = get_option( self::POPUP_GUARD_OPTION, [] );
+		if ( ! is_array( $data ) ) {
+			return $out;
+		}
+		$from = gmdate( 'Y-m-d', ( null === $now ? time() : (int) $now ) - ( max( 1, (int) $days ) - 1 ) * DAY_IN_SECONDS );
+		foreach ( $data as $day => $counts ) {
+			if ( (string) $day < $from || ! is_array( $counts ) ) {
+				continue;
+			}
+			if ( '' === $out['since'] || (string) $day < $out['since'] ) {
+				$out['since'] = (string) $day;
+			}
+			foreach ( $counts as $verdict => $n ) {
+				if ( isset( $out[ $verdict ] ) && 'since' !== $verdict ) {
+					$out[ $verdict ] += (int) $n;
+				}
+			}
+		}
+		return $out;
+	}
 	/**
 	 * Mint (or reuse) the signup coupon for a popup email and decide how it
 	 * reaches the visitor. Returns the response fragment the popup consumes:
@@ -1739,12 +1901,15 @@ class Brikpanel_Cart_Abandonment {
 	 * the code back. Shared by the initial capture and the "edit email"
 	 * correction so both behave identically.
 	 *
-	 * @param string $email Validated, lowercased email.
-	 * @param int    $id    Cart-abandonment entry id.
+	 * @param string $email     Validated, lowercased email.
+	 * @param int    $id        Cart-abandonment entry id (0 for a suspect signup).
+	 * @param bool   $on_screen The popup guard's suspect (3.3.66): the code on
+	 *                          screen, never handed to a companion plugin's
+	 *                          email, and no hook fires about it.
 	 * @return array{coupon?:string,discount?:int,expires?:int,minimum?:string,autoapply?:bool,applied?:bool,coupon_emailed?:bool,email?:string,coupon_withheld?:bool}
 	 *         `minimum` is the code's minimum spend as plain money text, set only when it has one.
 	 */
-	private static function deliver_popup_coupon( $email, $id ) {
+	private static function deliver_popup_coupon( $email, $id, $on_screen = false ) {
 		// A popup coupon only exists while the merchant actually runs the
 		// popup. `source` is just a POST field on a public, nonce-less
 		// endpoint, so without this check anyone could mint coupons — and
@@ -1766,6 +1931,9 @@ class Brikpanel_Cart_Abandonment {
 		// stays on the server: the reply is the same for both rules, so the
 		// public endpoint cannot be used to learn who has ordered here.
 		if ( isset( $coupon['withheld'] ) ) {
+			if ( $on_screen ) {
+				return [ 'coupon_withheld' => true ];
+			}
 			/**
 			 * A popup signup got no code because of the merchant's rules.
 			 *
@@ -1791,7 +1959,7 @@ class Brikpanel_Cart_Abandonment {
 		 * @param string $email    Lowercased captured email.
 		 * @param int    $id       Cart-abandonment entry id.
 		 */
-		$delivery = apply_filters( 'brikpanel_cartab_popup_coupon_delivery', 'inline', $coupon, $email, (int) $id );
+		$delivery = $on_screen ? 'inline' : apply_filters( 'brikpanel_cartab_popup_coupon_delivery', 'inline', $coupon, $email, (int) $id );
 		if ( 'email' === $delivery ) {
 			/**
 			 * The popup coupon was deferred to email delivery — the companion

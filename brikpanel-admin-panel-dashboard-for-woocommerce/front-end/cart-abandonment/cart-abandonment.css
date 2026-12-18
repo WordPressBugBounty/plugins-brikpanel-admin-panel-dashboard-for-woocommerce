@@ -177,6 +177,24 @@
 	color: #616161 !important;
 }
 
+/* The popup guard's hidden field (3.3.66): out of sight and out of reach,
+   whatever a theme does to text inputs. Pushed to the start side, which no
+   page can scroll to in either direction. */
+.brikpanel-cartab-popup-overlay .brikpanel-cartab-popup-hp {
+	position: absolute !important;
+	inset-inline-start: -10000px !important;
+	inset-block-start: 0 !important;
+	width: 1px !important;
+	height: 1px !important;
+	min-width: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	clip-path: inset(50%) !important;
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
 .brikpanel-cartab-popup-overlay .brikpanel-cartab-popup-form {
 	display: flex !important;
 	flex-direction: column !important;

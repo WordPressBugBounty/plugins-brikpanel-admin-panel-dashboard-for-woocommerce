@@ -142,7 +142,10 @@ add_action( 'remove_user_from_blog', 'brikpanel_push_forget_user' );
 // order" status, and the save pair below, which also works when another
 // plugin's status hook throws and WooCommerce skips the status-change action
 // (same pattern as front-end/order-statuses/brikpanel-status-emails.php).
-// Each returns at once on stores where nobody turned notifications on.
+// Each returns at once on stores where nobody turned notifications on. The two
+// that know the old status pass it on: an order completed from the store's own
+// status ("Shipped") is not new because WooCommerce wrote its payment date just
+// now (Brikpanel_Push_Sender::is_new_order()).
 // -----------------------------------------------------------------------------
 
 /**
@@ -158,7 +161,7 @@ function brikpanel_push_on_status_changed( $order_id, $from, $to, $order = null 
 	}
 	$statuses = brikpanel_new_order_statuses();
 	if ( in_array( (string) $to, $statuses, true ) && ! in_array( (string) $from, $statuses, true ) ) {
-		Brikpanel_Push_Sender::queue( $order_id, $order );
+		Brikpanel_Push_Sender::queue( $order_id, $order, (string) $from );
 	}
 }
 add_action( 'woocommerce_order_status_changed', 'brikpanel_push_on_status_changed', 20, 4 );
@@ -211,7 +214,7 @@ function brikpanel_push_after_save( $order ) {
 	}
 	$statuses = brikpanel_new_order_statuses();
 	if ( ! in_array( $from, $statuses, true ) && in_array( (string) $order->get_status(), $statuses, true ) ) {
-		Brikpanel_Push_Sender::queue( $order->get_id(), $order );
+		Brikpanel_Push_Sender::queue( $order->get_id(), $order, (string) $from );
 	}
 }
 add_action( 'woocommerce_after_order_object_save', 'brikpanel_push_after_save', 1 );

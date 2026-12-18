@@ -126,18 +126,32 @@ if ( ! class_exists( 'Brikpanel_Push_Sender' ) ) {
 		/**
 		 * A real order, in a "new order" status, created or paid in the last 48 hours.
 		 *
-		 * @param mixed $order Order.
+		 * When the order leaves a status no payment can arrive in (a store's own
+		 * status such as "Shipped", a return), only its creation date counts.
+		 * WooCommerce writes the payment date of a cash on delivery or bank
+		 * transfer order when the order is completed, so an order placed days
+		 * before phone notifications were turned on looked "paid just now" and
+		 * was announced as a new order the moment the store completed it
+		 * (merynhome, 18 December 2026). WooCommerce 11.4 applies the same rule
+		 * to its own app notifications.
+		 *
+		 * @param mixed       $order Order.
+		 * @param string|null $from  Status the order leaves, without "wc-"; null when unknown.
 		 * @return bool
 		 */
-		public static function is_new_order( $order ) {
+		public static function is_new_order( $order, $from = null ) {
 			if ( ! $order instanceof WC_Order || 'shop_order' !== $order->get_type() ) {
 				return false;
 			}
 			if ( ! in_array( (string) $order->get_status(), brikpanel_new_order_statuses(), true ) ) {
 				return false;
 			}
+			$dates = array( $order->get_date_created() );
+			if ( null === $from || self::payment_can_arrive_from( $order, (string) $from ) ) {
+				$dates[] = $order->get_date_paid();
+			}
 			$latest = 0;
-			foreach ( array( $order->get_date_created(), $order->get_date_paid() ) as $date ) {
+			foreach ( $dates as $date ) {
 				if ( $date instanceof WC_DateTime ) {
 					$latest = max( $latest, $date->getTimestamp() );
 				}
@@ -147,13 +161,39 @@ if ( ! class_exists( 'Brikpanel_Push_Sender' ) ) {
 		}
 
 		/**
+		 * Whether a payment can arrive while an order is in this status: the
+		 * statuses WC_Order::payment_complete() accepts (a gateway that has its
+		 * own "awaiting payment" status adds it to the same filter) and the
+		 * statuses of an order still being placed.
+		 *
+		 * @param WC_Order $order Order.
+		 * @param string   $from  Status without "wc-"; '' when unknown.
+		 * @return bool
+		 */
+		public static function payment_can_arrive_from( $order, $from ) {
+			$from = preg_replace( '/^wc-/', '', (string) $from );
+			if ( in_array( $from, array( '', 'new', 'checkout-draft', 'draft', 'auto-draft' ), true ) ) {
+				return true;
+			}
+			/** This filter is documented in WooCommerce's includes/class-wc-order.php (since 2.7.0). */
+			$statuses = apply_filters( 'woocommerce_valid_order_statuses_for_payment_complete', array( 'on-hold', 'pending', 'failed', 'cancelled' ), $order );
+			foreach ( (array) $statuses as $status ) {
+				if ( is_string( $status ) && preg_replace( '/^wc-/', '', $status ) === $from ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
 		 * Marks an order for a notification at the end of this request.
 		 *
 		 * @param int           $order_id Order id.
 		 * @param WC_Order|null $order    The order, when the hook has it.
+		 * @param string|null   $from     Status the order leaves, when the hook knows it (is_new_order()).
 		 * @return bool Whether it was queued.
 		 */
-		public static function queue( $order_id, $order = null ) {
+		public static function queue( $order_id, $order = null, $from = null ) {
 			$order_id = (int) $order_id;
 			$blog     = get_current_blog_id();
 			if ( $order_id <= 0 || isset( self::$seen[ $blog . ':' . $order_id ] ) || ! self::accepting() ) {
@@ -163,7 +203,7 @@ if ( ! class_exists( 'Brikpanel_Push_Sender' ) ) {
 				if ( ! $order instanceof WC_Order || (int) $order->get_id() !== $order_id ) {
 					$order = wc_get_order( $order_id );
 				}
-				if ( ! self::is_new_order( $order ) || '' !== (string) $order->get_meta( self::META, true, 'edit' ) ) {
+				if ( ! self::is_new_order( $order, $from ) || '' !== (string) $order->get_meta( self::META, true, 'edit' ) ) {
 					return false;
 				}
 				/**

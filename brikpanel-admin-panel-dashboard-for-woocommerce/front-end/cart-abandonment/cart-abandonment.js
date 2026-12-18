@@ -1546,7 +1546,36 @@
 			note.className = 'brikpanel-cartab-popup-note';
 			note.setAttribute('aria-live', 'polite');
 
+			// The popup guard (3.3.66): a field no person sees or reaches. A
+			// form-filling bot fills it, and the server then records nothing.
+			var trap = document.createElement('input');
+			trap.type = 'text';
+			trap.name = 'bp_hp';
+			trap.className = 'brikpanel-cartab-popup-hp';
+			trap.tabIndex = -1;
+			trap.autocomplete = 'off';
+			trap.setAttribute('aria-hidden', 'true');
+
+			// And a signed time token, asked for when the popup opens (never
+			// printed in the page, which may be cached). A submit without one,
+			// or within two seconds of it, still shows its code but is not
+			// recorded as a signup.
+			var token = '';
+			function askToken() {
+				var tokenBody = new FormData();
+				tokenBody.append('action', 'brikpanel_cartab_token');
+				fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: tokenBody })
+					.then(function (res) { return res.json(); })
+					.then(function (json) {
+						if (json && json.success && json.data && typeof json.data.token === 'string') {
+							token = json.data.token;
+						}
+					})
+					.catch(function () {});
+			}
+
 			form.appendChild(input);
+			form.appendChild(trap);
 			form.appendChild(button);
 			modal.appendChild(form);
 			modal.appendChild(note);
@@ -1824,7 +1853,7 @@
 				}
 				button.disabled = true;
 				lastSent = ''; // popup submit always goes through even if checkout sent earlier
-				send(email, 'popup').then(function (json) {
+				send(email, 'popup', { bp_token: token, bp_hp: trap.value }).then(function (json) {
 					showSuccess(json && json.data ? json.data : null);
 				}).catch(function () {
 					button.disabled = false;
@@ -1839,6 +1868,7 @@
 			// Opened from a frame callback, so a popup that comes up in a
 			// background tab starts drawing when the tab is looked at.
 			function reveal() {
+				askToken();
 				window.requestAnimationFrame(function () {
 					overlay.classList.add('is-open');
 					modal.classList.add('is-drawing');
