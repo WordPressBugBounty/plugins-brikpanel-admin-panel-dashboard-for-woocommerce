@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.1
-Stable tag: 3.3.66
+Stable tag: 3.3.67
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,9 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.67 (2026-12-19) =
+* Fix: **Faster nightly cohort job.** "Recompute Cohort Retention" no longer slows down as a store grows: on a store with 31,000 orders it took 18 seconds of database time and now takes 0.3 seconds, with the same results.
+
 = 3.3.66 (2026-12-18) =
 * New: **Bot protection for the email popup.** Bots that fill the popup with other people's addresses are now stopped by a hidden field and a short time check. A suspicious signup still sees its code on screen, but it is not saved as a signup, so no email goes to that address.
 * Fix: **No "new order" phone notification for a finished order.** A cash on delivery or bank transfer order placed before phone notifications were switched on is no longer announced as a new order when it moves to Completed from a status of your own, such as Shipped.
@@ -542,19 +545,3 @@ The full release history of every version is in changelog.txt, included with the
 * New: **Customer IP address in Google Sheets.** The Orders tab can include the address each order was placed from. Tick it under Google Sheets > Orders > Show more columns.
 * New: **Every campaign on the dashboard.** When a period has more than five campaigns, Top campaigns shows a "View all" link that lists them all with their orders and revenue, with a search box.
 * Fix: **Leading zeros in Google Sheets.** Phone numbers, postcodes and SKUs that start with 0 keep their zero in the Orders and Products tabs.
-
-= 3.3.61 (2026-12-08) =
-* New: **Sort the products list by its headers.** Click Product, SKU, Price or Date to sort the list, click again to reverse it. The Sort box also offers SKU A-Z and Z-A.
-* New: **Click a brand to see its products.** A brand name in the products list filters the list to that brand, as category names do.
-* New: **Date and columns in the orders export.** Pick a day, the last 7 days, this month or a custom range, and choose which order and product columns go into the file.
-* New: **CSV with one row per product.** Each product line gets its own row with its order details, ready for accounting and ERP imports.
-* New: **SKU in the dashboard's Top products sheet.** Each variation has its own row with its own SKU.
-* Improvement: **Faster BrikPanel screens.** Menu links open BrikPanel screens directly, each screen asks for its data while the page is still loading, and the sidebar icons load from one file.
-* Improvement: **One background request instead of many.** The live visitor count, notifications, store health and new order alerts share one request per browser, about twice a minute, and opening a page sends none.
-* Improvement: **Lighter visitor tracking.** Store pages report live visitors every 60 seconds by default instead of 30, stop after 10 minutes without activity, and each report loads about half as much code.
-* Fix: **Product descriptions keep their videos.** Saving a product as an administrator, even just a new price, no longer removes a YouTube video or embedded code from the description, and the editor now shows the video.
-* Fix: **Products with a video in the description save behind hosting firewalls.** Descriptions are now sent the way WordPress sends them, which firewalls such as Hostinger's let through. When a firewall still blocks a save, the message says so in plain words.
-* Fix: **Google Sheets columns added later now fill in.** Saving a different column list asks first, then rebuilds the Orders tab with the new columns.
-* Fix: **Back to products keeps the brand filter.** Going back from a product opened in a list filtered by brand showed every product.
-* Fix: **Add coupon opens the new coupon form.** "Add coupon" links used to open the coupons list with the form closed.
-* Fix: **Store health lists critical checks first.** In the top bar's Store health list, critical warnings came last.

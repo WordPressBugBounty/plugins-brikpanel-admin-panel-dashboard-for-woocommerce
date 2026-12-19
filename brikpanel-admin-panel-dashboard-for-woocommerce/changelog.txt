@@ -2,6 +2,9 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.67 (2026-12-19) =
+* Fix: **Faster nightly cohort job.** "Recompute Cohort Retention" no longer slows down as a store grows: on a store with 31,000 orders it took 18 seconds of database time and now takes 0.3 seconds, with the same results.
+
 = 3.3.66 (2026-12-18) =
 * New: **Bot protection for the email popup.** Bots that fill the popup with other people's addresses are now stopped by a hidden field and a short time check. A suspicious signup still sees its code on screen, but it is not saved as a signup, so no email goes to that address.
 * Fix: **No "new order" phone notification for a finished order.** A cash on delivery or bank transfer order placed before phone notifications were switched on is no longer announced as a new order when it moves to Completed from a status of your own, such as Shipped.
