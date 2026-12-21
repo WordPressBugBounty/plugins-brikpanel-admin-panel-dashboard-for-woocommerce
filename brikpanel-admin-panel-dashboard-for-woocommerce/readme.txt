@@ -3,8 +3,8 @@ Contributors: brksoft
 Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
-Tested up to: 7.1
-Stable tag: 3.3.67
+Tested up to: 7.2
+Stable tag: 3.3.68
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,19 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.68 (2026-12-21) =
+* New: **Order quick view.** The eye at the end of each row in the orders list opens the order in a panel at the side: products with pictures, totals, addresses, payment and notes. Change the status, add a note, print it, message the customer on WhatsApp or go to the next order without leaving the list. It comes with "Enhanced orders page".
+* New: **A variation's pictures, one by one.** Click a variation's picture in the product editor to add, replace, remove or reorder its pictures, on phones too. They are now kept in WooCommerce's own variation gallery, so WooCommerce and other plugins see them as well.
+* New: **Cache button for Nginx Cache Purge Preload.** The cache button in the top bar can clear the NPP plugin's cache too.
+* Improvement: **Faster orders list.** On a store with 50 orders on the page and 28 plugins, building the list takes 0.1 seconds instead of 0.4.
+* Improvement: **Order buttons side by side.** WhatsApp, Print and Quick view stand together at the end of each order's row.
+* Fix: **Enter in the Trash search.** On the Trash tab of the orders list, pressing Enter in the search box could empty the Trash and delete those orders for good. It now only searches.
+* Fix: **Order search in every language.** The number of results is translated, and the search box stays open after a search in languages other than English.
+* Fix: **Readable Items column.** With "Enhanced orders page" off, the Items column on WooCommerce's order list is no longer squeezed to a few letters on laptops.
+* Fix: **Products without a picture.** They show a plain picture box instead of a broken image when the store's placeholder file is missing, with no failed request for it.
+* Fix: **Variation pictures on the product page.** A variation's pictures now change the way WooCommerce changes its own, so themes with their own slider no longer show them one under the other.
+* Fix: **WordPress widgets on the BrikPanel dashboard.** They load their plugin's own scripts and styles, so boxes such as Yoast SEO's and Nginx Cache Status no longer stay empty.
+
 = 3.3.67 (2026-12-19) =
 * Fix: **Faster nightly cohort job.** "Recompute Cohort Retention" no longer slows down as a store grows: on a store with 31,000 orders it took 18 seconds of database time and now takes 0.3 seconds, with the same results.
 
@@ -540,8 +553,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Rank Math scores match WooCommerce's screen.** In BrikPanel's product editor, Rank Math's SEO analysis now includes the short description, so the score is the same as on WooCommerce's own product screen. Rank Math's SEO Details column in the products list is now wide enough to keep rows short.
 * Fix: **Even boxes on the order screen.** Every box and dropdown on the order edit screen has the same height, on phones too, and the Order actions and Payment method dropdowns show their arrow again.
 * Fix: **WooCommerce's Payments menu item on WordPress 7.2.** It shows BrikPanel's payments icon and no longer causes a failed request on every admin page.
-
-= 3.3.62 (2026-12-09) =
-* New: **Customer IP address in Google Sheets.** The Orders tab can include the address each order was placed from. Tick it under Google Sheets > Orders > Show more columns.
-* New: **Every campaign on the dashboard.** When a period has more than five campaigns, Top campaigns shows a "View all" link that lists them all with their orders and revenue, with a search box.
-* Fix: **Leading zeros in Google Sheets.** Phone numbers, postcodes and SKUs that start with 0 keep their zero in the Orders and Products tabs.

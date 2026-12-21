@@ -579,6 +579,10 @@
 		var box = make('div', 'brikpanel-sheet__context');
 		if (ctx.img) {
 			var img = make('img', 'brikpanel-sheet__context-img');
+			// A picture that does not load leaves the name alone, not a broken one.
+			img.addEventListener('error', function () {
+				img.remove();
+			});
 			img.setAttribute('src', ctx.img);
 			img.setAttribute('alt', '');
 			box.appendChild(img);

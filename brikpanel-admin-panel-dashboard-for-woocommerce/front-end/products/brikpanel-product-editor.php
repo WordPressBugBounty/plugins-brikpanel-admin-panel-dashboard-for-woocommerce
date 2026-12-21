@@ -8534,7 +8534,8 @@ class Brikpanel_Product_Editor {
                     }
                 }
 
-                // Variation images: thumbnail + custom gallery.
+                // Variation images: thumbnail + the variation's gallery (kept in
+                // WooCommerce's own field, includes/brikpanel-variation-images.php).
                 // Read the variation's OWN image in 'edit' context: WC_Product_Variation
                 // ::get_image_id() falls back to the PARENT product's featured image in
                 // the default 'view' context when the variation has none. Without 'edit',
@@ -8554,19 +8555,16 @@ class Brikpanel_Product_Editor {
                     ];
                 }
                 if (get_option('brikpanel_variation_gallery_enabled', 'yes') === 'yes') {
-                    $var_gallery = get_post_meta($variation->get_id(), '_brikpanel_variation_gallery', true);
-                    if (!empty($var_gallery) && is_array($var_gallery)) {
-                        foreach ($var_gallery as $gid) {
-                            $gid = (int) $gid;
-                            if ($gid) {
-                                $var_images[] = [
-                                    'id'       => $gid,
-                                    'url'      => wp_get_attachment_image_url($gid, 'thumbnail'),
-                                    'alt'      => (string) get_post_meta($gid, '_wp_attachment_image_alt', true),
-                                    'editable' => current_user_can('edit_post', $gid),
-                                ];
-                            }
+                    foreach (brikpanel_variation_extra_images($variation->get_id()) as $gid) {
+                        if ($gid === (int) $var_image_id) {
+                            continue;
                         }
+                        $var_images[] = [
+                            'id'       => $gid,
+                            'url'      => wp_get_attachment_image_url($gid, 'thumbnail'),
+                            'alt'      => (string) get_post_meta($gid, '_wp_attachment_image_alt', true),
+                            'editable' => current_user_can('edit_post', $gid),
+                        ];
                     }
                 }
 
@@ -9387,12 +9385,8 @@ class Brikpanel_Product_Editor {
                     if ($thumb) {
                         $ids[$thumb] = true;
                     }
-                    $extra = $galleries ? get_post_meta($child, '_brikpanel_variation_gallery', true) : [];
-                    foreach (is_array($extra) ? $extra : [] as $gid) {
-                        $gid = (int) $gid;
-                        if ($gid) {
-                            $ids[$gid] = true;
-                        }
+                    foreach ($galleries ? brikpanel_variation_extra_images($child) : [] as $gid) {
+                        $ids[$gid] = true;
                     }
                 }
             }
@@ -12945,7 +12939,7 @@ class Brikpanel_Product_Editor {
                 }
             }
 
-            // Images: first = WC thumbnail, rest = custom gallery meta.
+            // Images: first = WC thumbnail, rest = the variation's gallery.
             // Filter out any non-image attachments the client may have sent
             // (defensive: the media picker is image-only, but validating here
             // avoids persisting broken references if the client is tampered).
@@ -12953,12 +12947,18 @@ class Brikpanel_Product_Editor {
             if (isset($var_data['image_ids']) && is_array($var_data['image_ids'])) {
                 foreach ($var_data['image_ids'] as $aid) {
                     $aid = intval($aid);
-                    if ($aid > 0 && wp_attachment_is_image($aid)) {
+                    if ($aid > 0 && !in_array($aid, $var_image_ids, true) && wp_attachment_is_image($aid)) {
                         $var_image_ids[] = $aid;
                     }
                 }
             }
             $variation->set_image_id(!empty($var_image_ids) ? $var_image_ids[0] : 0);
+            // When the variation gallery toggle is off, leave the gallery untouched so any
+            // previously-saved extra images are preserved (and reappear if re-enabled):
+            // the client only sends the single thumbnail in that mode anyway.
+            if (get_option('brikpanel_variation_gallery_enabled', 'yes') === 'yes') {
+                brikpanel_set_variation_gallery($variation, $var_image_ids);
+            }
 
             // Persist the row order the merchant arranged in the table.
             // WC_Product_Variable_Data_Store_CPT::read_children() reads children
@@ -12988,20 +12988,6 @@ class Brikpanel_Product_Editor {
             if ($saved_var_id && get_post_status($saved_var_id) !== $desired_var_status) {
                 wp_update_post(['ID' => $saved_var_id, 'post_status' => $desired_var_status]);
                 clean_post_cache($saved_var_id);
-            }
-
-            // Gallery meta must be written after save() so new variations have a real ID.
-            // When the variation gallery toggle is off, leave the meta untouched so any
-            // previously-saved extra images are preserved (and reappear if re-enabled)
-            // — the client only sends the single thumbnail in that mode anyway.
-            $var_id_for_meta = $variation->get_id();
-            if ($var_id_for_meta && get_option('brikpanel_variation_gallery_enabled', 'yes') === 'yes') {
-                $gallery_ids_for_var = array_slice($var_image_ids, 1);
-                if (!empty($gallery_ids_for_var)) {
-                    update_post_meta($var_id_for_meta, '_brikpanel_variation_gallery', $gallery_ids_for_var);
-                } else {
-                    delete_post_meta($var_id_for_meta, '_brikpanel_variation_gallery');
-                }
             }
 
             // WC core's validate_props() resets stock_status back to "instock"

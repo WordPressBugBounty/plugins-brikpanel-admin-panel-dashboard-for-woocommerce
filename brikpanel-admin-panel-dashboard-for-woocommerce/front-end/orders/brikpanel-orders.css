@@ -88,12 +88,13 @@ html {
 	overflow-x: clip;
 }
 
+/* Hidden until brikpanelOrdersBoot() has laid the list out, then shown at
+   once: the 0.2 s fade it had held the finished list back on every open. */
 #wpbody-content {
 	display: flex;
 	flex-direction: column;
 	opacity: 0;
 	margin-bottom: 2rem;
-	transition: all .2s;
 }
 
 #wpbody-content.show {
@@ -536,8 +537,11 @@ html {
 	background-color: rgb(250, 250, 250);
 }
 
-#wc-orders-filter:has(.brikpanel-search.expanded) .brikpanel-filter-dropdown.expanded,
-#posts-filter:has(.brikpanel-search.expanded) .brikpanel-filter-dropdown.expanded {
+/* Only while the filter row is open. The menus are later siblings of the tab
+   row, so the row is asked, not the form: the form holds the whole list, and
+   while a rule looks into it with :has() the browser restyles every row after
+   each change in the list. The same goes for .wrap (.bp-one-page below). */
+.brikpanel-orders-table-header-1:has(.brikpanel-search.expanded) ~ .brikpanel-filter-dropdown.expanded {
 	opacity: 1;
 	pointer-events: all;
 }
@@ -815,10 +819,9 @@ html {
 	border-radius: .75rem;
 }
 
-/* Any later sibling, not the next one: WooCommerce's admin script puts its own
-   box straight after .wrap too, and since the list's scripts run first
-   (brikpanel_orders_print_list_scripts_early()) that box lands in between. */
-.wrap:has(.one-page) ~ .brikpanel-bulk-actions {
+/* A list of a single page has no page links under it (brikpanelBulkActions()
+   sets the class). */
+.brikpanel-bulk-actions.bp-one-page {
 	margin-top: -6.4375rem;
 }
 
@@ -851,7 +854,8 @@ html {
 	background-color: #d4d4d4;
 }
 
-#delete_all {
+#delete_all,
+.brikpanel-empty-trash {
 	background-color: #fff;
 	border: 0 !important;
 	border-radius: 0.5rem !important;
@@ -861,7 +865,8 @@ html {
 	height: 2rem;
 }
 
-#delete_all:hover {
+#delete_all:hover,
+.brikpanel-empty-trash:hover {
 	background-color: #fafafa !important;
 }
 
@@ -901,6 +906,12 @@ status show in the order number area. This is not needed for Brikpanel’s mobil
 .wp-list-table thead .check-column,
 .wp-list-table thead .column-order_number {
 	background-color: #f7f7f7;
+}
+
+/* The hidden "Sort ascending." text is placed from the card, not from its
+   heading: next to a heading past the screen's edge it stretched the page. */
+.wp-list-table thead th .screen-reader-text {
+	inset-inline-start: 0;
 }
 
 .wp-list-table tbody .check-column,
@@ -2527,6 +2538,17 @@ html.brikpanel-modal-lock {
 	color: #303030;
 }
 
+/* How many orders the search found (brikpanelListTableSearchResultCount()):
+   WordPress's own translated count, after the field. */
+.brikpanel-search .search-box .brikpanel-search-count {
+	flex-shrink: 0;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .75rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 22px;
+	white-space: nowrap;
+}
+
 .brikpanel-search .search-box #order-search-filter:focus {
 	background-color: #ebebeb;
 	box-shadow: none;
@@ -2663,6 +2685,28 @@ html.brikpanel-modal-lock {
 }
 
 .brikpanel-orders-table-header-1.bp-orders-explorer-nosearch > .bp-orders-explorer {
+	margin-inline-end: 0;
+}
+
+/* Trash tab: the copy of "Empty Trash" (brikpanelEmptyTrashButton()) is the
+   row's last item before the search button. Like the link above it keeps
+   clear of that button, which is pinned over the row's end; it used to sit
+   half under it. When it follows the link, it keeps the gap instead. */
+.wp-core-ui .brikpanel-orders-table-header-1 > .brikpanel-empty-trash {
+	align-self: flex-start;
+	flex: none;
+	box-sizing: border-box;
+	height: 28px;
+	min-height: 28px;
+	margin: 0;
+	margin-inline-end: 62px;
+	padding: 0 10px;
+	font-size: .8125rem;
+	line-height: 28px;
+	white-space: nowrap;
+}
+
+.brikpanel-orders-table-header-1 > .bp-orders-explorer:has(+ .brikpanel-empty-trash) {
 	margin-inline-end: 0;
 }
 
@@ -3008,7 +3052,8 @@ body.post-type-shop_order .wp-list-table tbody th.column-primary {
 
 /* Status pills: tinted, with a dot in the text colour. Custom statuses keep the
    colour chosen for them (front-end/order-statuses). */
-.wp-list-table .order-status {
+.wp-list-table .order-status,
+.bp-oqv-pill .order-status {
 	display: inline-flex !important;
 	align-items: center;
 	gap: 6px;
@@ -3021,7 +3066,8 @@ body.post-type-shop_order .wp-list-table tbody th.column-primary {
 	white-space: nowrap;
 }
 
-.wp-list-table .order-status::before {
+.wp-list-table .order-status::before,
+.bp-oqv-pill .order-status::before {
 	content: "";
 	flex-shrink: 0;
 	width: 6px;
@@ -3030,24 +3076,38 @@ body.post-type-shop_order .wp-list-table tbody th.column-primary {
 	background-color: currentColor;
 }
 
-.wp-list-table .order-status > span {
+.wp-list-table .order-status > span,
+.bp-oqv-pill .order-status > span {
 	line-height: 1 !important;
 }
 
-.wp-list-table .order-status.status-processing { background-color: #e4f5e1; color: #1a6b15; }
-.wp-list-table .order-status.status-completed { background-color: #ebebeb; color: #303030; }
-.wp-list-table .order-status.status-on-hold { background-color: #fff1d6; color: #7a5200; }
-.wp-list-table .order-status.status-pending { background-color: #f1f1f1; color: #616161; box-shadow: inset 0 0 0 1px #d4d4d4; }
-.wp-list-table .order-status.status-cancelled { background-color: #ebebeb; color: #616161; }
-.wp-list-table .order-status.status-refunded { background-color: #ebebeb; color: #616161; }
-.wp-list-table .order-status.status-failed { background-color: #fce4e4; color: #c62828; }
-.wp-list-table .order-status.status-trash { background-color: #fce4e4; color: #c62828; }
+.wp-list-table .order-status.status-processing,
+.bp-oqv-pill .order-status.status-processing { background-color: #e4f5e1; color: #1a6b15; }
+.wp-list-table .order-status.status-completed,
+.bp-oqv-pill .order-status.status-completed { background-color: #ebebeb; color: #303030; }
+.wp-list-table .order-status.status-on-hold,
+.bp-oqv-pill .order-status.status-on-hold { background-color: #fff1d6; color: #7a5200; }
+.wp-list-table .order-status.status-pending,
+.bp-oqv-pill .order-status.status-pending { background-color: #f1f1f1; color: #616161; box-shadow: inset 0 0 0 1px #d4d4d4; }
+.wp-list-table .order-status.status-cancelled,
+.bp-oqv-pill .order-status.status-cancelled { background-color: #ebebeb; color: #616161; }
+.wp-list-table .order-status.status-refunded,
+.bp-oqv-pill .order-status.status-refunded { background-color: #ebebeb; color: #616161; }
+.wp-list-table .order-status.status-failed,
+.bp-oqv-pill .order-status.status-failed { background-color: #fce4e4; color: #c62828; }
+.wp-list-table .order-status.status-trash,
+.bp-oqv-pill .order-status.status-trash { background-color: #fce4e4; color: #c62828; }
 .wp-list-table .order-status.status-checkout-draft,
-.wp-list-table .order-status.status-draft { background-color: #f1f1f1; color: #616161; }
+.bp-oqv-pill .order-status.status-checkout-draft,
+.wp-list-table .order-status.status-draft,
+.bp-oqv-pill .order-status.status-draft { background-color: #f1f1f1; color: #616161; }
 
 .wp-list-table .order-status.status-pending::before,
+.bp-oqv-pill .order-status.status-pending::before,
 .wp-list-table .order-status.status-checkout-draft::before,
-.wp-list-table .order-status.status-draft::before {
+.bp-oqv-pill .order-status.status-checkout-draft::before,
+.wp-list-table .order-status.status-draft::before,
+.bp-oqv-pill .order-status.status-draft::before {
 	background-color: transparent;
 	box-shadow: inset 0 0 0 1.5px currentColor;
 }
@@ -3368,23 +3428,89 @@ body.bp-orders-compact .brikpanel-order-number:has(> .bp-order-buyer) > .order-v
 	flex-shrink: 0;
 }
 
-/* Quick actions in the short row: the preview beside the order number,
-   WhatsApp and Print in their own columns, all as small boxed icon buttons.
-   Screen Options shows or hides both columns as usual; Print starts hidden
-   (front-end/orders/brikpanel-order-print.php). */
-body.bp-orders-compact .wp-list-table th.column-brikpanel_whatsapp,
-body.bp-orders-compact .wp-list-table td.column-brikpanel_whatsapp,
-body.bp-orders-compact .wp-list-table th.column-brikpanel_print,
-body.bp-orders-compact .wp-list-table td.column-brikpanel_print {
-	width: 1% !important;
-	padding-left: 4px !important;
-	padding-right: 8px !important;
-	text-align: center;
-	white-space: nowrap;
+/* ---- THE ROW'S BUTTONS ------------------------------------------------------
+   WhatsApp, Print and the quick view close every row side by side, each in a
+   column of its own, with the compact rows on or off
+   (brikpanel_orders_buttons_last()). They look like the products list's row
+   actions (.brikpanel-pl-actions there): quiet 28px icons without a frame, 2px
+   apart, under an empty heading (owner's request, 21 Dec 2026). Screen Options
+   shows or hides each as usual; Print starts hidden
+   (front-end/orders/brikpanel-order-print.php). WooCommerce's own eye beside the
+   number only stays when something took the quick view column away, and on
+   phones with the compact rows off.
+
+   They are pinned to the row's end: when a narrow screen or columns kept "in
+   the row" make the table scroll sideways they stay in reach, as the order
+   number does at the start. Every column is 30px wide (28 + 1 + 1), the last
+   one 41px, 12px clear of the card's edge; .bp-no-wa/-print/-eye on the container
+   name the ones that do not show (brikpanelTableScroll()). Right to left nothing is
+   pinned, like the order number there (assets/css/brikpanel-rtl.css). The id and
+   the !important are for the list's older rule for every cell (`right: inherit
+   !important`, `width: fit-content !important`). */
+@media screen and (min-width: 783px) {
+	.wp-list-table .column-brikpanel_whatsapp,
+	.wp-list-table .column-brikpanel_print,
+	.wp-list-table .column-brikpanel_quick_view {
+		text-align: center !important;
+		white-space: nowrap;
+	}
+
+	.wp-list-table thead tr > .column-brikpanel_whatsapp,
+	.wp-list-table thead tr > .column-brikpanel_print,
+	.wp-list-table thead tr > .column-brikpanel_quick_view {
+		width: 1% !important;
+		padding-inline: 1px !important;
+		background-color: #f7f7f7;
+		font-size: 0 !important; /* empty to look at; the name stays for screen readers and Screen Options */
+	}
+
+	.wp-list-table #the-list > tr > .column-brikpanel_whatsapp,
+	.wp-list-table #the-list > tr > .column-brikpanel_print,
+	.wp-list-table #the-list > tr > .column-brikpanel_quick_view {
+		z-index: 1;
+		width: 1% !important;
+		padding-inline: 1px !important;
+		background-color: #fff;
+	}
+
+	/* The last one that shows. */
+	.wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_quick_view,
+	.bp-no-eye .wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_print,
+	.bp-no-eye.bp-no-print .wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_whatsapp {
+		padding-inline-end: 12px !important;
+	}
+
+	/* Pinned: the last at the edge, the ones before it beside it. */
+	body:not(.rtl) .wp-list-table :is(thead, #the-list) > tr > :is(.column-brikpanel_whatsapp, .column-brikpanel_print, .column-brikpanel_quick_view) {
+		position: sticky !important;
+		right: 0 !important;
+	}
+
+	body:not(.rtl) .wp-list-table-container:not(.bp-no-eye) .wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_print,
+	body:not(.rtl) .wp-list-table-container.bp-no-eye:not(.bp-no-print) .wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_whatsapp,
+	body:not(.rtl) .wp-list-table-container.bp-no-print:not(.bp-no-eye) .wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_whatsapp {
+		right: 41px !important;
+	}
+
+	body:not(.rtl) .wp-list-table-container:not(.bp-no-eye):not(.bp-no-print) .wp-list-table :is(thead, #the-list) > tr > .column-brikpanel_whatsapp {
+		right: 71px !important;
+	}
+
+	/* An edge at the first of them while something slides under. */
+	body:not(.rtl) .wp-list-table-container.bp-more-end .column-brikpanel_whatsapp,
+	body:not(.rtl) .wp-list-table-container.bp-more-end.bp-no-wa .column-brikpanel_print,
+	body:not(.rtl) .wp-list-table-container.bp-more-end.bp-no-wa.bp-no-print .column-brikpanel_quick_view {
+		box-shadow: inset 1px 0 0 #e3e3e3;
+	}
+
+	.wp-list-table .order-preview.bp-eye-phone {
+		display: none !important;
+	}
 }
 
-body.bp-orders-compact .wp-list-table td.column-brikpanel_whatsapp .brikpanel-wa-list-link,
-body.bp-orders-compact .wp-list-table td.column-brikpanel_print .brikpanel-print-list-link,
+#the-list .column-brikpanel_whatsapp .brikpanel-wa-list-link,
+#the-list .column-brikpanel_print .brikpanel-print-list-link,
+#the-list .column-brikpanel_quick_view .order-preview,
 body.bp-orders-compact #the-list .brikpanel-order-number .order-preview {
 	box-sizing: border-box;
 	position: relative;
@@ -3398,57 +3524,100 @@ body.bp-orders-compact #the-list .brikpanel-order-number .order-preview {
 	overflow: visible;
 	border: 0 !important;
 	border-radius: .5rem;
-	background: #fff;
-	box-shadow: inset 0 0 0 1px #e3e3e3;
+	background: transparent;
 	color: #616161;
 	vertical-align: middle;
 	transform: none;
 	transition: background-color .15s ease, color .15s ease;
 }
 
-body.bp-orders-compact .wp-list-table td.column-brikpanel_whatsapp .brikpanel-wa-list-link {
+#the-list .column-brikpanel_whatsapp .brikpanel-wa-list-link {
 	color: #1a8917;
 }
 
-body.bp-orders-compact .wp-list-table td.column-brikpanel_whatsapp .brikpanel-wa-list-link:hover,
-body.bp-orders-compact .wp-list-table td.column-brikpanel_print .brikpanel-print-list-link:hover,
+#the-list .column-brikpanel_whatsapp .brikpanel-wa-list-link:hover,
+#the-list .column-brikpanel_print .brikpanel-print-list-link:hover,
+#the-list .column-brikpanel_quick_view .order-preview:hover,
 body.bp-orders-compact #the-list .brikpanel-order-number .order-preview:hover {
-	background: #f7f7f7;
+	background: #f1f1f1;
 	transform: none;
 }
 
-body.bp-orders-compact .wp-list-table td.column-brikpanel_print .brikpanel-print-list-link:hover,
+#the-list .column-brikpanel_print .brikpanel-print-list-link:hover,
+#the-list .column-brikpanel_quick_view .order-preview:hover,
 body.bp-orders-compact #the-list .brikpanel-order-number .order-preview:hover {
 	color: #303030;
 }
 
-body.bp-orders-compact .wp-list-table td.column-brikpanel_whatsapp .brikpanel-wa-list-link:focus-visible,
-body.bp-orders-compact .wp-list-table td.column-brikpanel_print .brikpanel-print-list-link:focus-visible,
+#the-list .column-brikpanel_whatsapp .brikpanel-wa-list-link:focus-visible,
+#the-list .column-brikpanel_print .brikpanel-print-list-link:focus-visible,
+#the-list .column-brikpanel_quick_view .order-preview:focus-visible,
 body.bp-orders-compact #the-list .brikpanel-order-number .order-preview:focus-visible {
 	outline: 2px solid #303030;
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 
-body.bp-orders-compact .wp-list-table td.column-brikpanel_whatsapp .brikpanel-wa-glyph,
-body.bp-orders-compact .wp-list-table td.column-brikpanel_print .brikpanel-print-list-link svg {
+#the-list .column-brikpanel_whatsapp .brikpanel-wa-glyph {
 	width: 16px;
 	height: 16px;
 }
 
+#the-list .column-brikpanel_print .brikpanel-print-list-link svg {
+	width: 15px;
+	height: 15px;
+}
+
+#the-list .column-brikpanel_quick_view .order-preview::before,
 body.bp-orders-compact #the-list .brikpanel-order-number .order-preview::before {
 	content: "" !important;
 	position: static;
-	width: 16px;
-	height: 16px;
+	width: 17px;
+	height: 17px;
 	margin: 0;
 	background: currentColor;
 	-webkit-mask: url(icons/bp-eye.svg) center / contain no-repeat;
 	mask: url(icons/bp-eye.svg) center / contain no-repeat;
 }
 
+#the-list .column-brikpanel_quick_view .order-preview.disabled,
 body.bp-orders-compact #the-list .brikpanel-order-number .order-preview.disabled {
 	cursor: progress;
 	opacity: .5;
+}
+
+/* The whole cell answers, not only the 28px box. */
+#the-list .column-brikpanel_whatsapp .brikpanel-wa-list-link::after,
+#the-list .column-brikpanel_print .brikpanel-print-list-link::after,
+#the-list .column-brikpanel_quick_view .order-preview::after {
+	content: "";
+	position: absolute;
+	inset: -8px -1px;
+}
+
+/* Phones: the compact card carries the three in the order's panel. With the
+   compact rows off WhatsApp keeps its place before the number and WooCommerce's
+   eye its own after it. */
+@media screen and (max-width: 782px) {
+	.wp-list-table tr > .column-brikpanel_quick_view,
+	.wp-list-table #the-list > tr > .column-brikpanel_quick_view {
+		display: none !important;
+	}
+
+	body:not(.bp-orders-compact) .wp-list-table #the-list > tr > .check-column {
+		order: -2;
+	}
+
+	/* As wide as it was there; every cell after the number takes a line of its own. */
+	body:not(.bp-orders-compact) .wp-list-table #the-list > tr > .column-brikpanel_whatsapp:not(.hidden) {
+		display: block !important;
+		order: -1;
+		flex: 0 0 50px !important;
+		box-sizing: border-box;
+		width: 50px !important;
+		margin: 0;
+		padding-inline: 6px !important;
+		text-align: center;
+	}
 }
 
 .bp-order-toggle {
@@ -4074,30 +4243,6 @@ body.bp-orders-compact #posts-filter {
 	}
 }
 
-/* The WhatsApp and Print column headers are their marks, keeping the columns
-   narrow; the text stays for screen readers and Screen Options. */
-body.bp-orders-compact .wp-list-table thead th.column-brikpanel_whatsapp,
-body.bp-orders-compact .wp-list-table thead th.column-brikpanel_print {
-	font-size: 0 !important;
-}
-
-body.bp-orders-compact .wp-list-table thead th.column-brikpanel_whatsapp::before,
-body.bp-orders-compact .wp-list-table thead th.column-brikpanel_print::before {
-	content: "";
-	display: inline-block;
-	width: 14px;
-	height: 14px;
-	vertical-align: middle;
-	background-color: #8a8a8a;
-	-webkit-mask: url(icons/bp-whatsapp.svg) center / contain no-repeat;
-	mask: url(icons/bp-whatsapp.svg) center / contain no-repeat;
-}
-
-body.bp-orders-compact .wp-list-table thead th.column-brikpanel_print::before {
-	-webkit-mask-image: url(icons/bp-print.svg);
-	mask-image: url(icons/bp-print.svg);
-}
-
 /* ---- Detail panel: WooCommerce's action buttons with their names ---- */
 .bp-od-extras .column-wc_actions a.button.wc-action-button {
 	display: inline-flex !important;
@@ -4373,6 +4518,647 @@ body.bp-orders-compact .wp-list-table thead th.column-brikpanel_print::before {
 
 @media (prefers-reduced-motion: reduce) {
 	.brikpanel-orders-newbar {
+		animation: none;
+	}
+}
+
+/* ---- ORDER QUICK VIEW --------------------------------------------------------
+   The side panel the list's eye opens (brikpanelOrderQuickView() in
+   brikpanel-orders.js). Appended to <body>, outside the list. Desktop: from the
+   inline end over a scrim, above the top bar (99999), the status menu (99999)
+   and its save bar (100000), under the toasts (100002). Phone: a bottom sheet
+   (front-end/shared/brikpanel-sheet.js when it has loaded, the same look
+   without it). Closed it is hidden and inert, so nothing in it takes focus. */
+
+.bp-oqv-scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 100001;
+	background: rgba(0, 0, 0, .3);
+	opacity: 0;
+	transition: opacity .25s ease;
+}
+
+.bp-oqv-scrim.is-open {
+	opacity: 1;
+}
+
+.bp-oqv {
+	position: fixed;
+	inset-block: 0;
+	inset-inline-end: 0;
+	z-index: 100001;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: min(30rem, 92vw);
+	background: #fff;
+	color: #303030;
+	font-size: 13px;
+	line-height: 1.5;
+	box-shadow: -4px 0 24px rgba(0, 0, 0, .12);
+	outline: 0;
+	transform: translateX(100%);
+	visibility: hidden;
+	transition: transform .3s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .3s;
+}
+
+.rtl .bp-oqv {
+	box-shadow: 4px 0 24px rgba(0, 0, 0, .12);
+	transform: translateX(-100%);
+}
+
+.bp-oqv.is-open,
+.rtl .bp-oqv.is-open {
+	transform: none;
+	visibility: visible;
+	transition: transform .3s cubic-bezier(.4, 0, .2, 1), visibility 0s;
+}
+
+/* Head: order number, status, date and total; previous, next, close. Opaque,
+   with an edge, over the content that scrolls under it (rule B7). */
+.bp-oqv-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 12px;
+	padding: 14px 16px;
+	border-bottom: 1px solid var(--brikpanel-ui-border, #e3e3e3);
+	background: #fff;
+}
+
+.bp-oqv-nav {
+	display: flex;
+	gap: 4px;
+}
+
+.bp-oqv-icon {
+	display: inline-grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--brikpanel-ui-border, #e3e3e3);
+	border-radius: .5rem;
+	background: #fff;
+	color: #303030;
+	cursor: pointer;
+}
+
+.bp-oqv-icon:hover {
+	background: #f7f7f7;
+}
+
+.bp-oqv-icon:focus-visible {
+	outline: 2px solid #303030;
+	outline-offset: 1px;
+}
+
+.bp-oqv-icon:disabled {
+	color: #b5b5b5;
+	background: #fff;
+	cursor: default;
+}
+
+.bp-oqv-close {
+	border-color: transparent;
+}
+
+.bp-oqv-heading {
+	min-width: 0;
+}
+
+.bp-oqv-title {
+	margin: 0;
+	padding: 0;
+	color: #303030;
+	font-size: var(--brikpanel-title-size, 1.125rem);
+	font-weight: var(--brikpanel-title-weight, 600);
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.bp-oqv-sub {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+	margin-top: 4px;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .8125rem;
+}
+
+.bp-oqv-pill:empty,
+.bp-oqv-date:empty,
+.bp-oqv-total:empty {
+	display: none;
+}
+
+.bp-oqv-total {
+	color: #303030;
+	font-weight: 550;
+	white-space: nowrap;
+}
+
+/* Body: the order, top to bottom; it scrolls on its own. */
+.bp-oqv-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 4px 16px 16px;
+}
+
+.bp-oqv-section {
+	padding: 14px 0;
+}
+
+/* A line between two sections that show; a hidden one leaves none behind. */
+.bp-oqv-section:not([hidden]) ~ .bp-oqv-section {
+	border-top: 1px solid #f0f0f0;
+}
+
+.bp-oqv-section[hidden] {
+	display: none;
+}
+
+.bp-oqv-label {
+	display: block;
+	margin: 0 0 6px;
+	padding: 0;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .75rem;
+	font-weight: 550;
+	line-height: 1.4;
+}
+
+.bp-oqv-status-row {
+	display: flex;
+	gap: 8px;
+}
+
+.wp-core-ui select.brikpanel-control.bp-oqv-status-select {
+	flex: 1 1 10rem;
+	min-width: 0;
+	max-width: none;
+}
+
+.bp-oqv-msg {
+	margin: 8px 0 0;
+	color: var(--brikpanel-ui-error, #d72c0d);
+	font-size: .8125rem;
+}
+
+.bp-oqv-msg[hidden] {
+	display: none;
+}
+
+.bp-oqv-hint {
+	margin: 6px 0 0;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .75rem;
+}
+
+.bp-oqv-hint[hidden] {
+	display: none;
+}
+
+/* Billing and Ship to: the list panel's own columns (.bp-od-* text styles). */
+.bp-oqv-addresses {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.bp-oqv-addresses .bp-oqv-col {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.bp-oqv-cnote-text {
+	margin: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.bp-oqv-link {
+	margin: 4px 0 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: #303030;
+	font-size: .8125rem;
+	font-weight: 550;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* Items: picture, name, options, SKU; the line's amount and "qty × price". */
+.bp-oqv-item-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.bp-oqv-item {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 12px;
+	margin: 0;
+	padding: 8px 0;
+	border-top: 1px solid #f3f3f3;
+}
+
+.bp-oqv-item:first-child {
+	border-top: 0;
+	padding-top: 2px;
+}
+
+.bp-oqv-item.is-child {
+	padding-inline-start: 20px;
+}
+
+/* An order without a product line. */
+.bp-oqv-empty {
+	margin: 0;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: 13px;
+}
+
+/* Plain grey while the picture is on its way; a line without one also carries
+   the shared .brikpanel-no-image. */
+.bp-oqv-thumb {
+	display: block;
+	width: 44px;
+	height: 44px;
+	overflow: hidden;
+	border-radius: .5rem;
+	background-color: #f3f3f3;
+}
+
+.bp-oqv-thumb img {
+	display: block;
+	width: 44px;
+	height: 44px;
+	object-fit: cover;
+}
+
+.bp-oqv-item-text {
+	min-width: 0;
+}
+
+.bp-oqv-item-name,
+.bp-oqv-item-meta,
+.bp-oqv-item-sku {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.bp-oqv-item-name {
+	font-weight: 550;
+}
+
+.bp-oqv-item-meta,
+.bp-oqv-item-sku {
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .75rem;
+}
+
+.bp-oqv-item-num {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 2px;
+	text-align: end;
+	white-space: nowrap;
+}
+
+.bp-oqv-line {
+	font-weight: 550;
+}
+
+.bp-oqv-each {
+	display: inline-flex;
+	gap: 4px;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .75rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Totals, like a receipt; the order total in bold over a line. */
+.bp-oqv-total-list {
+	margin: 0;
+}
+
+.bp-oqv-total-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 12px;
+	padding: 3px 0;
+}
+
+.bp-oqv-total-row dt,
+.bp-oqv-total-row dd {
+	margin: 0;
+}
+
+.bp-oqv-total-row dt {
+	min-width: 0;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+}
+
+.bp-oqv-total-row dd {
+	white-space: nowrap;
+}
+
+.bp-oqv-total-note {
+	display: block;
+	font-size: .75rem;
+}
+
+.bp-oqv-total-row.is-total {
+	margin-top: 4px;
+	padding-top: 8px;
+	border-top: 1px solid #e3e3e3;
+	font-weight: 600;
+}
+
+.bp-oqv-total-row.is-total dt {
+	color: #303030;
+}
+
+.bp-oqv-line-text {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.bp-oqv-tx-label {
+	color: var(--brikpanel-ui-text-secondary, #616161);
+}
+
+/* Notes: newest first; a note the customer got carries a tag. */
+.bp-oqv-note-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.bp-oqv-note {
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: .5rem;
+	background: #f7f7f7;
+	overflow-wrap: anywhere;
+}
+
+.bp-oqv-note.is-customer {
+	border: 1px solid #e3e3e3;
+	background: #fff;
+}
+
+.bp-oqv-note.is-empty {
+	padding: 0;
+	background: none;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+}
+
+.bp-oqv-note-body p {
+	margin: 0 0 4px;
+}
+
+.bp-oqv-note-body p:last-child {
+	margin-bottom: 0;
+}
+
+.bp-oqv-note-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 4px 0 0;
+	color: var(--brikpanel-ui-text-secondary, #616161);
+	font-size: .75rem;
+}
+
+.bp-oqv-note-badge {
+	padding: 1px 6px;
+	border-radius: 999px;
+	background: #ebebeb;
+	color: #303030;
+	font-weight: 550;
+}
+
+.bp-oqv-notes-more {
+	display: inline-block;
+	margin: 0 0 12px;
+	color: #303030;
+	font-size: .8125rem;
+	font-weight: 550;
+}
+
+.bp-oqv-notes-more[hidden] {
+	display: none;
+}
+
+.wp-core-ui textarea.brikpanel-control.bp-oqv-note-text {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	min-height: 72px;
+	padding: 8px 12px;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+.bp-oqv-note-row {
+	display: flex;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.wp-core-ui select.brikpanel-control.bp-oqv-note-type {
+	flex: 1 1 10rem;
+	min-width: 0;
+	max-width: none;
+}
+
+/* Other plugins' preview buttons (woocommerce_admin_order_preview_actions). */
+.bp-oqv-more-group + .bp-oqv-more-group {
+	margin-top: 12px;
+}
+
+.bp-oqv-more-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.bp-oqv-error {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	margin-top: 12px;
+	padding: 10px 12px;
+	border-radius: .5rem;
+	background: #fce4e4;
+	color: #c62828;
+}
+
+.bp-oqv-error[hidden] {
+	display: none;
+}
+
+.bp-oqv-error-text {
+	margin: 0;
+}
+
+/* Waiting for the request: grey bars, no motion when that is asked for. */
+.bp-oqv-skel-lines {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.bp-oqv-skel {
+	display: block;
+	width: 100%;
+	height: 10px;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #f1f1f1 25%, #e8e8e8 50%, #f1f1f1 75%);
+	background-size: 200% 100%;
+	animation: bp-oqv-skel 1.2s ease-in-out infinite;
+}
+
+.bp-oqv-skel.is-short {
+	display: inline-block;
+	width: 4rem;
+	vertical-align: middle;
+}
+
+.bp-oqv-skel-lines .bp-oqv-skel:nth-child(even) {
+	width: 70%;
+}
+
+@keyframes bp-oqv-skel {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: -100% 0;
+	}
+}
+
+/* Foot: the order's buttons, opaque over the content (rule B7). */
+.bp-oqv-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 12px 16px;
+	border-top: 1px solid var(--brikpanel-ui-border, #e3e3e3);
+	background: #fff;
+}
+
+.bp-oqv-foot:empty {
+	display: none;
+}
+
+.bp-oqv-foot .bp-oqv-action {
+	min-height: var(--brikpanel-control-h, 2.5rem);
+}
+
+.bp-oqv-foot .bp-oqv-action svg {
+	flex-shrink: 0;
+}
+
+/* The order the panel shows, in the list behind it. */
+#the-list > tr.bp-oqv-current > td,
+#the-list > tr.bp-oqv-current > th {
+	background-color: #f7f7f7;
+}
+
+@media screen and (max-width: 782px) {
+	.bp-oqv-scrim {
+		z-index: 100004;
+	}
+
+	/* A bottom sheet, as the products list's quick edit. */
+	.bp-oqv,
+	.rtl .bp-oqv {
+		inset: auto 0 var(--bp-sheet-kb, 0px) 0;
+		z-index: 100005;
+		width: auto;
+		max-height: calc(92vh - var(--bp-sheet-kb, 0px));
+		max-height: calc(92dvh - var(--bp-sheet-kb, 0px));
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		border-radius: 18px 18px 0 0;
+		box-shadow: 0 -10px 40px rgba(0, 0, 0, .18);
+		transform: translateY(calc(100% + 24px));
+		transition: transform .28s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .28s;
+	}
+
+	.bp-oqv.is-open,
+	.bp-oqv.is-sheet-open,
+	.rtl .bp-oqv.is-open,
+	.rtl .bp-oqv.is-sheet-open {
+		transform: none;
+		visibility: visible;
+		transition: transform .38s cubic-bezier(.4, 0, .2, 1), visibility 0s;
+	}
+
+	.bp-oqv.is-sheet-open.is-sheet-dragging {
+		transform: translateY(var(--bp-sheet-drag, 0px));
+		transition: none;
+	}
+
+	.bp-oqv-head {
+		touch-action: none;
+		border-radius: 18px 18px 0 0;
+	}
+
+	.bp-oqv-addresses {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.bp-oqv-foot {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.bp-oqv-foot .bp-oqv-action {
+		min-height: 46px;
+		white-space: normal;
+	}
+
+	.bp-oqv-foot .bp-oqv-action.brikpanel-btn--primary {
+		grid-column: 1 / -1;
+	}
+
+	/* 16px: iOS zooms into a smaller field. */
+	.wp-core-ui textarea.brikpanel-control.bp-oqv-note-text,
+	.wp-core-ui select.brikpanel-control.bp-oqv-note-type,
+	.wp-core-ui select.brikpanel-control.bp-oqv-status-select {
+		font-size: 16px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bp-oqv,
+	.bp-oqv.is-open,
+	.bp-oqv-scrim {
+		transition-duration: .01ms;
+	}
+
+	.bp-oqv-skel {
 		animation: none;
 	}
 }

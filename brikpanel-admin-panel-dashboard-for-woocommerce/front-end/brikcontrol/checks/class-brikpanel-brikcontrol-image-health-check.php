@@ -59,7 +59,8 @@
  *   - Featured image
  *   - _product_image_gallery (CSV)
  *   - Variation thumbnails (every product that has variations)
- *   - BrikPanel variation galleries, while the shop shows them
+ *   - Variation galleries, while the shop shows them (kept in WooCommerce's own
+ *     field; see includes/brikpanel-variation-images.php)
  *
  * @package BrikPanel
  * @since   3.1.1
@@ -127,6 +128,7 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
         'gallery'   => '_product_image_gallery',
         'variation' => '_thumbnail_id',
         'vgallery'  => '_brikpanel_variation_gallery',
+        'vwoo'      => '_product_image_gallery',
     ];
 
     public function get_id() {
@@ -301,7 +303,9 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
     /**
      * Every image a slice of products shows, with where it shows it: the
      * featured image, the gallery, each variation's image and, while the shop
-     * shows them, BrikPanel's variation galleries.
+     * shows it, each variation's gallery. That one is read from the field the
+     * shop reads it from: WooCommerce's, or BrikPanel's for pictures given
+     * before 3.3.68 (BrikPanel's copy follows a cleanup of WooCommerce's).
      *
      * Caches are filled for the whole slice first (product and variation
      * fields, the variation lists, the images), so no product costs a query
@@ -330,9 +334,8 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
             update_meta_cache( 'post', $all );
         }
 
-        $galleries = $this->variation_galleries_shown();
-        $out       = [];
-        $images    = [];
+        $out    = [];
+        $images = [];
 
         foreach ( $product_ids as $pid ) {
             $refs = [];
@@ -351,13 +354,9 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
                 if ( $thumb > 0 ) {
                     $refs[] = [ $thumb, 'variation', $vid ];
                 }
-                if ( $galleries ) {
-                    foreach ( (array) get_post_meta( $vid, '_brikpanel_variation_gallery', true ) as $g ) {
-                        $g = (int) $g;
-                        if ( $g > 0 ) {
-                            $refs[] = [ $g, 'vgallery', $vid ];
-                        }
-                    }
+                $field = $this->variation_gallery_shown( $vid );
+                foreach ( $field['ids'] as $g ) {
+                    $refs[] = [ $g, '_product_image_gallery' === $field['key'] ? 'vwoo' : 'vgallery', $vid ];
                 }
             }
 
@@ -395,14 +394,36 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
     }
 
     /**
-     * Whether the shop shows BrikPanel's variation galleries (the same two
-     * settings front-end/products/brikpanel-variation-gallery.php reads).
+     * A variation's gallery as the shop shows it, with the field it is kept in.
+     * One given in BrikPanel shows while BrikPanel's product editor and its
+     * "Multiple images per variation" are on; one given in WooCommerce where
+     * WooCommerce shows variation galleries itself, or where BrikPanel shows
+     * them. The pictures of WooCommerce's retired extension are WooCommerce's
+     * to move and are left alone.
      *
-     * @return bool
+     * @param int $variation_id
+     * @return array { key: string, ids: int[] }
      */
-    private function variation_galleries_shown() {
-        return 'yes' === get_option( 'brikpanel_simple_product_editor', 'yes' )
+    private function variation_gallery_shown( $variation_id ) {
+        $none = [ 'key' => '', 'ids' => [] ];
+        if ( ! function_exists( 'brikpanel_variation_images_field' ) ) {
+            return $none;
+        }
+        $field = brikpanel_variation_images_field( $variation_id );
+        if ( ! in_array( $field['key'], [ '_product_image_gallery', '_brikpanel_variation_gallery' ], true ) ) {
+            return $none;
+        }
+        $brikpanel = 'yes' === get_option( 'brikpanel_simple_product_editor', 'yes' )
             && 'yes' === get_option( 'brikpanel_variation_gallery_enabled', 'yes' );
+        if ( $brikpanel ) {
+            return $field;
+        }
+        $wc_shows = brikpanel_wc_variation_galleries_on() && '_product_image_gallery' === $field['key'];
+        if ( ! $wc_shows ) {
+            return $none;
+        }
+        // BrikPanel's editor on with its setting off keeps the ones given in BrikPanel off the shop.
+        return 'yes' === get_option( 'brikpanel_simple_product_editor', 'yes' ) && brikpanel_variation_own_images( $variation_id ) ? $none : $field;
     }
 
     /**
@@ -1486,8 +1507,8 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
     /**
      * Where on the product a missing image was shown, in the viewer's language.
      *
-     * @param string $where        'main', 'gallery', 'variation' or 'vgallery'.
-     * @param int    $variation_id Variation, for the last two.
+     * @param string $where        One of REF_KEYS.
+     * @param int    $variation_id Variation, for the ones on a variation.
      * @return string
      */
     private function where_label( $where, $variation_id ) {
@@ -1497,7 +1518,8 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
         if ( 'gallery' === $where ) {
             return _x( 'Gallery', 'where a product image is shown', 'brikpanel' );
         }
-        if ( 'variation' !== $where && 'vgallery' !== $where ) {
+        $gallery = in_array( $where, [ 'vgallery', 'vwoo' ], true );
+        if ( 'variation' !== $where && ! $gallery ) {
             return '';
         }
 
@@ -1510,7 +1532,7 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
             $options = '#' . (int) $variation_id;
         }
 
-        return 'vgallery' === $where
+        return $gallery
             ? brikpanel_safe_sprintf(
                 /* translators: %s: the variation's options, e.g. "Blue, L". */
                 __( 'Variation gallery: %s', 'brikpanel' ),
@@ -1529,8 +1551,8 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
 
     /**
      * Take every image the Media Library no longer has off the products that
-     * still list it: gallery entries (in their order), BrikPanel variation
-     * galleries, and the featured or variation image in the rare case one is
+     * still list it: gallery entries (in their order), variation galleries,
+     * and the featured or variation image in the rare case one is
      * left (WordPress clears those itself when an image is deleted).
      *
      * This is the cleanup WooCommerce's own product images box does silently
@@ -1590,7 +1612,7 @@ class Brikpanel_BrikControl_Image_Health_Check extends Brikpanel_BrikControl_Che
                     if ( ! $deleted[ $att_id ] ) {
                         continue;
                     }
-                    $post_id = in_array( $ref[1], [ 'variation', 'vgallery' ], true ) ? (int) $ref[2] : (int) $pid;
+                    $post_id = in_array( $ref[1], [ 'variation', 'vgallery', 'vwoo' ], true ) ? (int) $ref[2] : (int) $pid;
                     $key     = self::REF_KEYS[ $ref[1] ];
                     $fields[ $post_id . '|' . $key ] = [ $post_id, $key ];
                 }

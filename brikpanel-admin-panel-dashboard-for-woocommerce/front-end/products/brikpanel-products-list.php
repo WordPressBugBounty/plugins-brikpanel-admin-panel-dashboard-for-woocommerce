@@ -706,6 +706,59 @@ class Brikpanel_Products_List {
     }
 
     // =========================================================================
+    // ROW PICTURE
+    // =========================================================================
+
+    /** @var string|null The store's "no picture" image; '' when its file is gone, null until asked for. */
+    private static $placeholder_url = null;
+
+    /**
+     * Address of the picture a product shows in the list: its own, else the
+     * store's "no picture" image. Empty when there is neither; the script then
+     * draws that box itself (.brikpanel-no-image).
+     *
+     * @param WC_Product $product Product.
+     * @return string
+     */
+    private static function thumb_url($product) {
+        $image_id = (int) $product->get_image_id();
+        $url      = $image_id ? (string) wp_get_attachment_image_url($image_id, 'thumbnail') : '';
+        if ('' !== $url) {
+            return $url;
+        }
+
+        // Worked out once per request, however many rows have no picture.
+        if (null === self::$placeholder_url) {
+            $url = (string) wc_placeholder_img_src('thumbnail');
+            self::$placeholder_url = self::is_missing_upload($url) ? '' : $url;
+        }
+        return self::$placeholder_url;
+    }
+
+    /**
+     * Whether an address points into this store's uploads folder at a file that
+     * is not there (a store moved without it, a media cleaner). Such a request
+     * does not fail fast: the server hands it to WordPress, which builds a
+     * whole "not found" page for it on every view of the list.
+     *
+     * Uploads on a remote disk and addresses on a CDN cannot be told from here
+     * and count as present; the script covers a picture that does not load.
+     *
+     * @param string $url Address.
+     * @return bool
+     */
+    private static function is_missing_upload($url) {
+        $uploads = wp_get_upload_dir();
+        $scheme  = '#^https?:#i';
+        $base    = (string) preg_replace($scheme, '', trailingslashit((string) $uploads['baseurl']));
+        $path    = (string) preg_replace($scheme, '', (string) strtok($url, '?'));
+        if (0 !== strpos($path, $base) || wp_is_stream((string) $uploads['basedir'])) {
+            return false;
+        }
+        return !file_exists(trailingslashit((string) $uploads['basedir']) . rawurldecode(substr($path, strlen($base))));
+    }
+
+    // =========================================================================
     // STOCK HELPERS
     // =========================================================================
 
@@ -3589,8 +3642,7 @@ class Brikpanel_Products_List {
                 $product = wc_get_product($post->ID);
                 if (!$product) continue;
 
-                $image_id  = $product->get_image_id();
-                $image_url = $image_id ? wp_get_attachment_image_url($image_id, 'thumbnail') : wc_placeholder_img_src('thumbnail');
+                $image_url = self::thumb_url($product);
 
                 $stock_info = self::compute_stock_info($product);
                 $stock_qty  = $stock_info['qty'];
@@ -4242,8 +4294,7 @@ class Brikpanel_Products_List {
 
         // Return updated product data
         $product = wc_get_product($product_id);
-        $image_id  = $product->get_image_id();
-        $image_url = $image_id ? wp_get_attachment_image_url($image_id, 'thumbnail') : wc_placeholder_img_src('thumbnail');
+        $image_url = self::thumb_url($product);
 
         $cats = wp_get_post_terms($product_id, 'product_cat', ['fields' => 'all']);
         $cat_names = [];

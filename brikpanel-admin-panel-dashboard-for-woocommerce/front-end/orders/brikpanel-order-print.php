@@ -294,8 +294,9 @@ function brikpanel_order_print_column_shown() {
 }
 
 /**
- * The Print column, right after the order number. The compact list moves it
- * next to the WhatsApp column (brikpanel_orders_compact_base_row_columns()).
+ * The Print column, at the end of the row. brikpanel_orders_buttons_last() then
+ * keeps it between the WhatsApp and quick view buttons, behind the columns other
+ * plugins add later.
  *
  * @param array $columns Column key => heading.
  * @return array
@@ -304,14 +305,8 @@ function brikpanel_order_print_add_column( $columns ) {
 	if ( ! is_array( $columns ) || isset( $columns[ BRIKPANEL_ORDER_PRINT_COLUMN ] ) || ! isset( $columns['order_number'] ) || ! brikpanel_order_print_active() ) {
 		return $columns;
 	}
-	$out = array();
-	foreach ( $columns as $key => $label ) {
-		$out[ $key ] = $label;
-		if ( 'order_number' === $key ) {
-			$out[ BRIKPANEL_ORDER_PRINT_COLUMN ] = _x( 'Print', 'button that prints an order summary', 'brikpanel' );
-		}
-	}
-	return $out;
+	$columns[ BRIKPANEL_ORDER_PRINT_COLUMN ] = _x( 'Print', 'button that prints an order summary', 'brikpanel' );
+	return $columns;
 }
 
 /**

@@ -91,6 +91,12 @@ function brikpanel_collect_dashboard_widgets() {
         set_current_screen( $original_screen );
     }
 
+    // Which plugin each widget comes from, for the BrikPanel dashboard's head
+    // (includes/brikpanel-enqueue.php, brikpanel_embedded_widget_assets()).
+    if ( function_exists( 'brikpanel_remember_dashboard_widget_plugins' ) ) {
+        brikpanel_remember_dashboard_widget_plugins( $widgets );
+    }
+
     $cache = $widgets;
     return $widgets;
 }
@@ -3176,6 +3182,60 @@ function brikpanel_set_order_columns($columns) {
     return $columns;
 }
 
+/**
+ * Room for these columns on WooCommerce's own list, shown with "Orders List
+ * Enhancements" off. The enhanced list brings its own widths
+ * (brikpanel-orders.css), and where BrikPanel is switched off its columns are
+ * gone too (brikpanel_access_strip_order_columns()): nothing is printed there.
+ *
+ * WooCommerce still ships a width for the Items column it had years ago, a share
+ * of the table, while every other column asks for a number of characters. In a
+ * table of fixed widths the share gets what is left, and next to our columns
+ * nothing was: on a 1280 px laptop Items was 36 px wide and one order stood
+ * about 1,500 px tall. Items asks for characters too, and the browser may narrow
+ * a column down to its longest word before the table outgrows the page. Phones
+ * keep WordPress's stacked rows.
+ */
+function brikpanel_orders_native_list_style() {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen lookup.
+    $action = isset($_GET['action']) && is_string($_GET['action']) ? sanitize_key(wp_unslash($_GET['action'])) : '';
+    if (!$screen || !in_array((string) $screen->id, ['woocommerce_page_wc-orders', 'edit-shop_order'], true)
+        || in_array($action, ['edit', 'new'], true)
+        || wp_style_is('brikpanel_orders_styles', 'enqueued') || wp_style_is('brikpanel_orders_styles', 'done')
+        || (function_exists('brikpanel_access_should_neutralize') && brikpanel_access_should_neutralize())) {
+        return;
+    }
+    ?>
+    <style id="brikpanel-order-columns">
+        @media screen and (min-width: 783px) {
+            :is(.woocommerce_page_wc-orders, .post-type-shop_order) .wp-list-table {
+                table-layout: auto;
+            }
+            /* No column may ask for more than WooCommerce's widest: another
+               plugin's long line that may not wrap would push the page sideways. */
+            :is(.woocommerce_page_wc-orders, .post-type-shop_order) .wp-list-table :is(th, td) {
+                max-width: 20ch;
+            }
+            :is(.woocommerce_page_wc-orders, .post-type-shop_order) .wp-list-table .column-order_items {
+                width: 20ch;
+            }
+            /* The number shares its line with WooCommerce's eye: any narrower and it breaks in two. */
+            :is(.woocommerce_page_wc-orders, .post-type-shop_order) .wp-list-table .column-order_number {
+                min-width: 14ch;
+            }
+        }
+        /* A laptop or a tablet: tighter cells instead of a page that slides sideways. */
+        @media screen and (min-width: 783px) and (max-width: 1300px) {
+            :is(.woocommerce_page_wc-orders, .post-type-shop_order) .wp-list-table :is(thead, tbody, tfoot) :is(th, td) {
+                padding-inline: .5em;
+            }
+        }
+    </style>
+    <?php
+}
+add_action('admin_head', 'brikpanel_orders_native_list_style');
+
 function brikpanel_fill_order_column($column, $order) {
     brikpanel_fill_order_column_content($column, $order);
 }
@@ -3529,4 +3589,193 @@ add_action('wp_ajax_brikpanel_change_order_status', function () {
         'label'  => $label,
     ], function_exists('brikpanel_whatsapp_order_state') ? brikpanel_whatsapp_order_state($order) : []));
 });
+
+// ── Order quick view ───────────────────────────────────────────────────
+// The eye at the end of each row and the compact panel's "Quick view"
+// button open BrikPanel's side panel instead of WooCommerce's centred
+// preview (owner's request, 14 Dec 2026; no setting of its own, it comes with
+// "Enhanced orders page", 21 Dec 2026). The panel paints at once from what
+// the row already holds (brikpanel-orders.js) and asks for the rest in one
+// request. Those handlers live in brikpanel-order-quick-view.php, which only
+// these AJAX requests load: no admin page pays for it.
+
+/**
+ * Whether the orders list's eye opens the quick view for the current user.
+ *
+ * @return bool
+ */
+function brikpanel_order_quick_view_enabled() {
+    if (get_option('brikpanel_orders_enhancements', 'yes') === 'no') {
+        return false;
+    }
+    // Off with BrikPanel, unless the store keeps only Orders (includes/brikpanel-one-feature.php).
+    if (function_exists('brikpanel_neutralized_for') ? brikpanel_neutralized_for('orders') : (function_exists('brikpanel_access_should_neutralize') && brikpanel_access_should_neutralize())) {
+        return false;
+    }
+    return current_user_can('edit_shop_orders');
+}
+
+/**
+ * The quick view's data for the orders list script. Runs after
+ * brikpanel_enqueue_woo_assets() (priority 99), only where it enqueued the list.
+ *
+ * The phone sheet (front-end/shared/brikpanel-sheet.js) is not loaded with the
+ * list: the screen is at its file budget (tools/data/perf-budgets.json). The
+ * script loads it on a phone at the first tap in the list, from these
+ * addresses, which keep the browser cache of the screens that do load it.
+ *
+ * @return void
+ */
+function brikpanel_order_quick_view_localize() {
+    if (!wp_script_is('brikpanel_orders_scripts', 'enqueued') || !brikpanel_order_quick_view_enabled()) {
+        return;
+    }
+
+    $sheet   = ['js' => '', 'css' => ''];
+    $scripts = wp_scripts();
+    $styles  = wp_styles();
+    if (isset($scripts->registered['brikpanel_sheet']) && is_string($scripts->registered['brikpanel_sheet']->src)) {
+        $sheet['js'] = add_query_arg('ver', rawurlencode((string) $scripts->registered['brikpanel_sheet']->ver), $scripts->registered['brikpanel_sheet']->src);
+    }
+    if (isset($styles->registered['brikpanel_sheet']) && is_string($styles->registered['brikpanel_sheet']->src)) {
+        $sheet['css'] = add_query_arg('ver', rawurlencode((string) $styles->registered['brikpanel_sheet']->ver), $styles->registered['brikpanel_sheet']->src);
+    }
+    $sheet['l10n'] = [
+        'close'  => __('Close', 'brikpanel'),
+        'cancel' => __('Cancel', 'brikpanel'),
+    ];
+
+    wp_localize_script('brikpanel_orders_scripts', 'brikpanelOrderQuickViewData', [
+        'ajax_url'   => admin_url('admin-ajax.php'),
+        'nonce'      => wp_create_nonce('brikpanel_order_quick_view'),
+        'note_nonce' => wp_create_nonce('brikpanel_order_quick_note'),
+        'sheet'      => $sheet,
+        'i18n'       => [
+            'quick_view'     => __('Quick view', 'brikpanel'),
+            'previous'       => __('Previous order', 'brikpanel'),
+            'next'           => __('Next order', 'brikpanel'),
+            'close'          => __('Close', 'brikpanel'),
+            /* translators: %s: order number. */
+            'order_title'    => __('Order #%s', 'brikpanel'),
+            'status'         => __('Status', 'brikpanel'),
+            'change_status'  => __('Change status', 'brikpanel'),
+            'save'           => __('Save', 'brikpanel'),
+            'saving'         => __('Saving…', 'brikpanel'),
+            'status_updated' => __('Status updated', 'brikpanel'),
+            'customer_note'  => __('Customer note', 'brikpanel'),
+            'payment'        => __('Payment', 'brikpanel'),
+            'transaction'    => __('Transaction ID', 'brikpanel'),
+            'no_items'       => __('No items', 'brikpanel'),
+            'add_note'       => __('Add note', 'brikpanel'),
+            'show_all'       => __('Show all', 'brikpanel'),
+            'show_less'      => __('Show less', 'brikpanel'),
+            'notes'          => __('Notes', 'brikpanel'),
+            'no_notes'       => __('No notes yet.', 'brikpanel'),
+            'notes_more'     => __('See all notes on the order page', 'brikpanel'),
+            'private_note'   => __('Private note', 'brikpanel'),
+            'note_customer'  => __('Note to customer', 'brikpanel'),
+            'email_hint'     => __('The customer gets an email with this note.', 'brikpanel'),
+            'note_empty'     => __('Write a note first.', 'brikpanel'),
+            'add'            => __('Add', 'brikpanel'),
+            'adding'         => __('Adding…', 'brikpanel'),
+            'note_added'     => __('Note added', 'brikpanel'),
+            'sent'           => __('Sent to customer', 'brikpanel'),
+            'loading'        => __('Loading…', 'brikpanel'),
+            'load_error'     => __('Could not load the order details.', 'brikpanel'),
+            'try_again'      => __('Try again', 'brikpanel'),
+            'error'          => __('An error occurred. Please try again.', 'brikpanel'),
+            'session'        => __('Your session expired. Reload the page and try again.', 'brikpanel'),
+        ],
+    ]);
+}
+add_action('admin_enqueue_scripts', 'brikpanel_order_quick_view_localize', 100);
+
+/** Key of the orders list column that holds the quick view button. */
+const BRIKPANEL_ORDER_QUICK_VIEW_COLUMN = 'brikpanel_quick_view';
+
+/** The one-button columns that close every row, in this order. */
+const BRIKPANEL_ORDER_BUTTON_COLUMNS = ['brikpanel_whatsapp', 'brikpanel_print', BRIKPANEL_ORDER_QUICK_VIEW_COLUMN];
+
+/**
+ * The row ends with its buttons, side by side: WhatsApp, Print and the quick
+ * view, each in a column of its own (owner's request, 21 Dec 2026; the first
+ * two used to stand around the order number, WooCommerce's eye beside it).
+ *
+ * WhatsApp and Print add their own column (brikpanel-order-whatsapp.php,
+ * brikpanel-order-print.php); this adds the quick view's and moves the three to
+ * the end. It runs after everything that adds or reorders columns, so no other
+ * plugin's column ends up behind or between them. Screen Options hides each
+ * like any other column.
+ *
+ * @param array $columns Column key => heading.
+ * @return array
+ */
+function brikpanel_orders_buttons_last($columns) {
+    if (!is_array($columns) || !isset($columns['order_number'])) {
+        return $columns;
+    }
+    if (brikpanel_order_quick_view_enabled()) {
+        $columns[BRIKPANEL_ORDER_QUICK_VIEW_COLUMN] = __('Quick view', 'brikpanel');
+    }
+    foreach (BRIKPANEL_ORDER_BUTTON_COLUMNS as $key) {
+        if (isset($columns[$key])) {
+            $heading = $columns[$key];
+            unset($columns[$key]);
+            $columns[$key] = $heading;
+        }
+    }
+    return $columns;
+}
+
+/**
+ * The button itself. The class and the data attribute are WooCommerce's, so a
+ * click still opens its own preview if the panel cannot
+ * (brikpanelOrderQuickView() in brikpanel-orders.js). HPOS hands over the
+ * order, the classic screen its id.
+ *
+ * @param string       $column Column key.
+ * @param WC_Order|int $order  Order or order id.
+ * @return void
+ */
+function brikpanel_order_quick_view_fill_column($column, $order) {
+    if (BRIKPANEL_ORDER_QUICK_VIEW_COLUMN !== $column) {
+        return;
+    }
+    $order_id = $order instanceof WC_Order ? $order->get_id() : absint($order);
+    $status   = $order instanceof WC_Order ? $order->get_status() : get_post_status($order_id);
+    // None in the Trash, as in WooCommerce: the order opens after it is restored.
+    if (!$order_id || 'trash' === $status) {
+        return;
+    }
+    printf(
+        '<a href="#" class="order-preview" data-order-id="%1$d" title="%2$s" aria-label="%2$s" aria-haspopup="dialog"></a>',
+        absint($order_id),
+        esc_attr__('Quick view', 'brikpanel')
+    );
+}
+
+if (get_option('woocommerce_custom_orders_table_enabled') === 'yes') {
+    add_filter('manage_woocommerce_page_wc-orders_columns', 'brikpanel_orders_buttons_last', PHP_INT_MAX);
+    add_action('manage_woocommerce_page_wc-orders_custom_column', 'brikpanel_order_quick_view_fill_column', 22, 2);
+} else {
+    add_filter('manage_edit-shop_order_columns', 'brikpanel_orders_buttons_last', PHP_INT_MAX);
+    add_action('manage_shop_order_posts_custom_column', 'brikpanel_order_quick_view_fill_column', 22, 2);
+}
+
+/**
+ * AJAX: one order's details for the quick view, and adding a note from it.
+ * Registered for every admin request so a refused user gets an answer, not 0;
+ * the handlers check the nonce, the permission and the setting themselves.
+ *
+ * @return void
+ */
+function brikpanel_order_quick_view_ajax() {
+    brikpanel_require('front-end/orders/brikpanel-order-quick-view.php');
+    if (!function_exists('brikpanel_order_quick_view_handle')) {
+        wp_send_json_error(['code' => 'missing', 'message' => __('An error occurred. Please try again.', 'brikpanel')], 500);
+    }
+    brikpanel_order_quick_view_handle(current_action() === 'wp_ajax_brikpanel_order_quick_note' ? 'note' : 'view');
+}
+add_action('wp_ajax_brikpanel_order_quick_view', 'brikpanel_order_quick_view_ajax');
+add_action('wp_ajax_brikpanel_order_quick_note', 'brikpanel_order_quick_view_ajax');
 

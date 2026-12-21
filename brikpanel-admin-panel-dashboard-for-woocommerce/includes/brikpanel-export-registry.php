@@ -342,6 +342,10 @@ function brikpanel_export_core_table() {
 		'brikpanel_status_buckets_auto',
 		'brikpanel_status_buckets_declined',
 		'brikpanel_status_buckets_check',
+		// Which plugin each of this site's WordPress dashboard widgets comes
+		// from (3.3.68), noted when the widgets are listed: another store has
+		// other plugins.
+		'brikpanel_dashboard_widget_plugins',
 		// Read-only escape hatches: nothing in the plugin ever writes these,
 		// they exist to be set by hand on one site for one reason.
 		'brikpanel_modern_segments',

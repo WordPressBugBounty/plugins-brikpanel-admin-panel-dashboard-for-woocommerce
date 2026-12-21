@@ -849,6 +849,287 @@ function brikpanel_enqueue_custom_dashboard_assets($hook) {
 add_action('admin_enqueue_scripts', 'brikpanel_enqueue_custom_dashboard_assets');
 
 // =============================================================================
+// EMBEDDED WORDPRESS DASHBOARD WIDGETS: THEIR PLUGINS' OWN FILES
+// =============================================================================
+/**
+ * The plugin folder a PHP callable was written in, lower-cased, or '' when it
+ * is not in a plugin folder (WordPress itself, a theme, a must-use plugin, a
+ * single-file plugin) or cannot be read.
+ *
+ * A symlinked plugin is named by the folder WordPress serves it from (the link),
+ * as its script URLs are.
+ *
+ * @param mixed $callback Function name, "Class::method", [class or object, method], closure or invokable object.
+ * @return string
+ */
+function brikpanel_callback_plugin_dir($callback) {
+    try {
+        if (is_string($callback) && strpos($callback, '::') !== false) {
+            $callback = explode('::', $callback, 2);
+        }
+        if (is_array($callback) && count($callback) === 2) {
+            $ref = new ReflectionMethod($callback[0], (string) $callback[1]);
+        } elseif ($callback instanceof Closure || is_string($callback)) {
+            $ref = new ReflectionFunction($callback);
+        } elseif (is_object($callback) && method_exists($callback, '__invoke')) {
+            $ref = new ReflectionMethod($callback, '__invoke');
+        } else {
+            return '';
+        }
+        $file = $ref->getFileName();
+    } catch (\Throwable $e) {
+        return '';
+    }
+    if (!is_string($file) || $file === '') {
+        return '';
+    }
+    $file = wp_normalize_path($file);
+    global $wp_plugin_paths;
+    foreach ((array) $wp_plugin_paths as $dir => $realdir) {
+        $realdir = wp_normalize_path((string) $realdir);
+        if ($realdir !== '' && strpos($file, $realdir . '/') === 0) {
+            $file = wp_normalize_path((string) $dir) . substr($file, strlen($realdir));
+            break;
+        }
+    }
+    $root = wp_normalize_path(WP_PLUGIN_DIR) . '/';
+    if (strpos($file, $root) !== 0) {
+        return '';
+    }
+    $rel   = substr($file, strlen($root));
+    $slash = strpos($rel, '/');
+    return $slash ? strtolower(substr($rel, 0, $slash)) : '';
+}
+
+/**
+ * Notes which plugin each WordPress dashboard widget comes from, as widget id
+ * => plugin folder, when brikpanel_collect_dashboard_widgets() has listed them
+ * (the settings page, the BrikPanel dashboard). Written only when it changed.
+ *
+ * The BrikPanel dashboard needs the answer before anything is printed
+ * (brikpanel_embedded_widget_assets()), and listing the widgets that early
+ * would show the page as WordPress's dashboard to every plugin while its notices
+ * and banners are still to come; it is listed later, while the page is drawn.
+ * A widget picked since the last listing gets its files from its next view.
+ *
+ * @param array $widgets Widget id => widget (with its callback).
+ * @return void
+ */
+function brikpanel_remember_dashboard_widget_plugins(array $widgets) {
+    if (!$widgets) {
+        return;
+    }
+    $map = [];
+    foreach ($widgets as $widget_id => $widget) {
+        $dir = empty($widget['callback']) ? '' : brikpanel_callback_plugin_dir($widget['callback']);
+        if ($dir !== '') {
+            $map[(string) $widget_id] = $dir;
+        }
+    }
+    ksort($map);
+    if (get_option('brikpanel_dashboard_widget_plugins', []) !== $map) {
+        update_option('brikpanel_dashboard_widget_plugins', $map, false);
+    }
+}
+
+/**
+ * The folders of the plugins whose WordPress dashboard widgets this person sees
+ * on the BrikPanel dashboard ("Include WordPress dashboard widgets", and the
+ * widget's own audience rule), without the plugins whose files stay on
+ * BrikPanel's pages anyway (BrikPanel, WooCommerce, BrikMentor). Read from
+ * brikpanel_remember_dashboard_widget_plugins(); worked out once per request.
+ *
+ * @return string[]
+ */
+function brikpanel_embedded_widget_plugin_dirs() {
+    static $dirs = null;
+    if ($dirs !== null) {
+        return $dirs;
+    }
+    $dirs     = [];
+    $selected = array_filter((array) get_option('brikpanel_dashboard_wp_widgets', []), 'is_string');
+    $map      = (array) get_option('brikpanel_dashboard_widget_plugins', []);
+    if (!$selected || !$map) {
+        return $dirs;
+    }
+    $trusted = function_exists('brikpanel_isolation_trusted_dirs')
+        ? brikpanel_isolation_trusted_dirs(defined('BRIKPANEL_BASENAME') ? dirname(BRIKPANEL_BASENAME) : '')
+        : [];
+    $found = [];
+    foreach ($selected as $widget_id) {
+        $dir = isset($map[$widget_id]) && is_string($map[$widget_id]) ? $map[$widget_id] : '';
+        if ($dir === '' || in_array($dir, $trusted, true)) {
+            continue;
+        }
+        if (function_exists('brikpanel_dashboard_widget_audience_allows') && !brikpanel_dashboard_widget_audience_allows($widget_id)) {
+            continue;
+        }
+        $found[$dir] = true;
+    }
+    $dirs = array_keys($found);
+    return $dirs;
+}
+
+/**
+ * Gives the WordPress dashboard widgets on the BrikPanel dashboard the files
+ * their plugins load on WordPress's own dashboard.
+ *
+ * Plugins load a widget's stylesheet and script only where they expect the
+ * widget: on WordPress's dashboard (the index.php hook, or a "dashboard"
+ * screen). The BrikPanel dashboard is another page, so a widget came without
+ * them, drawn half (NPP's "Nginx Cache Status" stayed on its "Processing,
+ * please wait..." layer, sizulku, 21 December 2026). The admin_enqueue_scripts
+ * callbacks of the plugins whose widgets are shown run once more as on
+ * WordPress's dashboard, after every plugin's own run and before the sweep of
+ * other plugins' scripts (includes/brikpanel-asset-isolation.php), which then
+ * keeps the scripts that run added (brikpanel_embedded_widget_keep_handle())
+ * and, with them, the scripts they are built on. Only those plugins and only
+ * their admin_enqueue_scripts callbacks: no plugin is told the page is
+ * WordPress's dashboard (no current_screen action), so dashboard notices and
+ * banners stay off it, and BrikPanel's own callbacks do not run twice. What a
+ * plugin loads on every admin screen stays off this page as before
+ * (Elementor's overview widget, which needs none of it, kept 21 Elementor
+ * scripts when the plugin's whole folder was kept). What the second run adds
+ * to a file that was already loaded is taken back, so nothing that ran on the
+ * first pass runs twice. A plugin that loads its widget's script while the
+ * widget is set up (wp_dashboard_setup) still does so as before, later on the
+ * page, where the sweep has run.
+ *
+ * @param string $hook Admin page hook.
+ * @return void
+ */
+function brikpanel_embedded_widget_assets($hook) {
+    if (!str_ends_with((string) $hook, '_page_brikpanel-dashboard')) {
+        return;
+    }
+    $dirs = brikpanel_embedded_widget_plugin_dirs();
+    if (!$dirs) {
+        return;
+    }
+    $before = (array) wp_scripts()->queue;
+    global $wp_filter;
+    $callbacks = [];
+    $listed    = (!empty($wp_filter['admin_enqueue_scripts']) && is_object($wp_filter['admin_enqueue_scripts'])) ? (array) $wp_filter['admin_enqueue_scripts']->callbacks : [];
+    foreach ($listed as $list) {
+        foreach ((array) $list as $cb) {
+            if (empty($cb['function']) || $cb['function'] === __FUNCTION__) {
+                continue;
+            }
+            if (in_array(brikpanel_callback_plugin_dir($cb['function']), $dirs, true)) {
+                $callbacks[] = $cb;
+            }
+        }
+    }
+    if ($callbacks) {
+        brikpanel_embedded_widget_run_as_dashboard($callbacks);
+    }
+
+    // Kept: what these plugins added in that run.
+    $added = [];
+    foreach (array_diff((array) wp_scripts()->queue, $before) as $handle) {
+        $src = isset(wp_scripts()->registered[$handle]) ? strtolower((string) wp_scripts()->registered[$handle]->src) : '';
+        foreach ($dirs as $dir) {
+            if ($src !== '' && strpos($src, '/plugins/' . $dir . '/') !== false) {
+                $added[] = $handle;
+                break;
+            }
+        }
+    }
+    brikpanel_embedded_widget_handles($added);
+}
+add_action('admin_enqueue_scripts', 'brikpanel_embedded_widget_assets', PHP_INT_MAX - 1);
+
+/**
+ * Runs admin_enqueue_scripts callbacks as WordPress's dashboard does (its
+ * screen, the index.php hook), then puts the page's own screen back and takes
+ * back what they added to files that were loaded already (inline code,
+ * localized data), so that nothing runs twice. See
+ * brikpanel_embedded_widget_assets().
+ *
+ * @param array[] $callbacks Callbacks as WP_Hook keeps them (function, accepted_args).
+ * @return void
+ */
+function brikpanel_embedded_widget_run_as_dashboard(array $callbacks) {
+    $registries = [];
+    foreach ([wp_scripts(), wp_styles()] as $registry) {
+        $kept = [];
+        foreach ((array) $registry->queue as $handle) {
+            if (isset($registry->registered[$handle])) {
+                $kept[$handle] = $registry->registered[$handle]->extra;
+            }
+        }
+        $registries[] = [$registry, $kept];
+    }
+
+    $saved = [];
+    foreach (['current_screen', 'pagenow', 'hook_suffix', 'typenow', 'taxnow'] as $global) {
+        $saved[$global] = isset($GLOBALS[$global]) ? $GLOBALS[$global] : null;
+    }
+    try {
+        // The dashboard's screen, set without the current_screen action that
+        // set_current_screen() fires: see brikpanel_embedded_widget_assets().
+        $GLOBALS['current_screen'] = WP_Screen::get('dashboard');
+        $GLOBALS['pagenow']        = 'index.php';
+        $GLOBALS['hook_suffix']    = 'index.php';
+        foreach ($callbacks as $cb) {
+            try {
+                call_user_func_array($cb['function'], array_slice(['index.php'], 0, max(0, (int) $cb['accepted_args'])));
+            } catch (\Throwable $e) {
+                error_log('[BrikPanel] a dashboard widget\'s files could not be loaded on the BrikPanel dashboard: ' . $e->getMessage());
+            }
+        }
+    } finally {
+        foreach ($saved as $global => $value) {
+            $GLOBALS[$global] = $value;
+        }
+        foreach ($registries as $pair) {
+            list($registry, $kept) = $pair;
+            foreach ($kept as $handle => $extra) {
+                if (isset($registry->registered[$handle])) {
+                    $registry->registered[$handle]->extra = $extra;
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The scripts brikpanel_embedded_widget_assets() added to the BrikPanel
+ * dashboard for the widgets on it.
+ *
+ * @param string[]|null $add Handles to note, or null to read the list.
+ * @return array<string, true>
+ */
+function brikpanel_embedded_widget_handles($add = null) {
+    static $handles = [];
+    foreach ((array) $add as $handle) {
+        if (is_string($handle) && $handle !== '') {
+            $handles[$handle] = true;
+        }
+    }
+    return $handles;
+}
+
+/**
+ * Keeps the scripts brikpanel_embedded_widget_assets() added for the
+ * WordPress dashboard widgets on the BrikPanel dashboard, which the sweep of
+ * other plugins' scripts takes off BrikPanel's pages otherwise. The scripts
+ * they are built on come along by themselves (the sweep only takes scripts
+ * out of the queue, WordPress loads what a kept one depends on).
+ *
+ * @param bool   $keep   Whether the script stays.
+ * @param string $handle Script handle.
+ * @return bool
+ */
+function brikpanel_embedded_widget_keep_handle($keep, $handle) {
+    if ($keep || !function_exists('brikpanel_isolation_current_page') || brikpanel_isolation_current_page() !== 'brikpanel-dashboard') {
+        return $keep;
+    }
+    return isset(brikpanel_embedded_widget_handles()[(string) $handle]);
+}
+add_filter('brikpanel_isolation_keep_handle', 'brikpanel_embedded_widget_keep_handle', 10, 2);
+
+// =============================================================================
 // ORDERS EXPLORER (SEGMENTS) PAGE ASSETS
 // =============================================================================
 /**
@@ -3220,6 +3501,20 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'select'         => __('Select', 'brikpanel'),
                 'select_image'   => __('Select image', 'brikpanel'),
                 'remove_image'   => __('Remove image', 'brikpanel'),
+                // The × on a variation's picture when the variation has several: it removes them all.
+                'remove_all_images' => __('Remove all images', 'brikpanel'),
+                // A variation's pictures, one by one (a window under the row's
+                // picture, a sheet on a phone).
+                'close'            => __('Close', 'brikpanel'),
+                'varpics_title'    => __('Images of this variation', 'brikpanel'),
+                'varpics_count'    => brikpanel_js_plural(_n_noop('%s image', '%s images', 'brikpanel')),
+                'varpics_main'     => _x('Main', 'mark on the first of a variation\'s images', 'brikpanel'),
+                /* translators: 1: the image's place, 2: how many images the variation has. Read by screen readers. */
+                'varpics_tile'     => __('Image %1$s of %2$s. Enter replaces it, the arrow keys move it.', 'brikpanel'),
+                'varpics_earlier'  => __('Move this image earlier', 'brikpanel'),
+                'varpics_later'    => __('Move this image later', 'brikpanel'),
+                'varpics_hint'     => __('Drag to change the order. The first one is the variation\'s main image. Click an image to replace it.', 'brikpanel'),
+                'varpics_hint_touch' => __('The first one is the variation\'s main image; the arrows change the order. Tap an image to replace it.', 'brikpanel'),
                 'type_enter'     => __('Type and press Enter...', 'brikpanel'),
                 'type_enter_value' => __('Press Enter to add, or paste a list separated by | or ,', 'brikpanel'),
                 'error_no_response' => __('Could not save: the server did not reply. The request may have timed out or been blocked by a firewall or security plugin. Please try again.', 'brikpanel'),

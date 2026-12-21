@@ -682,6 +682,59 @@ html[dir="rtl"] .brikpanel-pe .brikpanel-pe-cat-wrap input.brikpanel-pe-cat-sear
 .wp-core-ui textarea.brikpanel-pe-alt-input[readonly]{background-color:#f7f7f7}
 .brikpanel-pe-alt-note{margin:0;font-size:12px;line-height:1.5;color:#616161}
 
+/* A variation's pictures, one by one: a small window under the row's picture
+   (.brikpanel-pe-varpics) and, on a phone, a sheet (.brikpanel-pe-varpicsheet,
+   built on <body>, so no --pe-* colours here). Both show the same tiles. The
+   window stays under the sticky header (50) and over the cards. */
+.brikpanel-pe-varpics{position:absolute;top:0;left:0;z-index:40;box-sizing:border-box;width:500px;max-width:calc(100vw - 24px);max-height:min(560px,80vh);padding:14px 16px 16px;overflow-y:auto;color:#303030;background:#fff;border:1px solid #e3e3e3;border-radius:.75rem;box-shadow:0 8px 24px rgba(0,0,0,.14);outline:0;animation:bpe-varpics-in .14s ease-out}
+@keyframes bpe-varpics-in{from{opacity:0}to{opacity:1}}
+.brikpanel-pe-varpics-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.brikpanel-pe-varpics-title{margin:0;color:#303030;font-size:.8125rem;font-weight:600;line-height:1.5}
+.brikpanel-pe-varpics-count{color:#616161;font-size:.75rem;line-height:1.5;white-space:nowrap}
+.brikpanel-pe-varpics-close{display:flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 0;margin-inline:auto -6px;padding:0;color:#616161;background:none;border:0;border-radius:6px;cursor:pointer}
+.brikpanel-pe-varpics-close:hover{color:#303030;background:#f1f1f1}
+.brikpanel-pe-varpics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;user-select:none;-webkit-user-select:none}
+.brikpanel-pe-varpics-hint{margin:10px 0 0;color:#616161;font-size:.75rem;line-height:1.45}
+.brikpanel-pe-varpics-hint[hidden],
+.brikpanel-pe-varpics-hint-touch{display:none}
+.brikpanel-pe-varpic{position:relative;aspect-ratio:1}
+.brikpanel-pe-varpic-img{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;overflow:hidden;color:#616161;background:#f7f7f7;border:1px solid #e3e3e3;border-radius:8px;cursor:grab}
+.brikpanel-pe-varpic-img img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;-webkit-touch-callout:none}
+.brikpanel-pe-varpic-img:hover{border-color:#8a8a8a}
+.brikpanel-pe-varpic:first-child .brikpanel-pe-varpic-img{border:2px solid #303030}
+/* The bar belongs to the picture: clicks and drags go through it. */
+.brikpanel-pe-varpic-badge{display:none;position:absolute;right:0;bottom:0;left:0;padding:2px 4px;overflow:hidden;color:#fff;font-size:.625rem;font-weight:600;line-height:1.5;text-align:center;text-overflow:ellipsis;white-space:nowrap;background:#303030;border-radius:0 0 8px 8px;pointer-events:none}
+.brikpanel-pe-varpic:first-child .brikpanel-pe-varpic-badge{display:block}
+.brikpanel-pe-varpic-remove{position:absolute;top:4px;inset-inline-end:4px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;margin:0;padding:0;color:#fff;background:rgba(0,0,0,.62);border:0;border-radius:50%;cursor:pointer;transition:background .15s ease}
+.brikpanel-pe-varpic-remove svg{width:12px;height:12px}
+.brikpanel-pe-varpic-remove:hover{background:#d72c0d}
+.brikpanel-pe-varpic-move{display:none;position:absolute;bottom:4px;align-items:center;justify-content:center;width:28px;height:28px;margin:0;padding:0;color:#303030;background:#fff;border:1px solid #e3e3e3;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.brikpanel-pe-varpic-move[data-by="-1"]{inset-inline-start:4px}
+.brikpanel-pe-varpic-move[data-by="1"]{inset-inline-end:4px}
+.brikpanel-pe-varpic-move[data-by="-1"] svg,
+html[dir="rtl"] .brikpanel-pe-varpic-move[data-by="1"] svg{transform:scaleX(-1)}
+html[dir="rtl"] .brikpanel-pe-varpic-move[data-by="-1"] svg{transform:none}
+.brikpanel-pe-varpic-add{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;margin:0;padding:0;color:#616161;background:#fafafa;border:2px dashed #c9c9c9;border-radius:8px;aspect-ratio:1;cursor:pointer;transition:border-color .15s ease,color .15s ease}
+.brikpanel-pe-varpic-add:hover{color:#303030;border-color:#8a8a8a}
+.brikpanel-pe-varpics-grid button:focus-visible,
+.brikpanel-pe-varpics-close:focus-visible{outline:2px solid #303030;outline-offset:2px}
+.brikpanel-pe-varpics-grid.is-sorting .brikpanel-pe-varpic-img{cursor:grabbing}
+.brikpanel-pe-varpic.is-dragging{z-index:2;pointer-events:none}
+.brikpanel-pe-varpic.is-dragging .brikpanel-pe-varpic-img{box-shadow:0 6px 16px rgba(0,0,0,.22)}
+/* Fingers cannot drag here (they scroll): arrows instead, larger buttons, and
+   the main picture's name moves out of the arrow's way. */
+@media (hover:none),(any-pointer:coarse){
+.brikpanel-pe-varpics-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.brikpanel-pe-varpics-hint-mouse{display:none}
+.brikpanel-pe-varpics-hint-touch{display:inline}
+.brikpanel-pe-varpic-move{display:flex}
+.brikpanel-pe-varpic-remove{width:28px;height:28px}
+.brikpanel-pe-varpic-remove svg{width:16px;height:16px}
+.brikpanel-pe-varpic-badge{right:auto;bottom:6px;left:auto;inset-inline-start:6px;max-width:calc(100% - 44px);padding:2px 7px;font-size:.6875rem;border-radius:6px}
+}
+.brikpanel-pe-varpicsheet :is(.brikpanel-pe-varpics-hint,.brikpanel-pe-varpics-count){font-size:14px}
+@media (prefers-reduced-motion:reduce){.brikpanel-pe-varpics{animation:none}}
+
 /* Variation Wizard */
 .brikpanel-pe-var-wizard{position:relative;min-width:0;max-width:100%}
 .brikpanel-pe-var-step{min-width:0;max-width:100%}
@@ -1706,6 +1759,7 @@ tr.brikpanel-pe-var-row-placeholder td{height:44px;background:#fafafa;border:1px
 .brikpanel-pe-no-var-gallery .brikpanel-pe-var-table .var-image-btn::before,
 .brikpanel-pe-no-var-gallery .brikpanel-pe-var-table .var-image-btn::after{display:none}
 .brikpanel-pe-var-table .var-image-btn:hover{border-color:var(--pe-text-placeholder)}
+.brikpanel-pe-var-table .var-image-btn[aria-expanded="true"]{border-color:var(--pe-primary);box-shadow:0 0 0 1px var(--pe-primary)}
 .brikpanel-pe-var-table .var-image-btn img{width:100%;height:100%;object-fit:cover;position:relative;z-index:2;border-radius:3px}
 .brikpanel-pe-var-table .var-image-btn svg{color:var(--pe-text-placeholder);position:relative;z-index:2}
 .var-image-count{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--pe-primary);color:#fff;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;z-index:5;line-height:1;padding:0 4px;box-shadow:0 1px 3px rgba(0,0,0,.2)}

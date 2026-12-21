@@ -2741,15 +2741,19 @@
 
     // Tab and Shift+Tab stay inside the window while it is open.
     function altDlgTrapFocus(e) {
-        var $f = $altDlg.find('.brikpanel-pe-linkdlg-box').find('button, input, textarea, [tabindex]:not([tabindex="-1"])').filter(function () {
+        trapFocus($altDlg.find('.brikpanel-pe-linkdlg-box')[0], e);
+    }
+
+    function trapFocus(box, e) {
+        var $f = $(box).find('button, input, textarea, [tabindex]:not([tabindex="-1"])').filter(function () {
             return !this.disabled && !this.hidden && this.offsetParent !== null;
         });
         if (!$f.length) return;
         var first = $f[0], last = $f[$f.length - 1], active = document.activeElement;
-        if (!$.contains($altDlg[0], active)) {
+        if (!$.contains(box, active) && active !== box) {
             e.preventDefault();
             first.focus();
-        } else if (e.shiftKey && active === first) {
+        } else if (e.shiftKey && (active === first || active === box)) {
             e.preventDefault();
             last.focus();
         } else if (!e.shiftKey && active === last) {
@@ -6025,6 +6029,12 @@
                 if (lv[key] === undefined) return;
                 if (!varFieldSame(lv[key], sv[key])) { merged[key] = lv[key]; }
             });
+            // Pictures changed while the save was out stay as they are now.
+            var picIds = function (list) { return (list || []).join(','); };
+            if (picIds((lv.images || []).map(function (img) { return img.id; })) !== picIds(sv.image_ids)) {
+                merged.images = lv.images || [];
+                state.dirty = true;
+            }
             // The stock fields belong together: a row switched between
             // counting and not counting while the save was out keeps its whole
             // live stock state, or it would mix the server's "not counted"
@@ -6658,7 +6668,7 @@
             state.dirty = true;
             warnDuplicateVariation(idx);
         });
-        $tb.find('.var-image-btn').on('click', function () { openVarImagePicker($(this).data('idx')); });
+        $tb.find('.var-image-btn').on('click', function () { openVarImages($(this).data('idx')); });
         $tb.find('.var-image-remove').on('click', function (e) { e.stopPropagation(); removeVarImage($(this).data('idx')); });
         $tb.find('.var-image-video').on('click', onVideoButtonClick);
         $tb.find('.var-alt-btn').on('click', function (e) {
@@ -6795,6 +6805,7 @@
         syncVarExpandAll();
         refitVarTable();
         phoneAfterVarTable();
+        varPicsAfterVarTable();
     }
 
     /* Removes the variation at `idx` (already confirmed by the caller). */
@@ -6868,9 +6879,12 @@
         var badge = count > 1 ? '<span class="var-image-count">' + count + '</span>' : '';
         var imageLabel = esc(PE.i18n.var_image);
         if (count > 0) {
-            var removeLabel = esc(PE.i18n.remove_image || 'Remove image');
+            // The × takes every picture of the variation: with several it says so
+            // (it said "Remove image" over four, sizulku, 21 December 2026).
+            var removeLabel = esc(count > 1 ? PE.i18n.remove_all_images : PE.i18n.remove_image);
+            var opensPics = varGalleryOn() ? ' aria-haspopup="dialog" aria-expanded="' + (varPics.grid && varPics.idx === idx ? 'true' : 'false') + '"' : '';
             return '<span class="var-image-wrap" data-idx="' + idx + '">' +
-                '<button type="button" class="var-image-btn has-images" data-idx="' + idx + '" aria-label="' + imageLabel + '" title="' + imageLabel + '">' +
+                '<button type="button" class="var-image-btn has-images" data-idx="' + idx + '" aria-label="' + imageLabel + '" title="' + imageLabel + '"' + opensPics + '>' +
                 '<img src="' + esc(images[0].url) + '" alt="">' + badge + '</button>' +
                 '<button type="button" class="var-image-remove" data-idx="' + idx + '" aria-label="' + removeLabel + '" title="' + removeLabel + '">' +
                 '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
@@ -6886,7 +6900,7 @@
     // Rebind click handlers for a single (re-rendered) variation image cell.
     function bindVarImageCell(idx) {
         var $wrap = $('#bpe-var-table-body .var-image-wrap[data-idx="' + idx + '"]');
-        $wrap.find('.var-image-btn').off('click').on('click', function () { openVarImagePicker(idx); });
+        $wrap.find('.var-image-btn').off('click').on('click', function () { openVarImages(idx); });
         $wrap.find('.var-image-remove').off('click').on('click', function (e) {
             e.stopPropagation();
             removeVarImage(idx);
@@ -6894,39 +6908,72 @@
         $wrap.find('.var-image-video').off('click').on('click', onVideoButtonClick);
     }
 
-    // Clear all images for a variation. The change is committed on product save
-    // (an empty image_ids array clears the thumbnail + gallery meta server-side).
-    function removeVarImage(idx) {
-        state.variations[idx].images = [];
-        $('#bpe-var-table-body .var-image-wrap[data-idx="' + idx + '"]').replaceWith(buildVarImageCell([], idx));
+    // "Multiple images per variation". wp_localize_script flattens booleans to
+    // strings (true → "1", false → ""), so check against the "1"/"0" payload.
+    function varGalleryOn() {
+        return String(PE.variation_gallery_enabled) === '1';
+    }
+
+    // The variation's pictures as they are now, the main one first: its cell,
+    // its "Alt text" field and the window that lists them follow. Stored with
+    // the product (image_ids; an empty list clears them).
+    function setVarImages(idx, images) {
+        var v = state.variations[idx];
+        if (!v) return;
+        v.images = images;
+        $('#bpe-var-table-body .var-image-wrap[data-idx="' + idx + '"]').replaceWith(buildVarImageCell(images, idx));
         bindVarImageCell(idx);
         syncVarAltField(idx);
+        if (varPics.grid && varPics.idx === idx) { paintVarPics(); }
         state.dirty = true;
     }
 
-    function openVarImagePicker(idx) {
-        // wp_localize_script flattens booleans to strings (true → "1", false → ""),
-        // so check truthiness against the "1"/"0" payload instead of === false.
-        var galleryEnabled = String(PE.variation_gallery_enabled) === '1';
+    // The × on the row's picture: every picture of the variation.
+    function removeVarImage(idx) {
+        setVarImages(idx, []);
+    }
+
+    // The row's picture. A variation without one, and every variation while
+    // each has a single picture, goes straight to the media window.
+    function openVarImages(idx) {
+        var v = state.variations[idx];
+        if (!v) return;
+        if (varGalleryOn() && (v.images || []).length) {
+            openVarPics(idx);
+        } else {
+            openVarMedia(idx, 'all');
+        }
+    }
+
+    // The media window. `mode`: 'all' picks the variation's pictures, 'add'
+    // puts more after them, 'replace' puts one in the place of the picture `id`.
+    function openVarMedia(idx, mode, id) {
+        var several = varGalleryOn() && mode !== 'replace';
+        var title = several ? PE.i18n.select_images : PE.i18n.select_image;
+        if (mode === 'add') { title = PE.i18n.add_images; }
+        if (mode === 'replace') { title = PE.i18n.image_replace; }
         var frame = wp.media({
-            title: galleryEnabled ? (PE.i18n.select_images || 'Select images') : (PE.i18n.select_image || 'Select image'),
-            multiple: galleryEnabled,
+            title: title,
+            multiple: several,
             library: { type: 'image' },
             button: { text: PE.i18n.select || 'Select' }
         });
         frame.on('open', enableClickToToggle);
         frame.on('close', disableClickToToggle);
 
-        // Pre-select ONLY the variation's own images. The media frame would
-        // otherwise inherit the current post context and auto-highlight the
-        // parent product's featured image, which users reported as
-        // unexpected. `selection.reset()` clears any pre-populated items
-        // (including that inherited featured image) before we add ours.
+        // Pre-select ONLY the variation's own images (the one being replaced,
+        // none while adding). The media frame would otherwise inherit the
+        // current post context and auto-highlight the parent product's featured
+        // image, which users reported as unexpected. `selection.reset()` clears
+        // any pre-populated items (including that inherited featured image)
+        // before we add ours.
         frame.on('open', function () {
             var selection = frame.state().get('selection');
             selection.reset();
-            var imgs = state.variations[idx].images || [];
-            if (!galleryEnabled) imgs = imgs.slice(0, 1);
+            var imgs = (state.variations[idx] && state.variations[idx].images) || [];
+            if (mode === 'add') { imgs = []; }
+            if (mode === 'replace') { imgs = imgs.filter(function (img) { return img.id === id; }); }
+            if (!several) imgs = imgs.slice(0, 1);
             imgs.forEach(function (img) {
                 var attachment = wp.media.attachment(img.id);
                 attachment.fetch();
@@ -6935,24 +6982,381 @@
         });
 
         frame.on('select', function () {
-            var attachments = frame.state().get('selection').toJSON();
-            var newImages = attachments.map(function (att) {
+            var picked = frame.state().get('selection').toJSON().map(function (att) {
                 knowAlt(att.id, att.alt, mediaCanEdit(att));
                 return {
                     id: att.id,
                     url: (att.sizes && att.sizes.thumbnail) ? att.sizes.thumbnail.url : att.url
                 };
             });
-            if (!galleryEnabled) newImages = newImages.slice(0, 1);
-            state.variations[idx].images = newImages;
-            // Re-render just this cell, then rebind its picker + remove handlers.
-            $('#bpe-var-table-body .var-image-wrap[data-idx="' + idx + '"]').replaceWith(buildVarImageCell(newImages, idx));
-            bindVarImageCell(idx);
-            syncVarAltField(idx);
-            state.dirty = true;
+            if (!several) picked = picked.slice(0, 1);
+            var now = (state.variations[idx] && state.variations[idx].images) || [];
+            var has = function (list, img) { return list.some(function (i) { return i.id === img.id; }); };
+            if (mode === 'add') {
+                picked = picked.filter(function (img) { return !has(now, img); });
+                if (!picked.length) return;
+                setVarImages(idx, now.concat(picked));
+            } else if (mode === 'replace') {
+                if (!picked.length || picked[0].id === id) return;
+                // A picture the variation already has moves to this place.
+                setVarImages(idx, now.filter(function (img) { return img.id === id || img.id !== picked[0].id; })
+                    .map(function (img) { return img.id === id ? picked[0] : img; }));
+            } else {
+                setVarImages(idx, picked);
+                return;
+            }
+            focusVarPic(picked[picked.length - 1].id);
         });
 
         frame.open();
+    }
+
+    // ---- A variation's pictures, one by one -----------------------------------
+    // Opened from the row's picture: every picture of that variation, each with
+    // its own ×, the first one being the variation's main image. A click on one
+    // replaces it, dragging it (or the arrow keys) changes the order, + adds
+    // more. A small window under the row's picture, a sheet on a phone, with
+    // the same tiles; every change is the row's at once and is saved with the
+    // product. Until 3.3.67 the only button here took them all off (sizulku,
+    // 21 December 2026).
+    var varPics = { idx: -1, id: 0, grid: null, count: null, hint: null, panel: null, sheet: null, drag: null, dropped: false };
+
+    function openVarPics(idx) {
+        if (varPics.grid && varPics.idx === idx) {
+            closeVarPics(true);
+            return;
+        }
+        closeVarPics(false);
+        var v = state.variations[idx];
+        varPics.idx = idx;
+        varPics.id = parseInt(v.id, 10) || 0;
+        varPics.grid = phMake('div', 'brikpanel-pe-varpics-grid');
+        varPics.count = phMake('span', 'brikpanel-pe-varpics-count');
+        varPics.count.setAttribute('aria-live', 'polite');
+        varPics.hint = phMake('p', 'brikpanel-pe-varpics-hint');
+        varPics.hint.appendChild(phMake('span', 'brikpanel-pe-varpics-hint-mouse', PE.i18n.varpics_hint));
+        varPics.hint.appendChild(phMake('span', 'brikpanel-pe-varpics-hint-touch', PE.i18n.varpics_hint_touch));
+        bindVarPicsDrag(varPics.grid);
+        paintVarPics();
+        var S = phSheet();
+        if (PH.built && S) {
+            openVarPicsSheet(S);
+        } else {
+            openVarPicsPanel();
+        }
+        varPicsOpener().attr('aria-expanded', 'true');
+    }
+
+    function varPicsOpener() {
+        return $('#bpe-var-table-body .var-image-wrap[data-idx="' + varPics.idx + '"] .var-image-btn'); // i18n-ignore: CSS selector, not user-facing text
+    }
+
+    function openVarPicsSheet(S) {
+        var done = phMake('button', 'brikpanel-btn brikpanel-btn--primary brikpanel-sheet__btn', phT('ph_done'));
+        done.type = 'button';
+        var sheet = S.open({
+            title: PE.i18n.varpics_title,
+            headEnd: varPics.count,
+            body: [varPics.grid, varPics.hint],
+            foot: done,
+            className: 'brikpanel-pe-varpicsheet',
+            returnFocus: varPicsOpener()[0] || null,
+            onClose: function () {
+                varPics.sheet = null;
+                closeVarPics(true);
+            }
+        });
+        done.addEventListener('click', function () { sheet.close(); });
+        varPics.sheet = sheet;
+    }
+
+    function openVarPicsPanel() {
+        var t = PE.i18n;
+        var panel = phMake('div', 'brikpanel-pe-varpics');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-labelledby', 'bpe-varpics-title');
+        panel.setAttribute('tabindex', '-1');
+        var head = phMake('div', 'brikpanel-pe-varpics-head');
+        var title = phMake('h3', 'brikpanel-pe-varpics-title', t.varpics_title);
+        title.id = 'bpe-varpics-title';
+        var close = phMake('button', 'brikpanel-pe-varpics-close');
+        close.type = 'button';
+        close.title = t.close;
+        close.setAttribute('aria-label', t.close);
+        close.innerHTML = VARPIC_ICON.close; // Static markup.
+        close.addEventListener('click', function () { closeVarPics(true); });
+        head.appendChild(title);
+        head.appendChild(varPics.count);
+        head.appendChild(close);
+        panel.appendChild(head);
+        panel.appendChild(varPics.grid);
+        panel.appendChild(varPics.hint);
+        $('.brikpanel-pe').first().append(panel);
+        varPics.panel = panel;
+        placeVarPics(true);
+
+        panel.addEventListener('keydown', function (e) {
+            if (e.key === 'Tab') { trapFocus(panel, e); }
+        });
+        $(document).on('keydown.bpeVarPics', function (e) {
+            // The media window on top closes first.
+            if ((e.key !== 'Escape' && e.key !== 'Esc') || $(document.body).hasClass('modal-open')) return;
+            e.preventDefault();
+            if (varPics.drag && varPics.drag.on) {
+                paintVarPics();
+                return;
+            }
+            closeVarPics(true);
+        });
+        // A press anywhere else closes it; the row's picture closes it with
+        // its own click.
+        $(document).on('pointerdown.bpeVarPics', function (e) {
+            if ($(e.target).closest('.brikpanel-pe-varpics, .media-modal, .media-modal-backdrop, .bpe-toast-container').length) return;
+            if ($(e.target).closest(varPicsOpener()).length) return;
+            closeVarPics(false);
+        });
+        $(window).on('resize.bpeVarPics', function () { placeVarPics(false); });
+        phFocus(panel);
+    }
+
+    // Under the row's picture, inside the screen's width. `reveal`: what does
+    // not fit below is scrolled in, as far as the picture itself stays in view.
+    function placeVarPics(reveal) {
+        var panel = varPics.panel;
+        var wrap = varPicsOpener().closest('.var-image-wrap')[0];
+        if (!panel || !wrap) return;
+        var rtl = window.getComputedStyle(panel).direction === 'rtl';
+        var at = wrap.getBoundingClientRect();
+        // From where it stands to where it belongs: true whatever box the
+        // window is positioned in.
+        var is = panel.getBoundingClientRect();
+        var wide = document.documentElement.clientWidth;
+        var left = rtl ? at.right + 10 - is.width : at.left - 10;
+        left = Math.max(12, Math.min(left, wide - is.width - 12));
+        panel.style.left = (parseFloat(panel.style.left) || 0) + left - is.left + 'px';
+        panel.style.top = (parseFloat(panel.style.top) || 0) + at.bottom + 10 - is.top + 'px';
+        if (!reveal) return;
+        var header = document.querySelector('.brikpanel-pe-header');
+        var over = at.bottom + 10 + is.height + 16 - window.innerHeight;
+        var room = at.top - (header ? header.getBoundingClientRect().bottom : 0) - 12;
+        if (over > 0 && room > 0) {
+            window.scrollBy({ top: Math.min(over, room), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+    }
+
+    function closeVarPics(giveFocusBack) {
+        if (!varPics.grid) return;
+        var $opener = varPicsOpener().attr('aria-expanded', 'false');
+        var sheet = varPics.sheet;
+        $(document).off('.bpeVarPics');
+        $(window).off('.bpeVarPics');
+        if (varPics.panel) { $(varPics.panel).remove(); }
+        varPics.idx = -1;
+        varPics.id = 0;
+        varPics.grid = varPics.count = varPics.hint = varPics.panel = varPics.sheet = varPics.drag = null;
+        if (sheet) { sheet.close(); }
+        if (giveFocusBack && $opener.length) { phFocus($opener[0]); }
+    }
+
+    // The rows were drawn again (a save came back, for one): the window stays
+    // with its variation, wherever its row is now.
+    function varPicsAfterVarTable() {
+        if (!varPics.grid) return;
+        if (varPics.id) {
+            state.variations.forEach(function (v, i) { if (parseInt(v.id, 10) === varPics.id) { varPics.idx = i; } });
+        }
+        if (!state.variations[varPics.idx] || !varPicsOpener().length) {
+            closeVarPics(false);
+            return;
+        }
+        varPics.id = parseInt(state.variations[varPics.idx].id, 10) || 0;
+        varPicsOpener().attr('aria-expanded', 'true');
+        paintVarPics();
+        placeVarPics(false);
+    }
+
+    var VARPIC_ICON = {
+        close: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg>',
+        plus: '<svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M10 4.5v11M4.5 10h11"/></svg>',
+        move: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 5 5 5-5 5"/></svg>',
+        none: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'
+    };
+
+    function paintVarPics() {
+        var grid = varPics.grid;
+        var images = (state.variations[varPics.idx] && state.variations[varPics.idx].images) || [];
+        if (!grid) return;
+        // Drawn again as they are stored here: a drag under way ends.
+        varPics.drag = null;
+        grid.classList.remove('is-sorting');
+        $(grid).empty();
+        images.forEach(function (img, i) { grid.appendChild(varPicTile(img, i, images.length)); });
+        var add = phMake('button', 'brikpanel-pe-varpic-add');
+        add.type = 'button';
+        add.title = PE.i18n.add_images;
+        add.setAttribute('aria-label', PE.i18n.add_images);
+        add.innerHTML = VARPIC_ICON.plus; // Static markup.
+        add.addEventListener('click', function () { openVarMedia(varPics.idx, 'add'); });
+        grid.appendChild(add);
+        varPics.count.textContent = countText(PE.i18n.varpics_count, images.length);
+        varPics.hint.hidden = !images.length;
+    }
+
+    function varPicTile(img, i, n) {
+        var t = PE.i18n;
+        var tile = phMake('div', 'brikpanel-pe-varpic');
+        tile.setAttribute('data-id', String(img.id));
+        var pic = phMake('button', 'brikpanel-pe-varpic-img');
+        pic.type = 'button';
+        pic.title = t.image_replace;
+        pic.setAttribute('aria-label', t.varpics_tile.replace('%1$s', fmtCount(i + 1)).replace('%2$s', fmtCount(n)));
+        if (img.url) {
+            var image = phMake('img');
+            image.setAttribute('src', img.url);
+            image.setAttribute('alt', '');
+            image.draggable = false;
+            pic.appendChild(image);
+        } else {
+            pic.innerHTML = VARPIC_ICON.none; // Static markup.
+        }
+        pic.addEventListener('click', function () {
+            // The click that ends a drag is not one.
+            if (!varPics.dropped) { openVarMedia(varPics.idx, 'replace', img.id); }
+        });
+        pic.addEventListener('keydown', function (e) {
+            var rtl = window.getComputedStyle(pic).direction === 'rtl';
+            var by = { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1 }[e.key];
+            // With Alt they are the browser's Back and Forward.
+            if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            moveVarPic(img.id, by, '.brikpanel-pe-varpic-img');
+        });
+        tile.appendChild(pic);
+        // On every tile, shown on the first: it follows the order while dragging.
+        var badge = phMake('span', 'brikpanel-pe-varpic-badge', t.varpics_main);
+        badge.setAttribute('aria-hidden', 'true');
+        tile.appendChild(badge);
+
+        var remove = phMake('button', 'brikpanel-pe-varpic-remove');
+        remove.type = 'button';
+        remove.title = t.remove_image;
+        remove.setAttribute('aria-label', t.remove_image);
+        remove.innerHTML = VARPIC_ICON.close; // Static markup.
+        remove.addEventListener('click', function () { removeVarPic(img.id); });
+        tile.appendChild(remove);
+
+        // For fingers, which scroll instead of dragging.
+        [-1, 1].forEach(function (by) {
+            if (i + by < 0 || i + by >= n) return;
+            var label = by < 0 ? t.varpics_earlier : t.varpics_later;
+            var move = phMake('button', 'brikpanel-pe-varpic-move');
+            move.type = 'button';
+            move.title = label;
+            move.setAttribute('aria-label', label);
+            move.setAttribute('data-by', String(by));
+            move.innerHTML = VARPIC_ICON.move; // Static markup.
+            move.addEventListener('click', function () { moveVarPic(img.id, by, '.brikpanel-pe-varpic-move[data-by="' + by + '"]'); });
+            tile.appendChild(move);
+        });
+        return tile;
+    }
+
+    function focusVarPic(id, part) {
+        var tile = $(varPics.grid).children('[data-id="' + id + '"]');
+        phFocus(tile.find(part || '.brikpanel-pe-varpic-img')[0] || tile.find('.brikpanel-pe-varpic-img')[0]);
+    }
+
+    function removeVarPic(id) {
+        var images = state.variations[varPics.idx].images || [];
+        var at = images.map(function (img) { return img.id; }).indexOf(id);
+        var left = images.filter(function (img) { return img.id !== id; });
+        setVarImages(varPics.idx, left);
+        // The keyboard goes on from the picture that took its place.
+        var next = left[Math.min(at, left.length - 1)];
+        if (next) {
+            focusVarPic(next.id, '.brikpanel-pe-varpic-remove');
+        } else {
+            phFocus(varPics.grid.querySelector('.brikpanel-pe-varpic-add'));
+        }
+    }
+
+    function moveVarPic(id, by, part) {
+        var images = (state.variations[varPics.idx].images || []).slice();
+        var from = images.map(function (img) { return img.id; }).indexOf(id);
+        var to = from + by;
+        if (from < 0 || to < 0 || to >= images.length) return;
+        images.splice(to, 0, images.splice(from, 1)[0]);
+        setVarImages(varPics.idx, images);
+        focusVarPic(id, part);
+    }
+
+    // Dragging with a mouse or a pen: the tile follows the pointer, and the one
+    // under the pointer gives it its place. Not jQuery UI's sortable, which the
+    // product's gallery uses: it cannot order tiles that run from right to left.
+    function bindVarPicsDrag(grid) {
+        var settle = function (tile, drag, e) {
+            tile.style.transform = '';
+            var at = tile.getBoundingClientRect();
+            tile.style.transform = 'translate(' + (e.clientX - drag.grabX - at.left) + 'px,' + (e.clientY - drag.grabY - at.top) + 'px) scale(1.05)';
+        };
+        var stop = function () {
+            grid.classList.remove('is-sorting');
+            varPics.drag = null;
+        };
+        grid.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        grid.addEventListener('pointerdown', function (e) {
+            var tile = $(e.target).closest('.brikpanel-pe-varpic')[0];
+            if (!tile || (varPics.drag && varPics.drag.on) || e.button !== 0 || e.pointerType === 'touch') return;
+            if ($(e.target).closest('.brikpanel-pe-varpic-remove, .brikpanel-pe-varpic-move').length) return;
+            var at = tile.getBoundingClientRect();
+            varPics.drag = { tile: tile, pointer: e.pointerId, x: e.clientX, y: e.clientY, grabX: e.clientX - at.left, grabY: e.clientY - at.top, on: false };
+        });
+        grid.addEventListener('pointermove', function (e) {
+            var drag = varPics.drag;
+            if (!drag || e.pointerId !== drag.pointer) return;
+            if (!drag.on) {
+                // Let go outside the window before it became a drag.
+                if (!e.buttons) { varPics.drag = null; return; }
+                // A click that wobbles a pixel or two is still a click.
+                if (Math.abs(e.clientX - drag.x) < 6 && Math.abs(e.clientY - drag.y) < 6) return;
+                drag.on = true;
+                grid.classList.add('is-sorting');
+                drag.tile.classList.add('is-dragging');
+                try { grid.setPointerCapture(drag.pointer); } catch (err) { /* follows it inside the window only */ }
+            }
+            var over = $(grid).children().toArray().filter(function (tile) {
+                var r = tile.getBoundingClientRect();
+                return tile !== drag.tile && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+            })[0];
+            if (over) {
+                // Over + it goes last; + itself always stays at the end.
+                var after = over !== grid.lastElementChild && (drag.tile.compareDocumentPosition(over) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+                grid.insertBefore(drag.tile, after ? over.nextSibling : over);
+            }
+            settle(drag.tile, drag, e);
+        });
+        grid.addEventListener('pointerup', function (e) {
+            var drag = varPics.drag;
+            if (!drag || e.pointerId !== drag.pointer) return;
+            stop();
+            if (!drag.on) return;
+            varPics.dropped = true;
+            window.setTimeout(function () { varPics.dropped = false; }, 0);
+            var images = state.variations[varPics.idx].images || [];
+            var ordered = $(grid).children('.brikpanel-pe-varpic').toArray().map(function (tile) {
+                var id = parseInt(tile.getAttribute('data-id'), 10);
+                return images.filter(function (img) { return parseInt(img.id, 10) === id; })[0];
+            }).filter(Boolean);
+            var moved = ordered.some(function (img, i) { return img !== images[i]; });
+            if (moved) {
+                setVarImages(varPics.idx, ordered);
+            } else {
+                paintVarPics();
+            }
+        });
+        grid.addEventListener('pointercancel', function () {
+            if (varPics.drag && varPics.drag.on) { paintVarPics(); } else { stop(); }
+        });
     }
 
     function applyBulk() {
@@ -9245,6 +9649,7 @@
 
     function phoneEnter() {
         if (!PH.ready || PH.built) { return; }
+        closeVarPics(false);
         PH.built = true;
         document.documentElement.classList.add('bpe-ph');
         phoneBuildSections();

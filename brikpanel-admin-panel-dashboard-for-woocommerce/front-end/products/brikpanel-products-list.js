@@ -2076,6 +2076,32 @@
         return html + '</div>';
     }
 
+    // A product's picture, or the quiet "no picture" box when it has none. An
+    // address that did not load is not asked for again on this page.
+    var noPicture = {};
+
+    function thumbHtml(src) {
+        return src && !noPicture[src]
+            ? '<img src="' + escAttr(src) + '" alt="" class="brikpanel-pl-thumb" loading="lazy">'
+            : '<span class="brikpanel-pl-thumb brikpanel-no-image"></span>';
+    }
+
+    // A picture that does not load (its file is gone, the server refuses it)
+    // gives way to the same box, in the row and in the sheet a phone opens from
+    // it. Load errors do not bubble, so they are caught on the way down.
+    document.addEventListener('error', function (e) {
+        var img = e.target;
+        if (!img || img.nodeName !== 'IMG' || !$(img).hasClass('brikpanel-pl-thumb')) {
+            return;
+        }
+        var src = img.getAttribute('src');
+        noPicture[src] = true;
+        $(img).closest('tr').find('[data-bp-sheet-img]').filter(function () {
+            return this.getAttribute('data-bp-sheet-img') === src;
+        }).attr('data-bp-sheet-img', '');
+        $(img).replaceWith(thumbHtml(''));
+    }, true);
+
     function renderProductRow(p) {
         var checked = state.selected.indexOf(p.id) > -1 ? ' checked' : '';
         var statusClass, statusLabel, statusTitle = PL.i18n.click_to_toggle;
@@ -2398,7 +2424,7 @@
         var sheetFor = {
             title: p.name,
             sub: mPriceText + (isVariable && parseInt(p.variation_count, 10) > 0 ? ' · ' + countText(PL.i18n.variations_count, parseInt(p.variation_count, 10)) : ''),
-            img: p.image
+            img: noPicture[p.image] ? '' : p.image
         };
 
         // Carry the active filtered list URL into the editor so its "Back to
@@ -2411,7 +2437,7 @@
         return '<tr class="brikpanel-pl-row" data-id="' + p.id + '" data-edit-url="' + escAttr(editHref) + '">' +
             handleCell +
             '<td class="brikpanel-pl-cell-check"><input type="checkbox" class="brikpanel-pl-row-check brikpanel-pl-checkbox" value="' + p.id + '"' + checked + '></td>' +
-            '<td class="brikpanel-pl-cell-image brikpanel-pl-col brikpanel-pl-col-image"><img src="' + escAttr(p.image) + '" alt="" class="brikpanel-pl-thumb" loading="lazy"></td>' +
+            '<td class="brikpanel-pl-cell-image brikpanel-pl-col brikpanel-pl-col-image">' + thumbHtml(p.image) + '</td>' +
             // One line, as on Orders: star, name, type badge. A name too long
             // for the column ends in "…" (the full name is its tooltip) instead
             // of pushing the badge and the row onto more lines. dir="auto": the

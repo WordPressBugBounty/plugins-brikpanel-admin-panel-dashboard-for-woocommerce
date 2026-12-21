@@ -156,7 +156,9 @@
 	};
 
 	const build = () => {
-		$dialog = make('dialog', { class: 'bp-otrack', 'aria-labelledby': 'bp-otrack-title', 'aria-describedby': 'bp-otrack-sub' });
+		// data-bp-sheet-keep: the order quick view and the phone sheet make the
+		// rest of the page inert while open; this window opens from inside them.
+		$dialog = make('dialog', { class: 'bp-otrack', 'aria-labelledby': 'bp-otrack-title', 'aria-describedby': 'bp-otrack-sub', 'data-bp-sheet-keep': true });
 		ui.form = make('form', { class: 'bp-otrack__form', novalidate: true });
 
 		const $head = make('div', { class: 'bp-otrack__head' });
@@ -303,6 +305,9 @@
 				$button.dataset.count = job.number ? '1' : '0';
 			}
 		}
+		// The order quick view (brikpanel-orders.js) drops what it kept of this
+		// order: its tracking button and notes are out of date now.
+		document.dispatchEvent(new CustomEvent('brikpanel:order-tracking-saved', { detail: { orderId: job.orderId } }));
 		if (!payload || !job.$row) return;
 
 		// Trakoo's cell, as the list would draw it now.
@@ -343,7 +348,7 @@
 	const toast = message => {
 		if (!message) return;
 		if (!$toast) {
-			$toast = make('div', { class: 'bp-otrack-toast', role: 'status', 'aria-live': 'polite' });
+			$toast = make('div', { class: 'bp-otrack-toast', role: 'status', 'aria-live': 'polite', 'data-bp-sheet-keep': true });
 			document.body.append($toast);
 		}
 		// Just under whichever bar is at the top of the window.

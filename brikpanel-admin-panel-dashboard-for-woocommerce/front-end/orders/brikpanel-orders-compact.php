@@ -96,8 +96,10 @@ add_action( 'wp_ajax_brikpanel_orders_row_columns', 'brikpanel_orders_compact_sa
  */
 function brikpanel_orders_compact_base_row_columns( $status_key = 'order_status' ) {
 	$status = '' === (string) $status_key ? array() : array( (string) $status_key );
-	// brikpanel_print: hidden until the person turns it on (front-end/orders/brikpanel-order-print.php).
-	return array_merge( array( 'cb', 'order_number', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_customer', 'order_date' ), $status, array( 'payment_method', 'brikpanel_shipping_method', 'order_total' ) );
+	// The last three are the row's buttons: brikpanel_orders_buttons_last() keeps them
+	// behind other plugins' columns too. brikpanel_print is hidden until the person
+	// turns it on (front-end/orders/brikpanel-order-print.php).
+	return array_merge( array( 'cb', 'order_number', 'brikpanel_customer', 'order_date' ), $status, array( 'payment_method', 'brikpanel_shipping_method', 'order_total', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_quick_view' ) );
 }
 
 /**
@@ -257,14 +259,11 @@ function brikpanel_orders_compact_columns( $columns ) {
 	$columns['brikpanel_customer']        = __( 'Customer', 'brikpanel' );
 	$columns['brikpanel_shipping_method'] = __( 'Shipping', 'brikpanel' );
 
-	// WhatsApp sits right after the order number, next to the quick preview
-	// button, so the two small actions read as one group.
-	//
-	// The short row ends with the amount, exactly as WooCommerce orders its own
-	// columns: `order_total` closes the lead group, so a column another plugin
-	// added (a profit or tracking number column) reads after the amount, both
-	// in the detail panel and when the user keeps it in the row through
-	// "Show in the row". Only Actions stays behind everything.
+	// The short row's text ends with the amount, exactly as WooCommerce orders
+	// its own columns, so a column another plugin added (a profit or tracking
+	// number column) reads after the amount, both in the detail panel and when
+	// the user keeps it in the row through "Show in the row", then Actions. The
+	// row's own buttons close it (brikpanel_orders_buttons_last()).
 	// The status keeps its place even when a plugin swapped WooCommerce's column
 	// for its own (Flexible Refund, priority 20).
 	$lead = brikpanel_orders_compact_base_row_columns( brikpanel_orders_compact_status_key( $columns ) );
@@ -801,10 +800,12 @@ function brikpanel_orders_compact_detail_html( $order ) {
 			. ( function_exists( 'brikpanel_order_whatsapp_icon_svg' ) ? brikpanel_order_whatsapp_icon_svg( 16 ) : '' )
 			. '<span class="bp-od-wa-label">' . ( $wa_followup ? esc_html__( 'Send follow-up', 'brikpanel' ) : esc_html__( 'WhatsApp', 'brikpanel' ) ) . '</span></a>';
 	}
-	// WooCommerce's quick preview, which the short row no longer shows. Its
-	// click handler is delegated on the document, so it works from here too.
+	// The order's quick view: BrikPanel's side panel (brikpanel-orders.js,
+	// brikpanelOrderQuickView()), which takes over WooCommerce's `.order-preview`
+	// button wherever it is; where the panel is off, WooCommerce's own preview.
+	// Phones show no row eye, so this is where they find it.
 	if ( 'trash' !== $order->get_status() ) {
-		$actions .= '<button type="button" class="bp-od-btn bp-od-btn-secondary order-preview" data-order-id="' . absint( $order->get_id() ) . '">' . esc_html__( 'Preview', 'brikpanel' ) . '</button>';
+		$actions .= '<button type="button" class="bp-od-btn bp-od-btn-secondary order-preview" data-order-id="' . absint( $order->get_id() ) . '" aria-haspopup="dialog">' . esc_html__( 'Quick view', 'brikpanel' ) . '</button>';
 	}
 	// The Print column's button, for phones, where the row shows no icons. Shown
 	// and hidden with that column (front-end/orders/brikpanel-order-print.php).
@@ -817,8 +818,8 @@ function brikpanel_orders_compact_detail_html( $order ) {
 	}
 
 	return '<template class="bp-order-detail-tpl"><div class="bp-od">'
-		. '<div class="bp-od-col"><div class="bp-od-label">' . esc_html__( 'Billing', 'brikpanel' ) . '</div>' . $billing . '</div>'
-		. '<div class="bp-od-col"><div class="bp-od-label">' . esc_html__( 'Ship to', 'brikpanel' ) . '</div>' . $ship . '</div>'
+		. '<div class="bp-od-col bp-od-col-billing"><div class="bp-od-label">' . esc_html__( 'Billing', 'brikpanel' ) . '</div>' . $billing . '</div>'
+		. '<div class="bp-od-col bp-od-col-ship"><div class="bp-od-label">' . esc_html__( 'Ship to', 'brikpanel' ) . '</div>' . $ship . '</div>'
 		. '<div class="bp-od-col bp-od-col-items"><div class="bp-od-label">' . esc_html( $items_label ) . '</div>' . $items_html . '</div>'
 		. '<div class="bp-od-actions">' . $actions . '</div>'
 		. '</div></template>';

@@ -417,6 +417,27 @@ class Brikpanel_Cache_Clear {
                 },
             ],
 
+            'nginx-cache-purge-preload' => [
+                'label'  => 'Nginx Cache Purge Preload',
+                // NPP (wp.org fastcgi-cache-purge-and-preload-nginx). Its code
+                // loads for administrators in wp-admin and admin-ajax, and its
+                // admin bar "Purge All" purges once the plugin is set up (Nginx
+                // found, or its "Assume Nginx" switch on); before that the link
+                // opens its setup page, so the row waits for the same. NPP
+                // remembers that answer for the request and has already asked
+                // it for its own admin bar when the top bar is drawn.
+                'detect' => static function () {
+                    if ( ! function_exists( 'nppp_purge' ) || ! function_exists( 'nppp_get_runtime_file' ) ) {
+                        return false;
+                    }
+                    $setup = [ 'NPPP\\Setup', 'nppp_needs_setup' ];
+                    return ! ( is_callable( $setup ) && call_user_func( $setup ) );
+                },
+                'clear'  => static function () {
+                    return self::nginx_cache_purge_preload_purge_all();
+                },
+            ],
+
             'proxy-cache-purge' => [
                 'label'  => 'Proxy Cache Purge',
                 'detect' => static function () {
@@ -676,6 +697,41 @@ class Brikpanel_Cache_Clear {
             }
         }
         return $ok;
+    }
+
+    // =========================================================================
+    // NGINX CACHE PURGE PRELOAD (NPP)
+    // =========================================================================
+
+    /**
+     * What NPP's own admin bar "Purge All" runs
+     * (nppp_handle_fastcgi_cache_actions_admin_bar()): the same check that the
+     * server lets it run commands, then its purge of the cache folder in its
+     * settings, as a click (synchronous, its own lock against a second purge,
+     * its own preload afterwards when that is switched on in NPP).
+     *
+     * NPP reports through its notices, and in a request that is not its own
+     * it only records them: the worst one is kept in a global it reads itself
+     * after its admin bar purge, so an error there is a failed purge here. "No
+     * cache found" and "another purge is running" are information, not errors.
+     *
+     * @return bool
+     */
+    private static function nginx_cache_purge_preload_purge_all() {
+        if ( ! function_exists( 'shell_exec' ) || ! function_exists( 'exec' ) ) {
+            return false;
+        }
+        $settings = get_option( 'nginx_cache_settings', [] );
+        $path     = ( is_array( $settings ) && ! empty( $settings['nginx_cache_path'] ) && is_string( $settings['nginx_cache_path'] ) )
+            ? $settings['nginx_cache_path']
+            : '/dev/shm/change-me-now';
+
+        $GLOBALS['nppp_last_notice_type'] = 'success';
+        nppp_purge( $path, nppp_get_runtime_file( 'cache_preload.pid' ), rtrim( $path, '/' ) . '/tmp', false, true, false );
+        $type = isset( $GLOBALS['nppp_last_notice_type'] ) ? $GLOBALS['nppp_last_notice_type'] : 'success';
+        unset( $GLOBALS['nppp_last_notice_type'] );
+
+        return 'error' !== $type;
     }
 
     // =========================================================================

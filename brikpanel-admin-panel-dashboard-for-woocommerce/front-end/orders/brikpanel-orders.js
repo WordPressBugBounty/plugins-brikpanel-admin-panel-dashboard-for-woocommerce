@@ -36,6 +36,7 @@ const BP_ICONBAR_KNOWN_COLUMNS = new Set([
 	// BrikPanel
 	'payment_method', 'order_items', 'tax_total', 'brikpanel_whatsapp',
 	'brikpanel_print', 'brikpanel_customer', 'brikpanel_shipping_method',
+	'brikpanel_quick_view',
 ]);
 
 /* A run of this many icon controls turns the treatment on. A lone icon cannot
@@ -52,6 +53,31 @@ const BP_ICONBAR_COLS = 2;
 const BP_ICONBAR_MAX_ROWS = 3;
 /* Hard ceiling on the reserved width, counted in icon slots. */
 const BP_ICONBAR_MAX_COLS = 4;
+
+/* What the boot has to measure, while the boot runs (null before and after).
+   Reading a width makes the browser lay out the whole list first, and the next
+   move throws that layout away. The passes move one thing after another, so a
+   pass that measured right after its own move laid the table out again: a dozen
+   times on one load, more than half of the list's start-up (December 2026). A
+   pass only moves and marks. What it has to measure waits here, in the same
+   order, until every pass has put its parts in place. The page is still hidden
+   then (#wpbody-content without .show), so the first paint is the final one. */
+let brikpanelOrdersMeasures = null;
+
+/**
+ * Run something that reads sizes or positions once every boot pass has moved
+ * its parts; at once when the boot is over.
+ *
+ * @param {Function} measure What to run.
+ * @returns {void}
+ */
+function brikpanelOrdersAfterMoves(measure) {
+	if (brikpanelOrdersMeasures) {
+		brikpanelOrdersMeasures.push(measure);
+	} else {
+		measure();
+	}
+}
 
 function brikpanelOrderTableFilters() {
 	// Date filter
@@ -86,6 +112,7 @@ function brikpanelOrderTableFilters() {
 function brikpanelOrdersBoot() {
 	if (brikpanelOrdersBoot.done) return;
 	brikpanelOrdersBoot.done = true;
+	brikpanelOrdersMeasures = [];
 
 	try {
 		brikpanelOrderTableFilters();
@@ -102,8 +129,9 @@ function brikpanelOrdersBoot() {
 		console.error(error);
 	}
 
-	// After the icon columns, which it leaves alone, and before anything below
-	// measures the columns (the sticky order column).
+	// After the icon columns, which it leaves alone. It has to read the headings'
+	// styles, so it is the first in the measuring queue: ahead of everything
+	// that measures the columns (the sticky order column).
 	try {
 		brikpanelForeignHeadings();
 	} catch (error) {
@@ -112,7 +140,8 @@ function brikpanelOrdersBoot() {
 
 	// Each pass runs behind its own guard: one pass throwing on a page it did
 	// not expect (a store with no orders yet has no list table) must not skip
-	// every pass after it.
+	// every pass after it. A pass never reads a size or a position itself:
+	// brikpanelOrdersAfterMoves() is for that.
 	const hasTable = !!document.querySelector('.wp-list-table');
 	// [pass, needs the list table]
 	const passes = [
@@ -128,6 +157,8 @@ function brikpanelOrdersBoot() {
 		[brikpanelPagination, true],
 		[brikpanelOrderNumberNamePreview, true],
 		[brikpanelCompactRows, true],
+		// After brikpanelOrderNumberNamePreview(), which empties the eye's text.
+		[brikpanelOrderQuickView, true],
 		[brikpanelStickyOrderColumn, true],
 		[brikpanelOrderStatus, true],
 		[brikpanelFooter, true],
@@ -136,15 +167,22 @@ function brikpanelOrdersBoot() {
 		[brikpanelListTableSearchResultCount, true],
 		[brikpanelNewOrdersBar, true],
 	].filter(([, needsTable]) => hasTable || !needsTable).map(([pass]) => pass);
+	const run = pass => {
+		try {
+			pass();
+		} catch (error) {
+			console.error(error);
+		}
+	};
 	try {
-		passes.forEach(pass => {
-			try {
-				pass();
-			} catch (error) {
-				console.error(error);
-			}
-		});
+		passes.forEach(run);
+		// Everything is in its place: measure, once. From here on anything
+		// that asks to measure does it at once.
+		const measures = brikpanelOrdersMeasures;
+		brikpanelOrdersMeasures = null;
+		measures.forEach(run);
 	} finally {
+		brikpanelOrdersMeasures = null;
 		showBrikpanel();
 	}
 }
@@ -640,10 +678,39 @@ function brikpanelTableScroll() {
 		event: 'scroll',
 		handler: (event) => {
 			event.currentTarget.setAttribute('scroll-x', `${event.currentTarget.scrollLeft}`);
+			syncEnd();
 		}
 	}]);
 	document.querySelector('.wp-list-table').insertAdjacentElement('beforebegin', $tableContainer);
 	$tableContainer.append(document.querySelector('.wp-list-table'));
+
+	// Which of the row's buttons show (Print starts hidden, Screen Options hides
+	// any): pinned to the end, they close up on each other (THE ROW'S BUTTONS in
+	// brikpanel-orders.css).
+	const syncButtons = () => {
+		[['wa', 'brikpanel_whatsapp'], ['print', 'brikpanel_print'], ['eye', 'brikpanel_quick_view']].forEach(([name, key]) => {
+			const $th = $tableContainer.querySelector(`thead .column-${key}`);
+			$tableContainer.classList.toggle(`bp-no-${name}`, !$th || $th.classList.contains('hidden'));
+		});
+	};
+	syncButtons();
+	document.addEventListener('change', event => {
+		if (event.target.matches?.('.hide-column-tog')) setTimeout(syncButtons); // after WordPress's own handler
+	});
+
+	// While more of the row waits past the end, the buttons pinned there draw an
+	// edge over what slides under them.
+	const syncEnd = () => {
+		$tableContainer.classList.toggle('bp-more-end', $tableContainer.scrollWidth - $tableContainer.clientWidth - Math.abs($tableContainer.scrollLeft) > 1);
+	};
+	brikpanelOrdersAfterMoves(() => {
+		syncEnd();
+		if ('ResizeObserver' in window) {
+			const observer = new ResizeObserver(syncEnd);
+			observer.observe($tableContainer);
+			observer.observe($tableContainer.querySelector('.wp-list-table')); // a column shown or hidden
+		}
+	});
 }
 
 // header-end-ok: WooCommerce prints `hr.wp-header-end` after the orders list title
@@ -705,12 +772,12 @@ function brikpanelPageHeader() {
 	   through WordPress ids that a measuring copy would not keep, and the page
 	   is still hidden (#wpbody-content without .show) on the first fit. */
 	if (window.brikpanelFitRow) {
-		window.brikpanelFitRow($header, {
+		brikpanelOrdersAfterMoves(() => window.brikpanelFitRow($header, {
 			measure: 'live',
 			title: '.wp-heading-inline',
 			lines: [''],
 			levels: ['', 'is-fold', { cls: 'is-fold is-two-rows', lines: ['.brikpanel-page-actions'] }],
-		});
+		}));
 	}
 }
 
@@ -770,10 +837,17 @@ function brikpanelOrdersAdoptTitleActions($pageActions, more, $primary) {
 function brikpanelModalScrollLock() {
 	if (!window.jQuery) return;
 
-	let lastX = window.scrollX;
-	let lastY = window.scrollY;
-	let lastBodyTop = document.body.scrollTop;
+	let lastX = 0;
+	let lastY = 0;
+	let lastBodyTop = 0;
 	let locked = false;
+
+	// The page can already be scrolled: a reload puts it back where it was.
+	brikpanelOrdersAfterMoves(() => {
+		lastX = window.scrollX;
+		lastY = window.scrollY;
+		lastBodyTop = document.body.scrollTop;
+	});
 
 	window.addEventListener('scroll', () => {
 		if (locked) return;
@@ -832,7 +906,7 @@ function brikpanelTableHeader() {
 	// tabs even with nothing left to scroll, and the first tab was cut hard once
 	// the row was scrolled (field test C11). The current tab is kept in view.
 	if (window.brikpanelScrollStrip) {
-		window.brikpanelScrollStrip($subsubsub, { endClear: 58, fade: 32 });
+		brikpanelOrdersAfterMoves(() => window.brikpanelScrollStrip($subsubsub, { endClear: 58, fade: 32 }));
 	}
 
 	// The search opens by itself when a search or filter is active on load;
@@ -856,7 +930,7 @@ function brikpanelOrderSearch() {
 				event.currentTarget.classList.add('expanded');
 				(document.querySelector('#post-search-input') ?? document.querySelector('#orders-search-input-search-input')).focus();
 				// Hide Empty Trash button
-				$emptyTrash = document.querySelector('input#delete_all');
+				const $emptyTrash = document.querySelector('.brikpanel-empty-trash');
 				if ($emptyTrash) {
 					$emptyTrash.style.display = 'none';
 				}
@@ -908,15 +982,8 @@ function brikpanelOrderSearch() {
 		$searchAndFilterIcons.append($filterIcon);
 		$searchContainer.insertAdjacentElement('afterbegin', $searchAndFilterIcons);
 
-		// Add tooltip to search button
-		let $tooltip = makeElement('div', { class: 'brikpanel-tooltip top' }, { innerHTML: _ordersI18n.search_and_filter || 'Search and filter (F)' });
-		$searchContainer.append($tooltip);
-
-		// Adjust tooltip width
-		$tooltip = document.querySelector('.brikpanel-search .brikpanel-tooltip');
-		let halfWidth = $tooltip.clientWidth / 2;
-		halfWidth += document.body.clientWidth - $tooltip.getBoundingClientRect().right - 4;
-		$tooltip.style.width = `${halfWidth * 2}px`;
+		// Add tooltip to search button (as wide as its text, in the CSS)
+		$searchContainer.append(makeElement('div', { class: 'brikpanel-tooltip top' }, { innerHTML: _ordersI18n.search_and_filter || 'Search and filter (F)' }));
 
 		// Cancel search button
 		const $cancel = makeElement('div', { class: 'brikpanel-search-cancel' }, { innerHTML: _ordersI18n.cancel || 'Cancel' }, [{
@@ -932,7 +999,7 @@ function brikpanelOrderSearch() {
 						brikpanelClearSearch();
 					}
 
-					$emptyTrash = document.querySelector('input#delete_all');
+					const $emptyTrash = document.querySelector('.brikpanel-empty-trash');
 					if ($emptyTrash) {
 						// Show Empty Trash button
 						$emptyTrash.style.display = 'inline';
@@ -946,9 +1013,12 @@ function brikpanelOrderSearch() {
 	}
 
 	// If a search query is active when the page is reloaded, which happens
-	// when first entering a search, expand the search area.
+	// when first entering a search, expand the search area. The form's Filter
+	// button sends its label, which is translated ("Filtrele", "Süz"), so
+	// matching the English word kept the search closed in every other
+	// language: the query and the result count were out of sight.
 	const params = new URLSearchParams(window.location.search);
-	if (params.get('filter_action') && params.get('filter_action') === 'Filter') {
+	if (params.has('filter_action') || (params.get('s') || '').trim() !== '') {
 		document.querySelector('.brikpanel-search').classList.add('expanded');
 	}
 
@@ -1191,13 +1261,21 @@ function brikpanelOrdersExplorerLink() {
 	$link.classList.remove('button');
 	$link.style.display = '';
 	const $wrap = $link.closest('.bp-orders-explorer-wrap');
-	$header1.insertBefore($link, $subsubsub.nextSibling);
+	// Until place() has measured, it waits in the filter row: the tabs are laid
+	// out, and scrolled to the current one, with the whole row to themselves.
+	const $filterRow = document.querySelector('.brikpanel-filters');
+	if ($filterRow) {
+		$filterRow.append($link);
+	} else {
+		$header1.insertBefore($link, $subsubsub.nextSibling);
+	}
 	$wrap?.remove();
 
 	// The search button is hidden when WooCommerce printed no search box.
 	const hasSearch = !!document.querySelector('.brikpanel-search .search-box');
 	$header1.classList.toggle('bp-orders-explorer-nosearch', !hasSearch);
-	const strip = window.brikpanelScrollStrip ? window.brikpanelScrollStrip($subsubsub) : null;
+	// The strip brikpanelTableHeader() makes; it exists once the measuring starts.
+	let strip = null;
 
 	// The row's 8px gap, and the 54px search button with the gap before it
 	// (brikpanel-orders.css). Fixed numbers, not read from the page: an open
@@ -1228,7 +1306,6 @@ function brikpanelOrdersExplorerLink() {
 			strip.schedule(true);
 		}
 	};
-	place();
 
 	// "Clear filters" joins the filter row a frame later: the link stays last.
 	waitForElement('.brikpanel-filters .brikpanel-clear-filter').then(() => {
@@ -1243,12 +1320,16 @@ function brikpanelOrdersExplorerLink() {
 			place();
 		});
 	};
-	if (typeof window.ResizeObserver === 'function') {
-		new window.ResizeObserver(schedule).observe($header1);
-	} else {
-		window.addEventListener('resize', schedule);
-	}
-	document.fonts?.ready?.then(schedule);
+	brikpanelOrdersAfterMoves(() => {
+		strip = window.brikpanelScrollStrip ? window.brikpanelScrollStrip($subsubsub) : null;
+		place();
+		if (typeof window.ResizeObserver === 'function') {
+			new window.ResizeObserver(schedule).observe($header1);
+		} else {
+			window.addEventListener('resize', schedule);
+		}
+		document.fonts?.ready?.then(schedule);
+	});
 }
 
 /**
@@ -1297,6 +1378,8 @@ function brikpanelBulkActions(actions) {
 
 	// Give bulk actions the brikpanel classname and reorder stuff within
 	$bulkActions.classList.add('brikpanel-bulk-actions');
+	// No page links under the list: the bar sits lower.
+	$bulkActions.classList.toggle('bp-one-page', !!document.querySelector('.wrap .one-page'));
 	$bulkActions.querySelector('#bulk-action-selector-bottom').style.display = "none";
 	$bulkActions.querySelector('#doaction2').style.display = "none";
 
@@ -1467,9 +1550,13 @@ function brikpanelBulkActions(actions) {
 		}
 		if (!compact) closeMenu();
 	};
-	syncCompact();
+	brikpanelOrdersAfterMoves(() => {
+		syncCompact();
+		// Again when a font that is still loading arrives. With none on its way
+		// `ready` has resolved already and only measured the same bar twice.
+		if (document.fonts && document.fonts.status === 'loading') document.fonts.ready.then(syncCompact);
+	});
 	window.addEventListener('resize', syncCompact);
-	if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncCompact);
 
 	// Refit at most once a frame when a pinned button changes size.
 	let syncQueued = false;
@@ -1490,7 +1577,7 @@ function brikpanelBulkActions(actions) {
 		// Set by the plugin to line the button up with "Add order".
 		$button.style.removeProperty('margin-top');
 		$pinned.push($button);
-		syncCompact();
+		brikpanelOrdersAfterMoves(syncCompact);
 		if (typeof window.MutationObserver === 'function') {
 			// Its count badge appears with the first tick and its label changes
 			// while it checks the orders: the bar is measured again.
@@ -1523,14 +1610,22 @@ function brikpanelBulkActions(actions) {
  */
 function brikpanelPagination() {
 	// Hide top pagination
-	document.querySelector('.tablenav.top').style.display = 'none';
+	const $topPagination = document.querySelector('.tablenav.top');
+	if ($topPagination) {
+		$topPagination.style.display = 'none';
+	}
 
-	// Give pagination the brikpanel classname and reorder stuff within
+	// Give pagination the brikpanel classname and reorder stuff within.
+	// WordPress 7.1 prints no bottom bar for an empty list (a search that
+	// found nothing), which used to end this pass with an error.
 	const $bottomPagination = document.querySelector('.tablenav.bottom');
+	if (!$bottomPagination) {
+		return;
+	}
 	$bottomPagination.classList.add('brikpanel-pagination');
 
-	document.querySelector('.brikpanel-pagination .pagination-links')
-		.querySelectorAll('.button span[aria-hidden], .button:not(:has(.screen-reader-text))')
+	$bottomPagination.querySelector('.pagination-links')
+		?.querySelectorAll('.button span[aria-hidden], .button:not(:has(.screen-reader-text))')
 		.forEach(($chevron, index) => {
 			$chevron.innerHTML = '';
 			$chevron.classList.add('chevron');
@@ -1557,8 +1652,26 @@ function brikpanelPagination() {
  * Adjusts details for the table cell with order number, order name, and preview button
  */
 function brikpanelOrderNumberNamePreview() {
+	// A click just beside one of the row's buttons must not open the order
+	// ("no-link" is WooCommerce's own mark for that).
+	document.querySelectorAll('#the-list > tr > :is(.column-brikpanel_whatsapp, .column-brikpanel_print, .column-brikpanel_quick_view)').forEach($cell => {
+		if ($cell.querySelector('a')) $cell.classList.add('no-link');
+	});
+
+	// The quick view button has a column of its own at the end of the row
+	// (brikpanel_orders_buttons_last()): WooCommerce's eye beside the number
+	// would be a second one. With the compact rows off it stays for phones,
+	// where that column does not show (.bp-eye-phone).
+	const compact = document.body.classList.contains('bp-orders-compact');
+	document.querySelectorAll('#the-list > tr > .column-brikpanel_quick_view .order-preview').forEach($own => {
+		$own.closest('tr').querySelectorAll('.column-order_number .order-preview').forEach($eye => {
+			if (compact) $eye.remove();
+			else $eye.classList.add('bp-eye-phone');
+		});
+	});
+
 	// Remove 'Preview' text from the preview buttons
-	document.querySelectorAll('.order-preview').forEach($preview => {
+	document.querySelectorAll('.order_number .order-preview').forEach($preview => {
 		$preview.innerHTML = '';
 		$preview.closest('.order_number').querySelector('.order-view')?.insertAdjacentElement('afterend', $preview);
 	});
@@ -1633,7 +1746,7 @@ function brikpanelCompactRows() {
 	   WooCommerce's order_status unless a plugin swapped it for its own
 	   (brikpanel-orders.php names it; mirrors brikpanel_orders_compact_base_row_columns()). */
 	const statusColumn = window.brikpanelStatusInline?.column || 'order_status';
-	const ROW_COLUMNS = new Set(['cb', 'order_number', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_customer', 'order_date', statusColumn, 'payment_method', 'brikpanel_shipping_method', 'order_total']);
+	const ROW_COLUMNS = new Set(['cb', 'order_number', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_customer', 'order_date', statusColumn, 'payment_method', 'brikpanel_shipping_method', 'order_total', 'brikpanel_quick_view']);
 	// Columns whose content never moves to the panel.
 	const DROPPED_COLUMNS = new Set();
 	// Columns the user keeps in the row ("Show in the row" in Screen Options).
@@ -1689,8 +1802,11 @@ function brikpanelCompactRows() {
 	// row, whose own count does not know about the columns compact mode
 	// hides with `bp-col-extra`.
 	const syncColspans = () => {
+		const $cells = $list.querySelectorAll(':scope > tr.bp-order-detail > td, :scope > tr.no-items > td');
+		// Nothing spans the table until an order is opened: do not measure it.
+		if (!$cells.length) return;
 		const span = String(visibleColumns());
-		$list.querySelectorAll(':scope > tr.bp-order-detail > td, :scope > tr.no-items > td').forEach($cell => {
+		$cells.forEach($cell => {
 			if ($cell.getAttribute('colspan') !== span) $cell.setAttribute('colspan', span);
 		});
 	};
@@ -1704,6 +1820,12 @@ function brikpanelCompactRows() {
 		$item.append($value);
 		return [$item, $value];
 	};
+
+	// The panel stays in view while the table scrolls sideways: it is sticky
+	// to the left edge and as wide as the visible part of the table. The width
+	// is set on the panel's own row. On the table, where it used to be, every
+	// cell of the list inherited it and was restyled for it on each load.
+	const $container = $table.closest('.wp-list-table-container');
 
 	const extrasByRow = new WeakMap();
 	const movesByRow = new WeakMap();
@@ -1808,6 +1930,7 @@ function brikpanelCompactRows() {
 		$cell.append($wrap);
 		const $detail = makeElement('tr', { class: 'bp-order-detail', id: detailId });
 		$detail.append($cell);
+		if ($container) $detail.style.setProperty('--bp-detail-width', `${$container.clientWidth}px`);
 		$row.after($detail);
 		return $detail;
 	};
@@ -1997,16 +2120,17 @@ function brikpanelCompactRows() {
 		});
 	});
 
-	// The panel stays in view while the table scrolls sideways: it is sticky
-	// to the left edge and as wide as the visible part of the table.
-	const $container = $table.closest('.wp-list-table-container');
-	if ($container) {
-		const syncWidth = () => {
-			$table.style.setProperty('--bp-detail-width', `${$container.clientWidth}px`);
+	// Keep the open panels as wide as the visible part of the table, and the
+	// full-width rows spanning it, when the container changes size.
+	if ($container && 'ResizeObserver' in window) {
+		new ResizeObserver(() => {
+			const $details = $list.querySelectorAll(':scope > tr.bp-order-detail');
+			if ($details.length) {
+				const width = `${$container.clientWidth}px`;
+				$details.forEach($detail => $detail.style.setProperty('--bp-detail-width', width));
+			}
 			syncColspans();
-		};
-		syncWidth();
-		if ('ResizeObserver' in window) new ResizeObserver(syncWidth).observe($container);
+		}).observe($container);
 	}
 }
 
@@ -2029,12 +2153,17 @@ function brikpanelStickyOrderColumn() {
 	$style.id = 'brikpanel-sticky-order-columns';
 	document.head.append($style);
 
+	// The same rules again would still restyle the columns.
+	const apply = css => {
+		if ($style.textContent !== css) $style.textContent = css;
+	};
+
 	const sync = () => {
 		// Screen Options can hide the order number column. There is then nothing
 		// to pin, and the loop below would never reach its anchor: skipping a
 		// cell must not skip the stop condition, or every column turns sticky.
 		if ($head.classList.contains('hidden')) {
-			$style.textContent = '';
+			apply('');
 			return;
 		}
 		const rules = [];
@@ -2053,17 +2182,19 @@ function brikpanelStickyOrderColumn() {
 			if ($cell === $head) break;
 			if (!skipped) left += $cell.getBoundingClientRect().width;
 		}
-		$style.textContent = rules.join('\n');
+		apply(rules.join('\n'));
 	};
 
-	sync();
-	if ('ResizeObserver' in window) {
-		const observer = new ResizeObserver(sync);
-		for (const $cell of $head.parentElement.children) {
-			observer.observe($cell);
-			if ($cell === $head) break;
+	brikpanelOrdersAfterMoves(() => {
+		sync();
+		if ('ResizeObserver' in window) {
+			const observer = new ResizeObserver(sync);
+			for (const $cell of $head.parentElement.children) {
+				observer.observe($cell);
+				if ($cell === $head) break;
+			}
 		}
-	}
+	});
 	document.addEventListener('change', event => {
 		if (event.target.matches?.('.hide-column-tog')) setTimeout(sync);
 	});
@@ -2322,15 +2453,28 @@ function brikpanelForeignHeadings() {
 	const $table = document.querySelector('.wp-list-table');
 	if (!$table) return;
 
-	// Every heading is read before any is written, as in brikpanelIconActionColumns.
-	const plans = [];
-	for (const $th of $table.querySelectorAll('thead th.manage-column')) { // i18n-ignore: CSS selector, not user-facing text
-		if ($th.classList.contains('brikpanel-iconbar-col')) continue;
-
+	// Only a heading of two words or more can wrap. A store with none of them
+	// has nothing to read below, and reading a style lays the list out.
+	const $headings = [...$table.querySelectorAll('thead th.manage-column')].filter($th => { // i18n-ignore: CSS selector, not user-facing text
+		if ($th.classList.contains('brikpanel-iconbar-col')) return false;
 		const columnClass = [...$th.classList].find(name => name.startsWith('column-'));
 		const column = columnClass ? columnClass.slice('column-'.length) : '';
-		if (!column || BP_ICONBAR_KNOWN_COLUMNS.has(column)) continue;
+		return column && !BP_ICONBAR_KNOWN_COLUMNS.has(column) && /\S\s+\S/.test($th.textContent);
+	});
+	if ($headings.length) brikpanelOrdersAfterMoves(() => brikpanelWrapHeadings($headings));
+}
 
+/**
+ * The second half of brikpanelForeignHeadings(): which of these headings are
+ * text and nothing else, and the wrapping itself.
+ *
+ * @param {HTMLElement[]} $headings Heading cells of other plugins' columns.
+ * @returns {void}
+ */
+function brikpanelWrapHeadings($headings) {
+	// Every heading is read before any is written, as in brikpanelIconActionColumns.
+	const plans = [];
+	for (const $th of $headings) {
 		// Markup in the heading is fine while it only carries text. An icon (an
 		// element with no text), anything placed on its own or anything to click
 		// stays as the plugin drew it: Orders Tracking pins a refresh icon to the
@@ -2340,13 +2484,10 @@ function brikpanelForeignHeadings() {
 			|| $el.textContent.trim() === ''
 			|| ['absolute', 'fixed'].includes(window.getComputedStyle($el).position))) continue;
 
-		const text = $th.textContent.replace(/\s+/g, ' ').trim();
-		if (!text.includes(' ')) continue;
-
 		const after = window.getComputedStyle($th, '::after').content;
 		if (after && after !== 'none' && after !== 'normal') continue;
 
-		plans.push({ $th, text });
+		plans.push({ $th, text: $th.textContent.replace(/\s+/g, ' ').trim() });
 	}
 
 	for (const { $th, text } of plans) {
@@ -2394,9 +2535,36 @@ function brikpanelEmptyTrashButton() {
 	if (status !== 'trash') {
 		return;
 	}
-	// We clone it here to keep the filter hiding code in filters() clean.
-	const $button = document.querySelector('input#delete_all').cloneNode();
+	// A store that took the delete permission away from this user hides
+	// WooCommerce's own button (brikpanel-order-delete-guard.php); the copy
+	// must not bring it back.
+	if (document.body.classList.contains('brikpanel-order-delete-locked')) {
+		return;
+	}
+	const $original = document.querySelector('input#delete_all');
+	if (!$original || !$original.form) {
+		return;
+	}
+	// We copy it here to keep the filter hiding code in filters() clean. The
+	// copy sits in the tab row, ahead of every other button in the form, and
+	// the search box has no submit button of its own (brikpanelOrderSearch()
+	// removes it). A submit button there became the form's default button, so
+	// Enter in the search box sent "Empty Trash" and deleted every trashed
+	// order for good. The copy is a plain button that submits the form through
+	// WooCommerce's own button, so Enter stays a search.
+	const $button = $original.cloneNode();
+	$button.type = 'button';
+	$button.removeAttribute('id');
+	$button.removeAttribute('name');
+	$button.classList.add('brikpanel-empty-trash');
 	$button.style.display = 'inline';
+	$button.addEventListener('click', () => {
+		if (typeof $original.form.requestSubmit === 'function') {
+			$original.form.requestSubmit($original);
+		} else {
+			$original.click();
+		}
+	});
 	document.querySelector('.brikpanel-search').insertAdjacentElement(
 		'beforebegin',
 		$button
@@ -2581,24 +2749,1070 @@ function waitForElement(selector) {
 }
 
 /**
- * Add a result count near the search bar in the order list table.
+ * Order quick view: the eye at the end of each row, and the compact panel's
+ * "Quick view" button, open a side panel with the whole order instead of
+ * WooCommerce's centred preview (owner's request, 14 Dec 2026).
  *
- * This was introduced because Brikpanel removes the top pagination. The item
- * count, if pagination shows, is only at the bottom and can be easily missed.
+ * Like the products list's quick edit, it opens at once: the row already holds
+ * the addresses, the items and the buttons (the compact list's <template>), so
+ * the panel paints from them and one request then brings what the row does not
+ * have (pictures, prices, totals, payment, notes, other plugins' buttons;
+ * front-end/orders/brikpanel-order-quick-view.php). Previous and next walk the
+ * rows of this page without closing it. On a phone it is a bottom sheet
+ * (front-end/shared/brikpanel-sheet.js, loaded at the first tap in the list:
+ * the screen is at its file budget).
+ *
+ * WooCommerce binds its preview on the document, in the bubble phase; this
+ * listens in the capture phase and stops the click, so the two never both
+ * open. If the panel cannot open, the click goes on to WooCommerce's preview.
+ *
+ * @returns void
+ */
+function brikpanelOrderQuickView() {
+	const cfg = window.brikpanelOrderQuickViewData;
+	const $list = document.getElementById('the-list');
+	if (!cfg || !cfg.ajax_url || !cfg.nonce || !$list || brikpanelOrderQuickView.ready) {
+		return;
+	}
+	brikpanelOrderQuickView.ready = true;
+
+	const t = cfg.i18n || {};
+	const statusCfg = window.brikpanelStatusInline || null;
+	const phone = window.matchMedia('(max-width: 782px)');
+	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const TTL = 60000;
+	const cache = new Map(); // order id -> { data, at }
+	const inflight = new Map(); // order id -> Promise
+	const drafts = new Map(); // order id -> { text, type }
+	const noPicture = new Set(); // picture addresses that did not load; not asked for again on this page
+	let seq = 0;
+	let current = 0;
+	let opener = null;
+	let isOpen = false;
+	let inerted = [];
+	let lockedScroll = false;
+	let sheet = null;
+	let sheetLoading = null;
+	let loadTimer = 0;
+	let ui = null;
+
+	const svg = (d) => `<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+	const ICON_UP = 'M5 12.5l5-5 5 5';
+	const ICON_DOWN = 'M5 7.5l5 5 5-5';
+	const ICON_CLOSE = 'M5 5l10 10M15 5L5 15';
+
+	const el = (tag, className, text) => {
+		const $el = document.createElement(tag);
+		if (className) $el.className = className;
+		if (text != null) $el.textContent = text;
+		return $el;
+	};
+	const sprintf1 = (format, value) => String(format || '').replace('%s', String(value));
+	const rowOf = (id) => document.getElementById('order-' + id) || document.getElementById('post-' + id);
+	const idOfRow = ($row) => {
+		const m = /^(?:order|post)-(\d+)$/.exec($row.id || '');
+		return m ? parseInt(m[1], 10) : 0;
+	};
+	// Rows of this page that offer the quick view (a trashed order offers none).
+	const entries = () => [...$list.children].filter(($row) => {
+		if (!idOfRow($row)) return false;
+		if ($row.querySelector('.order-preview[data-order-id]')) return true;
+		const $tpl = $row.querySelector('template.bp-order-detail-tpl');
+		return !!($tpl && $tpl.content.querySelector('.order-preview[data-order-id]'));
+	}).map(idOfRow);
+
+	// ---- the eye's name ---------------------------------------------------
+	$list.querySelectorAll('a.order-preview[data-order-id]').forEach(($eye) => {
+		if (t.quick_view) {
+			$eye.setAttribute('title', t.quick_view);
+			$eye.setAttribute('aria-label', t.quick_view);
+		}
+		$eye.setAttribute('aria-haspopup', 'dialog');
+	});
+
+	// ---- building ---------------------------------------------------------
+	function build() {
+		if (ui) return ui;
+		ui = {};
+		ui.scrim = el('div', 'bp-oqv-scrim');
+		ui.scrim.hidden = true;
+		ui.root = el('section', 'bp-oqv');
+		ui.root.setAttribute('role', 'dialog');
+		ui.root.setAttribute('aria-modal', 'true');
+		ui.root.setAttribute('aria-labelledby', 'bp-oqv-title');
+		ui.root.setAttribute('tabindex', '-1');
+		ui.root.inert = true;
+
+		ui.head = el('header', 'bp-oqv-head');
+		const $nav = el('div', 'bp-oqv-nav');
+		ui.prev = el('button', 'bp-oqv-icon bp-oqv-prev');
+		ui.next = el('button', 'bp-oqv-icon bp-oqv-next');
+		ui.close = el('button', 'bp-oqv-icon bp-oqv-close');
+		[[ui.prev, t.previous, ICON_UP], [ui.next, t.next, ICON_DOWN], [ui.close, t.close, ICON_CLOSE]].forEach(([$b, label, icon]) => {
+			$b.type = 'button';
+			$b.innerHTML = svg(icon);
+			if (label) {
+				$b.setAttribute('aria-label', label);
+				$b.title = label;
+			}
+		});
+		$nav.append(ui.prev, ui.next);
+		const $heading = el('div', 'bp-oqv-heading');
+		ui.title = el('h2', 'bp-oqv-title');
+		ui.title.id = 'bp-oqv-title';
+		ui.sub = el('div', 'bp-oqv-sub');
+		ui.pill = el('span', 'bp-oqv-pill');
+		ui.date = el('span', 'bp-oqv-date');
+		ui.total = el('span', 'bp-oqv-total');
+		ui.sub.append(ui.pill, ui.date, ui.total);
+		$heading.append(ui.title, ui.sub);
+		ui.head.append($nav, $heading, ui.close);
+
+		ui.body = el('div', 'bp-oqv-body');
+
+		// Status.
+		ui.statusBox = el('div', 'bp-oqv-section bp-oqv-status');
+		const $statusLabel = el('label', 'bp-oqv-label', t.status || '');
+		$statusLabel.htmlFor = 'bp-oqv-status-select';
+		ui.statusRow = el('div', 'bp-oqv-status-row');
+		ui.statusSelect = el('select', 'brikpanel-control bp-oqv-status-select');
+		ui.statusSelect.id = 'bp-oqv-status-select';
+		ui.statusSave = el('button', 'brikpanel-btn brikpanel-btn--secondary bp-oqv-status-save', t.save || '');
+		ui.statusSave.type = 'button';
+		ui.statusSave.disabled = true;
+		ui.statusRow.append(ui.statusSelect, ui.statusSave);
+		ui.statusMsg = el('p', 'bp-oqv-msg');
+		ui.statusMsg.setAttribute('role', 'alert');
+		ui.statusMsg.hidden = true;
+		ui.statusBox.append($statusLabel, ui.statusRow, ui.statusMsg);
+		if (!statusCfg || !statusCfg.nonce || !statusCfg.statuses) ui.statusBox.hidden = true;
+
+		ui.addresses = el('div', 'bp-oqv-section bp-oqv-addresses');
+		ui.customerNote = el('div', 'bp-oqv-section bp-oqv-cnote');
+		ui.customerNote.hidden = true;
+		ui.items = el('div', 'bp-oqv-section bp-oqv-items');
+		ui.totals = el('div', 'bp-oqv-section bp-oqv-totals');
+		ui.payment = el('div', 'bp-oqv-section bp-oqv-payment');
+		ui.payment.hidden = true;
+		ui.more = el('div', 'bp-oqv-section bp-oqv-more');
+		ui.more.hidden = true;
+
+		// Notes.
+		ui.notes = el('div', 'bp-oqv-section bp-oqv-notes');
+		const $notesTitle = el('h3', 'bp-oqv-label', t.notes || '');
+		ui.noteList = el('ul', 'bp-oqv-note-list');
+		ui.notesMore = el('a', 'bp-oqv-notes-more', t.notes_more || '');
+		ui.notesMore.hidden = true;
+		ui.noteForm = el('form', 'bp-oqv-note-form');
+		ui.noteForm.noValidate = true;
+		ui.noteText = el('textarea', 'brikpanel-control bp-oqv-note-text');
+		ui.noteText.rows = 3;
+		ui.noteText.id = 'bp-oqv-note-text';
+		if (t.add_note) ui.noteText.setAttribute('aria-label', t.add_note);
+		if (t.add_note) ui.noteText.placeholder = t.add_note;
+		const $noteRow = el('div', 'bp-oqv-note-row');
+		ui.noteType = el('select', 'brikpanel-control bp-oqv-note-type');
+		[['private', t.private_note], ['customer', t.note_customer]].forEach(([value, label]) => {
+			const $o = el('option', '', label || '');
+			$o.value = value;
+			ui.noteType.append($o);
+		});
+		if (t.add_note) ui.noteType.setAttribute('aria-label', t.add_note);
+		ui.noteAdd = el('button', 'brikpanel-btn brikpanel-btn--secondary bp-oqv-note-add', t.add || '');
+		ui.noteAdd.type = 'submit';
+		$noteRow.append(ui.noteType, ui.noteAdd);
+		ui.noteHint = el('p', 'bp-oqv-hint', t.email_hint || '');
+		ui.noteHint.hidden = true;
+		ui.noteMsg = el('p', 'bp-oqv-msg');
+		ui.noteMsg.setAttribute('role', 'alert');
+		ui.noteMsg.hidden = true;
+		ui.noteForm.append(ui.noteText, $noteRow, ui.noteHint, ui.noteMsg);
+		ui.notes.append($notesTitle, ui.noteList, ui.notesMore, ui.noteForm);
+
+		ui.error = el('div', 'bp-oqv-error');
+		ui.error.setAttribute('role', 'alert');
+		ui.error.hidden = true;
+		ui.errorText = el('p', 'bp-oqv-error-text');
+		ui.retry = el('button', 'brikpanel-btn brikpanel-btn--secondary bp-oqv-retry', t.try_again || '');
+		ui.retry.type = 'button';
+		ui.error.append(ui.errorText, ui.retry);
+
+		ui.body.append(ui.error, ui.statusBox, ui.addresses, ui.customerNote, ui.items, ui.totals, ui.payment, ui.notes, ui.more);
+		ui.foot = el('footer', 'bp-oqv-foot');
+		ui.live = el('div', 'screen-reader-text');
+		ui.live.setAttribute('aria-live', 'polite');
+		ui.root.append(ui.head, ui.body, ui.foot, ui.live);
+		document.body.append(ui.scrim, ui.root);
+
+		ui.prev.addEventListener('click', () => step(-1));
+		ui.next.addEventListener('click', () => step(1));
+		ui.close.addEventListener('click', () => close());
+		ui.scrim.addEventListener('click', () => close());
+		ui.retry.addEventListener('click', () => {
+			show(current); // back to the loading lines; the button goes with the error
+			ui.root.focus({ preventScroll: true });
+			load(current, { force: true });
+		});
+		ui.statusSelect.addEventListener('change', () => {
+			ui.statusSave.disabled = ui.statusSelect.value === ui.statusSelect.dataset.current;
+			ui.statusMsg.hidden = true;
+		});
+		ui.statusSave.addEventListener('click', saveStatus);
+		ui.noteType.addEventListener('change', () => {
+			ui.noteHint.hidden = ui.noteType.value !== 'customer';
+			keepDraft();
+		});
+		ui.noteText.addEventListener('input', () => {
+			ui.noteMsg.hidden = true;
+			keepDraft();
+		});
+		ui.noteText.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+				event.preventDefault();
+				addNote();
+			}
+		});
+		ui.noteForm.addEventListener('submit', (event) => {
+			event.preventDefault();
+			addNote();
+		});
+		// Keys typed in the panel stay in it: the list's own shortcuts ("F"
+		// opens the search, Escape closes it) must not act behind it.
+		ui.root.addEventListener('keydown', (event) => {
+			event.stopPropagation();
+			if (event.key !== 'Escape' || event.defaultPrevented) return;
+			if (document.querySelector('.select2-container--open, .flatpickr-calendar.open')) return;
+			event.preventDefault();
+			close();
+		});
+		return ui;
+	}
+
+	// ---- painting -----------------------------------------------------------
+	// A copy of a list part for the panel: no Screen Options column class (it
+	// would hide the copy with the column), no `hidden` it took from there, and
+	// no `order-preview` (a click on it would go to WooCommerce's preview).
+	const adopt = ($node) => {
+		const $copy = $node.cloneNode(true);
+		[$copy, ...$copy.querySelectorAll('[class]')].forEach(($n) => {
+			[...$n.classList].forEach((c) => {
+				if (c.indexOf('column-') === 0 || c === 'order-preview') $n.classList.remove(c);
+			});
+			$n.classList.remove('hidden');
+		});
+		$copy.removeAttribute('hidden');
+		return $copy;
+	};
+
+	const skeleton = (lines) => {
+		const $wrap = el('div', 'bp-oqv-skel-lines');
+		$wrap.setAttribute('aria-hidden', 'true');
+		for (let i = 0; i < lines; i++) $wrap.append(el('span', 'bp-oqv-skel'));
+		return $wrap;
+	};
+
+	const pill = (slug, label) => {
+		const $mark = el('mark', 'order-status status-' + String(slug || '').replace(/[^a-z0-9_-]/gi, ''));
+		$mark.append(el('span', '', label || ''));
+		return $mark;
+	};
+
+	// The detail markup of one order: the row's <template>, or what the
+	// request sent for a list that prints none (Compact order list off).
+	const fragmentOf = (id, data) => {
+		const $row = rowOf(id);
+		const $tpl = $row ? $row.querySelector('template.bp-order-detail-tpl') : null;
+		if ($tpl) return $tpl.content.querySelector('.bp-od');
+		if (data && typeof data.panel_html === 'string' && data.panel_html) {
+			const $t = document.createElement('template');
+			$t.innerHTML = data.panel_html;
+			return $t.content.querySelector('.bp-od');
+		}
+		return null;
+	};
+
+	function paintHeader(id, data) {
+		const $row = rowOf(id);
+		let number = data && data.number ? data.number : '';
+		if (!number && statusCfg && statusCfg.numbers && statusCfg.numbers[id]) number = String(statusCfg.numbers[id]);
+		if (!number && $row) {
+			const text = ($row.querySelector('.order-view strong')?.textContent || '').trim();
+			const m = /^#\s*(\S+)/.exec(text);
+			if (m) number = m[1];
+		}
+		ui.title.textContent = sprintf1(t.order_title, number || id);
+
+		ui.pill.replaceChildren();
+		if (data && data.status) {
+			ui.pill.append(pill(data.status, data.status_label));
+		} else if ($row) {
+			const $mark = $row.querySelector('mark.order-status');
+			if ($mark && !$mark.classList.contains('brikpanel-status-pending')) {
+				const slug = ([...$mark.classList].find((c) => c.indexOf('status-') === 0) || '').slice(7);
+				ui.pill.append(pill(slug, ($mark.textContent || '').trim()));
+			}
+		}
+
+		// The row's date as the list writes it; the store's own format only
+		// when the row has none, so the line does not change under the eye.
+		const rowDate = (($row && $row.querySelector('.column-order_date time')?.textContent) || '').trim();
+		ui.date.textContent = rowDate || (data && data.date ? data.date : '');
+		ui.total.replaceChildren();
+		if (data && data.total_html) {
+			ui.total.innerHTML = data.total_html;
+		} else if ($row) {
+			const $cell = $row.querySelector('.column-order_total');
+			const $amount = $cell ? ($cell.querySelector('ins .woocommerce-Price-amount') || $cell.querySelector('.woocommerce-Price-amount')) : null;
+			if ($amount) ui.total.append($amount.cloneNode(true));
+		}
+	}
+
+	function paintStatus(id, data) {
+		if (ui.statusBox.hidden) return;
+		let slug = data && data.status ? data.status : '';
+		if (!slug) {
+			const $mark = rowOf(id)?.querySelector('mark.order-status');
+			const c = $mark ? [...$mark.classList].find((x) => x.indexOf('status-') === 0) : '';
+			slug = c ? c.slice(7) : '';
+		}
+		const statuses = statusCfg.statuses || {};
+		ui.statusSelect.replaceChildren();
+		const keys = Object.keys(statuses);
+		if (slug && !keys.includes('wc-' + slug)) {
+			const $o = el('option', '', (data && data.status_label) || slug);
+			$o.value = slug;
+			ui.statusSelect.append($o);
+		}
+		keys.forEach((key) => {
+			const $o = el('option', '', statuses[key]);
+			$o.value = key.replace(/^wc-/, '');
+			ui.statusSelect.append($o);
+		});
+		ui.statusSelect.value = slug;
+		ui.statusSelect.dataset.current = slug;
+		ui.statusSelect.disabled = !slug;
+		ui.statusSave.disabled = true;
+		ui.statusSave.textContent = t.save || '';
+	}
+
+	// Addresses, the customer's note and the buttons: the same parts as the
+	// row's panel, so they read the same in both places.
+	function paintFragment(id, $od) {
+		ui.addresses.replaceChildren();
+		ui.foot.replaceChildren();
+		if (!$od) {
+			// Nothing more is coming once the answer is here.
+			if (ui.items.dataset.loaded) return;
+			ui.addresses.append(skeleton(4));
+			paintItems('', null);
+			return;
+		}
+		const cols = [...$od.querySelectorAll(':scope > .bp-od-col')];
+		const $billing = $od.querySelector(':scope > .bp-od-col-billing') || cols[0];
+		const $ship = $od.querySelector(':scope > .bp-od-col-ship') || cols[1];
+		[$billing, $ship].forEach(($col) => {
+			if ($col) ui.addresses.append(adopt($col));
+		});
+		ui.addresses.querySelectorAll('.bp-od-col').forEach(($c) => $c.classList.add('bp-oqv-col'));
+
+		const $note = $od.querySelector('.bp-od-note');
+		if ($note && !ui.customerNote.dataset.full) {
+			const $copy = $note.cloneNode(true);
+			const $label = $copy.querySelector('.bp-od-label');
+			if ($label) $label.remove();
+			paintCustomerNote(($copy.textContent || '').trim(), false);
+		}
+
+		const $actions = $od.querySelector('.bp-od-actions');
+		if ($actions) {
+			$actions.querySelectorAll(':scope > a, :scope > button').forEach(($b) => {
+				if ($b.classList.contains('order-preview')) return;
+				const $copy = adopt($b);
+				const primary = $copy.classList.contains('bp-od-btn-primary');
+				$copy.classList.remove('bp-od-btn', 'bp-od-btn-primary', 'bp-od-btn-secondary');
+				$copy.classList.add('brikpanel-btn', primary ? 'brikpanel-btn--primary' : 'brikpanel-btn--secondary', 'bp-oqv-action');
+				ui.foot.append($copy);
+			});
+		}
+
+		// The items as the row lists them, laid out as they will stay once
+		// pictures and prices arrive.
+		if (!ui.items.dataset.loaded) {
+			const $col = $od.querySelector('.bp-od-col-items');
+			const label = ($col?.querySelector(':scope > .bp-od-label')?.textContent || '').trim();
+			const rows = !$col ? null : [...$col.querySelectorAll('.bp-od-items > li:not(.bp-od-more)')].map(($li) => {
+				const $name = $li.querySelector('.bp-od-item');
+				const $opts = $name ? $name.querySelector('.bp-od-options') : null;
+				const options = $opts ? ($opts.textContent || '').trim() : '';
+				let name = '';
+				if ($name) {
+					const $nameCopy = $name.cloneNode(true);
+					$nameCopy.querySelector('.bp-od-options')?.remove();
+					name = ($nameCopy.textContent || '').trim();
+				}
+				return { name, options: options ? [options] : [], qty: ($li.querySelector('.bp-od-qty')?.textContent || '').trim(), pending: true };
+			});
+			paintItems(label, rows);
+		}
+	}
+
+	function paintCustomerNote(text, full) {
+		ui.customerNote.replaceChildren();
+		if (!text) {
+			ui.customerNote.hidden = true;
+			return;
+		}
+		ui.customerNote.hidden = false;
+		ui.customerNote.append(el('h3', 'bp-oqv-label', t.customer_note || ''));
+		const long = full && text.length > 280;
+		const $text = el('p', 'bp-oqv-cnote-text', long ? text.slice(0, 280).trimEnd() + '…' : text);
+		ui.customerNote.append($text);
+		if (long) {
+			const $toggle = el('button', 'bp-oqv-link', t.show_all || '');
+			$toggle.type = 'button';
+			$toggle.setAttribute('aria-expanded', 'false');
+			$toggle.addEventListener('click', () => {
+				const open = $toggle.getAttribute('aria-expanded') !== 'true';
+				$text.textContent = open ? text : text.slice(0, 280).trimEnd() + '…';
+				$toggle.textContent = open ? (t.show_less || '') : (t.show_all || '');
+				$toggle.setAttribute('aria-expanded', String(open));
+			});
+			ui.customerNote.append($toggle);
+		}
+		if (full) ui.customerNote.dataset.full = '1';
+	}
+
+	// rows: null while they are not known yet; empty for an order without a
+	// product line (a manual order with only a fee, an import), which says so
+	// instead of looking as if it never finished loading.
+	function paintItems(label, rows) {
+		ui.items.replaceChildren();
+		if (label) ui.items.append(el('h3', 'bp-oqv-label', label));
+		if (!rows) {
+			ui.items.append(skeleton(2));
+			return;
+		}
+		if (!rows.length) {
+			ui.items.append(el('p', 'bp-oqv-empty', t.no_items || ''));
+			return;
+		}
+		const $ul = el('ul', 'bp-oqv-item-list');
+		rows.forEach((item) => {
+			const $li = el('li', 'bp-oqv-item' + (item.child ? ' is-child' : ''));
+			const $thumb = el('span', 'bp-oqv-thumb');
+			if (item.image && !noPicture.has(item.image)) {
+				const $img = el('img');
+				// Its file is gone, or the server refuses it: the box of a product
+				// without a picture, not the browser's broken one.
+				$img.addEventListener('error', () => {
+					noPicture.add(item.image);
+					$img.remove();
+					$thumb.classList.add('brikpanel-no-image');
+				}, { once: true });
+				$img.alt = '';
+				$img.width = 44;
+				$img.height = 44;
+				$img.loading = 'lazy';
+				$img.src = item.image;
+				$thumb.append($img);
+			} else if (!item.pending) {
+				// Not while the line is still loading: it may well have a picture.
+				$thumb.classList.add('brikpanel-no-image');
+			}
+			const $text = el('div', 'bp-oqv-item-text');
+			const $name = el('p', 'bp-oqv-item-name');
+			$name.append(el('bdi', '', item.name || ''));
+			$text.append($name);
+			if (item.options && item.options.length) {
+				const $opts = el('p', 'bp-oqv-item-meta');
+				$opts.append(el('bdi', '', item.options.join(' · ')));
+				$text.append($opts);
+			}
+			const $sku = el('p', 'bp-oqv-item-sku');
+			if (item.sku_html) {
+				const $bdi = el('bdi');
+				$bdi.innerHTML = item.sku_html;
+				$sku.append($bdi);
+			} else if (item.pending) {
+				$sku.append(el('span', 'bp-oqv-skel is-short'));
+			}
+			if ($sku.childNodes.length) $text.append($sku);
+			if (item.refund) $text.append(el('p', 'bp-oqv-item-meta', item.refund));
+			const $num = el('div', 'bp-oqv-item-num');
+			const $qty = el('span', 'bp-oqv-qty', item.qty || '');
+			const $unit = el('span', 'bp-oqv-unit');
+			const $line = el('strong', 'bp-oqv-line');
+			if (item.pending) {
+				$unit.append(el('span', 'bp-oqv-skel is-short'));
+				$line.append(el('span', 'bp-oqv-skel is-short'));
+			} else {
+				$unit.innerHTML = item.unit_html || '';
+				$line.innerHTML = item.total_html || '';
+			}
+			const $each = el('span', 'bp-oqv-each');
+			$each.append($qty, $unit);
+			$num.append($line, $each);
+			$li.append($thumb, $text, $num);
+			$ul.append($li);
+		});
+		ui.items.append($ul);
+	}
+
+	function paintTotals(rows) {
+		ui.totals.replaceChildren();
+		if (!rows) {
+			ui.totals.append(skeleton(3));
+			return;
+		}
+		const $dl = el('dl', 'bp-oqv-total-list');
+		rows.forEach((row) => {
+			const $row = el('div', 'bp-oqv-total-row' + (row.total ? ' is-total' : ''));
+			const $dt = el('dt', '', row.label || '');
+			if (row.note_html) {
+				const $note = el('span', 'bp-oqv-total-note');
+				$note.innerHTML = row.note_html;
+				$dt.append($note);
+			}
+			const $dd = el('dd');
+			$dd.innerHTML = row.value_html || '';
+			$row.append($dt, $dd);
+			$dl.append($row);
+		});
+		ui.totals.append($dl);
+	}
+
+	function paintPayment(payment) {
+		ui.payment.replaceChildren();
+		const lines = [];
+		if (payment && payment.method) lines.push(document.createTextNode(payment.method));
+		if (payment && payment.transaction) {
+			const $tx = el('span', 'bp-oqv-tx');
+			$tx.append(el('span', 'bp-oqv-tx-label', t.transaction || ''), document.createTextNode(' '));
+			if (payment.transaction_url) {
+				const $a = el('a', '', payment.transaction);
+				$a.href = payment.transaction_url;
+				$a.target = '_blank';
+				$a.rel = 'noopener noreferrer';
+				$tx.append($a);
+			} else {
+				$tx.append(el('bdi', '', payment.transaction));
+			}
+			lines.push($tx);
+		}
+		if (payment && payment.paid) lines.push(document.createTextNode(payment.paid));
+		ui.payment.hidden = !lines.length;
+		if (!lines.length) return;
+		ui.payment.append(el('h3', 'bp-oqv-label', t.payment || ''));
+		lines.forEach(($line) => {
+			const $p = el('p', 'bp-oqv-line-text');
+			$p.append($line);
+			ui.payment.append($p);
+		});
+	}
+
+	function paintNotes(data) {
+		ui.noteList.replaceChildren();
+		if (!data) {
+			ui.noteList.append(skeleton(2));
+			ui.notesMore.hidden = true;
+			return;
+		}
+		const notes = Array.isArray(data.notes) ? data.notes : [];
+		if (!notes.length) ui.noteList.append(el('li', 'bp-oqv-note is-empty', t.no_notes || ''));
+		notes.forEach((note) => {
+			const $li = el('li', 'bp-oqv-note' + (note.customer ? ' is-customer' : '') + (note.system ? ' is-system' : ''));
+			const $text = el('div', 'bp-oqv-note-body');
+			$text.innerHTML = note.html || '';
+			const $meta = el('p', 'bp-oqv-note-meta', note.meta || '');
+			if (note.customer && t.sent) $meta.append(el('span', 'bp-oqv-note-badge', t.sent));
+			$li.append($text, $meta);
+			ui.noteList.append($li);
+		});
+		ui.notesMore.hidden = !data.notes_more || !data.edit_url;
+		if (data.edit_url) ui.notesMore.href = data.edit_url;
+	}
+
+	function paintMore(groups) {
+		ui.more.replaceChildren();
+		const list = Array.isArray(groups) ? groups : [];
+		ui.more.hidden = !list.length;
+		list.forEach((group) => {
+			const $group = el('div', 'bp-oqv-more-group');
+			$group.setAttribute('role', 'group');
+			if (group.label) {
+				$group.setAttribute('aria-label', group.label);
+				$group.append(el('h3', 'bp-oqv-label', group.label));
+			}
+			const $buttons = el('div', 'bp-oqv-more-buttons');
+			(group.items || []).forEach((item) => {
+				const $a = el('a', 'brikpanel-btn brikpanel-btn--secondary bp-oqv-ext', item.name || '');
+				$a.href = item.url;
+				if (item.title) $a.title = item.title;
+				if (item.action) $a.classList.add('wc-action-button-' + item.action);
+				if (item.mark_status) {
+					$a.addEventListener('click', (event) => {
+						event.preventDefault();
+						markStatus(current, item, $a);
+					});
+				}
+				$buttons.append($a);
+			});
+			$group.append($buttons);
+			ui.more.append($group);
+		});
+	}
+
+	function render(id, data) {
+		paintHeader(id, data);
+		paintStatus(id, data);
+		ui.items.dataset.loaded = '1';
+		paintFragment(id, fragmentOf(id, data));
+		paintItems(data.items_label || '', (data.items || []).map((item) => ({ ...item, pending: false })));
+		if (data.customer_note) paintCustomerNote(data.customer_note, true);
+		else paintCustomerNote('', true);
+		paintTotals(Array.isArray(data.totals) ? data.totals : []);
+		paintPayment(data.payment || null);
+		paintNotes(data);
+		paintMore(data.actions);
+		if (typeof data.tracking_html === 'string' && data.tracking_html) {
+			const $t = document.createElement('template');
+			$t.innerHTML = data.tracking_html;
+			const $fresh = $t.content.querySelector('.bp-od-track');
+			const $old = ui.foot.querySelector('.bp-od-track');
+			if ($fresh) {
+				const $copy = adopt($fresh);
+				$copy.classList.remove('bp-od-btn', 'bp-od-btn-primary', 'bp-od-btn-secondary');
+				$copy.classList.add('brikpanel-btn', 'brikpanel-btn--secondary', 'bp-oqv-action');
+				if ($old) $old.replaceWith($copy);
+				else ui.foot.append($copy);
+			}
+		}
+		if (data.whatsapp) {
+			document.dispatchEvent(new CustomEvent('brikpanel:order-whatsapp', {
+				detail: { orderId: id, url: data.whatsapp, followup: !!data.whatsapp_followup },
+			}));
+		}
+		ui.error.hidden = true;
+		ui.root.removeAttribute('aria-busy');
+	}
+
+	// ---- loading --------------------------------------------------------------
+	const post = (data) => {
+		const body = new URLSearchParams();
+		Object.keys(data).forEach((key) => body.append(key, data[key] == null ? '' : String(data[key])));
+		return fetch(cfg.ajax_url, { method: 'POST', credentials: 'same-origin', body })
+			.then((response) => response.json().catch(() => null).then((json) => {
+				if (json && json.success) return json.data;
+				const error = new Error((json && json.data && json.data.message) || (response.status === 403 ? (t.session || '') : (t.error || '')));
+				error.code = json && json.data ? json.data.code : '';
+				throw error;
+			}));
+	};
+
+	function fresh(id) {
+		const hit = cache.get(id);
+		if (!hit || Date.now() - hit.at > TTL) return null;
+		// A status changed on the row's badge since: the copy is stale.
+		const $mark = rowOf(id)?.querySelector('mark.order-status');
+		if ($mark && hit.data.status && !$mark.classList.contains('status-' + hit.data.status) && !$mark.classList.contains('brikpanel-status-pending')) return null;
+		return hit.data;
+	}
+
+	function load(id, { force = false, quiet = false } = {}) {
+		window.clearTimeout(loadTimer);
+		const mine = ++seq;
+		if (!force) {
+			const hit = fresh(id);
+			if (hit) {
+				render(id, hit);
+				return Promise.resolve(hit);
+			}
+		} else {
+			cache.delete(id);
+		}
+		if (!quiet) ui.root.setAttribute('aria-busy', 'true');
+		let request = inflight.get(id);
+		if (!request || force) {
+			request = post({ action: 'brikpanel_order_quick_view', nonce: cfg.nonce, order_id: id, panel: fragmentOf(id, null) ? '0' : '1' })
+				.then((data) => {
+					cache.set(id, { data, at: Date.now() });
+					return data;
+				})
+				.finally(() => inflight.delete(id));
+			inflight.set(id, request);
+		}
+		return request.then((data) => {
+			if (mine === seq && current === id && isOpen) render(id, data);
+			return data;
+		}).catch((error) => {
+			if (mine !== seq || current !== id) return null;
+			ui.root.removeAttribute('aria-busy');
+			if (quiet) return null;
+			// The server's own words when it refused (session, Trash, not found);
+			// the general one when the request did not get through.
+			ui.errorText.textContent = (error && error.code && error.message) ? error.message : (t.load_error || '');
+			ui.error.hidden = false;
+			// Nothing is on its way any more: no line may keep looking like it.
+			ui.body.querySelectorAll('.bp-oqv-skel-lines, .bp-oqv-skel').forEach(($s) => $s.remove());
+			return null;
+		});
+	}
+
+	// ---- showing an order -------------------------------------------------------
+	function show(id) {
+		current = id;
+		ui.items.dataset.loaded = '';
+		ui.customerNote.dataset.full = '';
+		ui.error.hidden = true;
+		ui.statusMsg.hidden = true;
+		ui.noteMsg.hidden = true;
+		const hit = fresh(id);
+		paintHeader(id, hit);
+		paintStatus(id, hit);
+		paintCustomerNote('', false);
+		paintFragment(id, fragmentOf(id, hit));
+		if (!hit) {
+			paintTotals(null);
+			ui.payment.hidden = true;
+			paintNotes(null);
+			ui.more.hidden = true;
+		}
+		const draft = drafts.get(id) || { text: '', type: 'private' };
+		ui.noteText.value = draft.text;
+		ui.noteType.value = draft.type;
+		ui.noteHint.hidden = draft.type !== 'customer';
+		ui.notes.hidden = false;
+		syncNav();
+		$list.querySelectorAll('.bp-oqv-current').forEach(($r) => $r.classList.remove('bp-oqv-current'));
+		rowOf(id)?.classList.add('bp-oqv-current');
+		if (hit) {
+			render(id, hit);
+		} else {
+			ui.root.setAttribute('aria-busy', 'true');
+		}
+	}
+
+	function syncNav() {
+		const ids = entries();
+		const at = ids.indexOf(current);
+		ui.prev.disabled = at <= 0;
+		ui.next.disabled = at < 0 || at >= ids.length - 1;
+	}
+
+	function step(direction) {
+		const ids = entries();
+		const at = ids.indexOf(current);
+		const id = ids[at + direction];
+		if (!id) return;
+		show(id);
+		// At the end of the list the button just pressed turns off: focus stays in the panel.
+		if ((direction < 0 ? ui.prev : ui.next).disabled) ui.root.focus();
+		ui.live.textContent = ui.title.textContent;
+		// Walking quickly through the list asks only for the order it stops on.
+		window.clearTimeout(loadTimer);
+		if (!fresh(id)) loadTimer = window.setTimeout(() => load(id), 120);
+	}
+
+	// ---- opening and closing ----------------------------------------------------
+	const KEEP = '[data-bp-sheet-keep], dialog, .brikpanel-tip, .select2-container, .flatpickr-calendar, script, style, link, template, noscript';
+
+	function open(id, $opener) {
+		build();
+		opener = $opener || opener;
+		show(id);
+		if (!fresh(id)) load(id);
+		if (isOpen) return;
+		isOpen = true;
+		if (phone.matches && !sheet) loadSheet();
+		if (phone.matches && sheet) {
+			ui.root.inert = false;
+			sheet.open();
+			return;
+		}
+		ui.scrim.hidden = false;
+		ui.root.inert = false;
+		inerted = [...document.body.children].filter(($n) => $n !== ui.root && $n !== ui.scrim && !$n.inert && !$n.matches(KEEP));
+		inerted.forEach(($n) => {
+			$n.inert = true;
+		});
+		const $html = document.documentElement;
+		lockedScroll = !$html.classList.contains('brikpanel-modal-lock');
+		if (lockedScroll) $html.classList.add('brikpanel-modal-lock');
+		if (window.brikpanelOverflow && window.brikpanelOverflow.close) window.brikpanelOverflow.close(null);
+		// Focus once it is visible: a hidden element takes none.
+		const reveal = () => {
+			if (!isOpen) return;
+			ui.root.classList.add('is-open');
+			ui.scrim.classList.add('is-open');
+			ui.root.focus({ preventScroll: true });
+		};
+		void ui.root.offsetWidth; // laid out closed first, so it slides in
+		if (reduced.matches) reveal();
+		else window.requestAnimationFrame(reveal);
+	}
+
+	function close() {
+		if (!isOpen) return;
+		isOpen = false;
+		window.clearTimeout(loadTimer);
+		seq++;
+		$list.querySelectorAll('.bp-oqv-current').forEach(($r) => $r.classList.remove('bp-oqv-current'));
+		if (sheet && sheet.isOpen()) {
+			sheet.close();
+		}
+		ui.root.classList.remove('is-open');
+		ui.scrim.classList.remove('is-open');
+		ui.scrim.hidden = true;
+		ui.root.inert = true;
+		inerted.forEach(($n) => {
+			$n.inert = false;
+		});
+		inerted = [];
+		if (lockedScroll) document.documentElement.classList.remove('brikpanel-modal-lock');
+		lockedScroll = false;
+		returnFocus();
+	}
+
+	// Back to where the panel was opened from, or to the order it ended on.
+	function returnFocus() {
+		const $row = rowOf(current);
+		const visible = ($n) => !!($n && $n.isConnected && $n.getClientRects().length);
+		const candidates = [];
+		if (opener && $row && $row.contains(opener)) candidates.push(opener);
+		if ($row) {
+			candidates.push(
+				...$row.querySelectorAll('a.order-preview'),
+				document.getElementById('bp-order-detail-' + current)?.querySelector('.order-preview'),
+				$row.querySelector('.bp-order-toggle'),
+				$row.querySelector('.order-view')
+			);
+		}
+		candidates.push(opener);
+		const $to = candidates.find(visible);
+		if ($to) $to.focus({ preventScroll: false });
+	}
+
+	// ---- phone sheet --------------------------------------------------------------
+	function loadSheet() {
+		if (window.brikpanelSheet) {
+			attachSheet();
+			return Promise.resolve(window.brikpanelSheet);
+		}
+		if (sheetLoading || !cfg.sheet || !cfg.sheet.js) return sheetLoading;
+		if (!window.brikpanelSheetL10n && cfg.sheet.l10n) window.brikpanelSheetL10n = cfg.sheet.l10n;
+		const add = (tag, attrs) => new Promise((resolve, reject) => {
+			const $n = document.createElement(tag);
+			Object.keys(attrs).forEach((key) => $n.setAttribute(key, attrs[key]));
+			$n.addEventListener('load', resolve);
+			$n.addEventListener('error', reject);
+			document.head.append($n);
+		});
+		const parts = [add('script', { src: cfg.sheet.js, async: '' })];
+		if (cfg.sheet.css) parts.push(add('link', { rel: 'stylesheet', href: cfg.sheet.css }));
+		// The sheet's page slide must not play when Back returns to this list.
+		window.addEventListener('pagereveal', (event) => {
+			if (event.viewTransition && phone.matches) event.viewTransition.skipTransition();
+		});
+		sheetLoading = Promise.all(parts).then(() => {
+			attachSheet();
+			return window.brikpanelSheet || null;
+		}).catch(() => null);
+		return sheetLoading;
+	}
+
+	function attachSheet() {
+		if (sheet || !window.brikpanelSheet || !window.brikpanelSheet.attach) return;
+		build();
+		sheet = window.brikpanelSheet.attach(ui.root, {
+			dragHandles: [ui.head],
+			onRequestClose: () => {
+				close();
+				return false;
+			},
+		});
+	}
+
+	// ---- status -----------------------------------------------------------------
+	function saveStatus() {
+		const id = current;
+		const slug = ui.statusSelect.value;
+		if (!statusCfg || !slug || slug === ui.statusSelect.dataset.current) return;
+		ui.statusSave.disabled = true;
+		ui.statusSelect.disabled = true;
+		ui.statusSave.textContent = t.saving || '';
+		ui.statusMsg.hidden = true;
+		const body = new URLSearchParams({ action: 'brikpanel_change_order_status', _ajax_nonce: statusCfg.nonce, order_id: String(id), new_status: slug });
+		fetch(statusCfg.ajax_url || cfg.ajax_url, { method: 'POST', credentials: 'same-origin', body })
+			.then((response) => response.json().catch(() => null).then((json) => {
+				if (!json || !json.success) throw new Error((json && json.data && json.data.message) || (response.status === 403 ? (t.session || '') : (t.error || '')));
+				return json.data;
+			}))
+			.then((data) => {
+				statusChanged(id, data.status || slug, data.label || '');
+				if (data.whatsapp) {
+					document.dispatchEvent(new CustomEvent('brikpanel:order-whatsapp', {
+						detail: { orderId: id, url: data.whatsapp, followup: !!data.whatsapp_followup },
+					}));
+				}
+				ui.live.textContent = t.status_updated || '';
+			})
+			.catch((error) => {
+				if (current !== id) return;
+				ui.statusSelect.disabled = false;
+				ui.statusSelect.value = ui.statusSelect.dataset.current;
+				ui.statusSave.textContent = t.save || '';
+				ui.statusMsg.textContent = (error && error.message) || t.error || '';
+				ui.statusMsg.hidden = false;
+			});
+	}
+
+	// The status moved (here, or by a plugin's button below): the row's badge
+	// follows, and the panel asks again for the note the change left.
+	function statusChanged(id, slug, label) {
+		cache.delete(id);
+		document.dispatchEvent(new CustomEvent('brikpanel:order-status-changed', { detail: { orderId: id, slug, label } }));
+		if (current === id && isOpen) {
+			ui.statusSelect.disabled = false;
+			load(id, { force: true, quiet: true });
+		}
+	}
+
+	// A WooCommerce "mark status" link a plugin added (Advanced Shipment
+	// Tracking's "Delivered"): the same address, without leaving the page.
+	function markStatus(id, item, $a) {
+		$a.setAttribute('aria-disabled', 'true');
+		fetch(item.url, { credentials: 'same-origin', redirect: 'manual' })
+			.then(() => load(id, { force: true, quiet: true }))
+			.then((data) => {
+				if (!data || data.status !== item.mark_status) throw new Error('');
+				statusChanged(id, data.status, data.status_label || '');
+				ui.live.textContent = t.status_updated || '';
+			})
+			.catch(() => {
+				window.location.assign(item.url);
+			});
+	}
+
+	// ---- notes ------------------------------------------------------------------
+	function keepDraft() {
+		if (current) drafts.set(current, { text: ui.noteText.value, type: ui.noteType.value });
+	}
+
+	function addNote() {
+		const id = current;
+		const text = ui.noteText.value.trim();
+		if (!text) {
+			ui.noteMsg.textContent = t.note_empty || '';
+			ui.noteMsg.hidden = false;
+			ui.noteText.focus();
+			return;
+		}
+		if (ui.noteAdd.disabled) return;
+		ui.noteAdd.disabled = true;
+		ui.noteAdd.textContent = t.adding || '';
+		ui.noteMsg.hidden = true;
+		post({ action: 'brikpanel_order_quick_note', nonce: cfg.note_nonce, order_id: id, note: text, type: ui.noteType.value, panel: fragmentOf(id, null) ? '0' : '1' })
+			.then((data) => {
+				cache.set(id, { data, at: Date.now() });
+				drafts.delete(id);
+				if (current !== id) return;
+				ui.noteText.value = '';
+				ui.noteType.value = 'private';
+				ui.noteHint.hidden = true;
+				render(id, data);
+				ui.live.textContent = t.note_added || '';
+			})
+			.catch((error) => {
+				if (current !== id) return;
+				ui.noteMsg.textContent = (error && error.message) || t.error || '';
+				ui.noteMsg.hidden = false;
+			})
+			.finally(() => {
+				ui.noteAdd.disabled = false;
+				ui.noteAdd.textContent = t.add || '';
+			});
+	}
+
+	// ---- hooks ------------------------------------------------------------------
+	document.addEventListener('click', (event) => {
+		const $button = event.target && event.target.closest ? event.target.closest('.order-preview[data-order-id]') : null;
+		if (!$button || !$list.contains($button) || event.defaultPrevented) return;
+		const id = parseInt($button.getAttribute('data-order-id'), 10);
+		if (!id) return;
+		try {
+			open(id, $button);
+		} catch (error) {
+			console.error(error);
+			return; // WooCommerce's preview opens instead
+		}
+		event.preventDefault();
+		event.stopPropagation();
+	}, true);
+
+	// On a phone the sheet part comes with the first tap in the list.
+	$list.addEventListener('pointerdown', () => {
+		if (phone.matches && !sheet) loadSheet();
+	}, { passive: true });
+
+	document.addEventListener('brikpanel:order-status-changed', (event) => {
+		const id = parseInt(event.detail && event.detail.orderId, 10);
+		if (id) cache.delete(id);
+	});
+	document.addEventListener('brikpanel:order-tracking-saved', (event) => {
+		const id = parseInt(event.detail && event.detail.orderId, 10);
+		if (!id) return;
+		cache.delete(id);
+		if (isOpen && current === id) load(id, { force: true, quiet: true });
+	});
+	window.addEventListener('pageshow', (event) => {
+		if (event.persisted) cache.clear();
+	});
+	// Escape with the focus outside the panel (on the page behind, which is
+	// inert, so on <body>): the panel's own handler cannot hear it there.
+	document.addEventListener('keydown', (event) => {
+		if (!isOpen || event.key !== 'Escape' || event.defaultPrevented) return;
+		if (ui.root.contains(event.target) || (event.target.closest && event.target.closest('dialog'))) return;
+		if (document.querySelector('.select2-container--open, .flatpickr-calendar.open, dialog[open]')) return;
+		if (sheet && sheet.isOpen()) return;
+		event.preventDefault();
+		close();
+	});
+	// Crossing to a wide screen while the sheet is open: the sheet closes
+	// itself; the panel follows.
+	phone.addEventListener('change', () => {
+		if (isOpen && sheet && !sheet.isOpen()) close();
+	});
+}
+
+/**
+ * Show how many orders a search found, next to the search field.
+ *
+ * BrikPanel hides the top pagination, so WordPress's own count ("15 items")
+ * would only be at the bottom of the list, where it is easy to miss. The text
+ * is WordPress's, already translated with its plural rules in every language,
+ * so nothing is parsed or rebuilt here: the English "N results" this replaced
+ * was never translated and read "1,245 result" past a thousand.
  *
  * @returns void
  */
 function brikpanelListTableSearchResultCount() {
 	const params = new URLSearchParams(window.location.search);
-	// Don’t show result count unless a search query has been entered.
-	if (!params.has('s')) {
+	// Only after a search: every filter submit sends an empty "s" too.
+	if ((params.get('s') || '').trim() === '') {
 		return;
 	}
 
-	const total = document.querySelector('.displaying-num')?.textContent.split(' ')[0];
-	// Exit if pagination isn’t rendered, since then we wouldn’t have any number to grab.
-	// It may not be visible, but it’s usually in the DOM.
-	if (!total) {
+	// A search that found nothing says so in the list itself (WordPress's
+	// "0 items" is not translated in every language).
+	if (!document.querySelector('#the-list > tr:not(.no-items)')) {
+		return;
+	}
+
+	// The top bar is hidden (brikpanelPagination()) but always printed; the
+	// bottom one is missing on an empty list and hidden on a single page.
+	const $count = document.querySelector('.tablenav.top .displaying-num') || document.querySelector('.displaying-num');
+	const text = ($count?.textContent || '').trim();
+	if (!text) {
 		return;
 	}
 
@@ -2609,11 +3823,7 @@ function brikpanelListTableSearchResultCount() {
 		return;
 	}
 
-	searchInput.insertAdjacentHTML('afterend', `
-		<span style="white-space: nowrap; color: #707070;">
-			${total} result${parseInt(total) === 1 ? '' : 's'}
-		</span>
-	`);
+	searchInput.insertAdjacentElement('afterend', makeElement('span', { class: 'brikpanel-search-count' }, { textContent: text }));
 }
 
 // Last in the file: every constant above is set by now (brikpanelOrdersBoot()).

@@ -3,7 +3,7 @@
  * BrikPanel — WhatsApp quick-contact for orders
  *
  * Adds a one-click WhatsApp shortcut wherever a store manager fulfils orders:
- *   - a small WhatsApp icon in front of the order number on the Orders list
+ *   - a small WhatsApp icon at the end of each row on the Orders list
  *     (its own column, so Screen Options can hide it), and
  *   - a "Message on WhatsApp" button on the single order edit screen, right
  *     under the billing address.
@@ -741,7 +741,7 @@ function brikpanel_order_whatsapp_icon_svg( $size = 18 ) {
 }
 
 // =============================================================================
-// ORDERS LIST — WhatsApp column (rendered in front of the order number)
+// ORDERS LIST: WhatsApp column (one of the buttons at the end of the row)
 // =============================================================================
 
 $brikpanel_wa_hpos = get_option( 'woocommerce_custom_orders_table_enabled' ) === 'yes';
@@ -754,9 +754,9 @@ if ( $brikpanel_wa_hpos ) {
 }
 
 /**
- * Insert the WhatsApp column immediately before the order-number column so the
- * icon reads as sitting "in front of" the order. Falls back to prepending after
- * the checkbox when the order-number column can't be found.
+ * Add the WhatsApp column at the end of the row. brikpanel_orders_buttons_last()
+ * then keeps it beside the Print and quick view buttons, behind the columns
+ * other plugins add later.
  *
  * @param array $columns
  * @return array
@@ -768,20 +768,8 @@ function brikpanel_wa_add_order_column( $columns ) {
 	if ( ! brikpanel_whatsapp_visible_for_user() ) {
 		return $columns;
 	}
-	$label  = __( 'WhatsApp', 'brikpanel' );
-	$anchor = isset( $columns['order_number'] ) ? 'order_number' : ( isset( $columns['order_title'] ) ? 'order_title' : '' );
-
-	if ( $anchor === '' ) {
-		return array_merge( array( 'brikpanel_whatsapp' => $label ), $columns );
-	}
-	$out = array();
-	foreach ( $columns as $key => $value ) {
-		if ( $key === $anchor ) {
-			$out['brikpanel_whatsapp'] = $label;
-		}
-		$out[ $key ] = $value;
-	}
-	return $out;
+	$columns['brikpanel_whatsapp'] = __( 'WhatsApp', 'brikpanel' );
+	return $columns;
 }
 
 /**
@@ -1005,7 +993,7 @@ add_action( 'admin_head', function () {
 	}
 	?>
 	<style id="brikpanel-wa-style">
-		/* Orders list — tight icon column in front of the order number. */
+		/* Orders list: a tight icon column at the end of the row. */
 		.wp-list-table th.column-brikpanel_whatsapp,
 		.wp-list-table td.column-brikpanel_whatsapp {
 			width: 34px;

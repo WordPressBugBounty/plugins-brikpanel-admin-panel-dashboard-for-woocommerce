@@ -2,6 +2,19 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.68 (2026-12-21) =
+* New: **Order quick view.** The eye at the end of each row in the orders list opens the order in a panel at the side: products with pictures, totals, addresses, payment and notes. Change the status, add a note, print it, message the customer on WhatsApp or go to the next order without leaving the list. It comes with "Enhanced orders page".
+* New: **A variation's pictures, one by one.** Click a variation's picture in the product editor to add, replace, remove or reorder its pictures, on phones too. They are now kept in WooCommerce's own variation gallery, so WooCommerce and other plugins see them as well.
+* New: **Cache button for Nginx Cache Purge Preload.** The cache button in the top bar can clear the NPP plugin's cache too.
+* Improvement: **Faster orders list.** On a store with 50 orders on the page and 28 plugins, building the list takes 0.1 seconds instead of 0.4.
+* Improvement: **Order buttons side by side.** WhatsApp, Print and Quick view stand together at the end of each order's row.
+* Fix: **Enter in the Trash search.** On the Trash tab of the orders list, pressing Enter in the search box could empty the Trash and delete those orders for good. It now only searches.
+* Fix: **Order search in every language.** The number of results is translated, and the search box stays open after a search in languages other than English.
+* Fix: **Readable Items column.** With "Enhanced orders page" off, the Items column on WooCommerce's order list is no longer squeezed to a few letters on laptops.
+* Fix: **Products without a picture.** They show a plain picture box instead of a broken image when the store's placeholder file is missing, with no failed request for it.
+* Fix: **Variation pictures on the product page.** A variation's pictures now change the way WooCommerce changes its own, so themes with their own slider no longer show them one under the other.
+* Fix: **WordPress widgets on the BrikPanel dashboard.** They load their plugin's own scripts and styles, so boxes such as Yoast SEO's and Nginx Cache Status no longer stay empty.
+
 = 3.3.67 (2026-12-19) =
 * Fix: **Faster nightly cohort job.** "Recompute Cohort Retention" no longer slows down as a store grows: on a store with 31,000 orders it took 18 seconds of database time and now takes 0.3 seconds, with the same results.
 

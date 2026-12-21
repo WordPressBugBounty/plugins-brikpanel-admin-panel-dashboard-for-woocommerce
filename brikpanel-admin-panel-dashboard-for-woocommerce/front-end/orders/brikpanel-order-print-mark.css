@@ -33,6 +33,14 @@
 	pointer-events: none;
 }
 
+/* BrikPanel's orders list shows the printer as a bare icon in the middle of a
+   28px button (THE ROW'S BUTTONS in brikpanel-orders.css): on the button's corner
+   the dot would hang in the air, so there it sits on the icon's. */
+.wp-list-table-container .brikpanel-print-list-link .brikpanel-print-dot {
+	top: 0;
+	inset-inline-end: 0;
+}
+
 /* High contrast modes drop background colours: keep the dot in the text colour. */
 @media (forced-colors: active) {
 	.brikpanel-print-dot {
