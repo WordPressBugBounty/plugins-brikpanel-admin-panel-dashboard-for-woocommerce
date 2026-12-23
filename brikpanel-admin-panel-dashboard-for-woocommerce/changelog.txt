@@ -2,6 +2,16 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.70 (2026-12-23) =
+* Fix: **The page stays still behind every window.** On Windows and Linux computers, the page moved a little sideways when a window opened, such as Quick edit and Bulk update on products, or Export on orders. It now stays in place there, and on the dashboard, Expenses, Coupons and Customers.
+
+= 3.3.69 (2026-12-23) =
+* New: **Google Site Kit button in the top bar.** While you edit a published product, page or post, Site Kit's button shows its impressions, clicks, users and sessions from the last 28 days. The product editor also opens lighter, because Site Kit's files now load only when you press the button. Hide it in "Top bar items" or in Site Kit's own settings.
+* Improvement: **Tidier top bar on phones.** It now has four buttons: search, phone app, notifications and profile. The others moved into the notifications list and the profile menu, with their names, and your logo and store name are visible again.
+* Fix: **Extra scrollbar beside the orders list.** Since 3.3.68, the orders list on Windows and Linux computers could show a second scrollbar, and the first turn of the mouse wheel over the list did nothing.
+* Fix: **The page stays still behind Quick view.** On Windows and Linux computers, the orders page moved a little sideways when the order panel opened and closed.
+* Fix: **No files for widgets you do not show.** The BrikPanel dashboard and settings page could load the scripts of WordPress dashboard widgets that are not shown there, such as Site Kit's.
+
 = 3.3.68 (2026-12-21) =
 * New: **Order quick view.** The eye at the end of each row in the orders list opens the order in a panel at the side: products with pictures, totals, addresses, payment and notes. Change the status, add a note, print it, message the customer on WhatsApp or go to the next order without leaving the list. It comes with "Enhanced orders page".
 * New: **A variation's pictures, one by one.** Click a variation's picture in the product editor to add, replace, remove or reorder its pictures, on phones too. They are now kept in WooCommerce's own variation gallery, so WooCommerce and other plugins see them as well.

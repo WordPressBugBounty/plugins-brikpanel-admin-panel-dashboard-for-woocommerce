@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.68
+Stable tag: 3.3.70
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,16 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.70 (2026-12-23) =
+* Fix: **The page stays still behind every window.** On Windows and Linux computers, the page moved a little sideways when a window opened, such as Quick edit and Bulk update on products, or Export on orders. It now stays in place there, and on the dashboard, Expenses, Coupons and Customers.
+
+= 3.3.69 (2026-12-23) =
+* New: **Google Site Kit button in the top bar.** While you edit a published product, page or post, Site Kit's button shows its impressions, clicks, users and sessions from the last 28 days. The product editor also opens lighter, because Site Kit's files now load only when you press the button. Hide it in "Top bar items" or in Site Kit's own settings.
+* Improvement: **Tidier top bar on phones.** It now has four buttons: search, phone app, notifications and profile. The others moved into the notifications list and the profile menu, with their names, and your logo and store name are visible again.
+* Fix: **Extra scrollbar beside the orders list.** Since 3.3.68, the orders list on Windows and Linux computers could show a second scrollbar, and the first turn of the mouse wheel over the list did nothing.
+* Fix: **The page stays still behind Quick view.** On Windows and Linux computers, the orders page moved a little sideways when the order panel opened and closed.
+* Fix: **No files for widgets you do not show.** The BrikPanel dashboard and settings page could load the scripts of WordPress dashboard widgets that are not shown there, such as Site Kit's.
+
 = 3.3.68 (2026-12-21) =
 * New: **Order quick view.** The eye at the end of each row in the orders list opens the order in a panel at the side: products with pictures, totals, addresses, payment and notes. Change the status, add a note, print it, message the customer on WhatsApp or go to the next order without leaving the list. It comes with "Enhanced orders page".
 * New: **A variation's pictures, one by one.** Click a variation's picture in the product editor to add, replace, remove or reorder its pictures, on phones too. They are now kept in WooCommerce's own variation gallery, so WooCommerce and other plugins see them as well.
@@ -541,15 +551,3 @@ The full release history of every version is in changelog.txt, included with the
 
 = 3.3.65 (2026-12-15) =
 * Fix: **Order screen no longer freezes with Envia.** With Envia Shipping and Fulfillment 5.0 on stores that keep orders as WordPress posts (HPOS off), the order screen froze as soon as it opened. Envia's script that moves its box to the top is now left out while "Modern order edit" is on.
-
-= 3.3.64 (2026-12-14) =
-* Fix: **Every checkout visit in the conversion funnel.** Since WordPress 6.8, Chrome loads the checkout page in advance when a shopper presses the checkout button. Those visits were not counted, so some buyers showed under "Did not continue". They are counted now.
-* Fix: **Faster orders list and order screen.** The orders list, the order screen and the sidebar menu show up as soon as they load, instead of waiting for every other plugin's scripts on the page.
-
-= 3.3.63 (2026-12-12) =
-* Fix: **No order sound without an order.** After opening your store in a new tab, for example with View store in the top bar, Chrome could play the new order sound when you came back to BrikPanel, with no new order.
-* Fix: **Google Sheets no longer changes the wrong product.** When both the SKU and the name in a Products tab row differ from the product with that row's ID, for example in a tab shared by two stores, the row is skipped when the sheet's edits are read, and the Sheets log says so.
-* Fix: **A courier fee typed on an order is not counted twice.** With "Subtract shipping cost from Net profit" on, an order with a "Paid to the courier" amount no longer also gets the "Orders shipped free" cost from Expenses.
-* Fix: **Rank Math scores match WooCommerce's screen.** In BrikPanel's product editor, Rank Math's SEO analysis now includes the short description, so the score is the same as on WooCommerce's own product screen. Rank Math's SEO Details column in the products list is now wide enough to keep rows short.
-* Fix: **Even boxes on the order screen.** Every box and dropdown on the order edit screen has the same height, on phones too, and the Order actions and Payment method dropdowns show their arrow again.
-* Fix: **WooCommerce's Payments menu item on WordPress 7.2.** It shows BrikPanel's payments icon and no longer causes a failed request on every admin page.

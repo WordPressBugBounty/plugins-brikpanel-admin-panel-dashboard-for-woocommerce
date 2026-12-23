@@ -27,6 +27,9 @@
  *   var strip = window.brikpanelScrollStrip && window.brikpanelScrollStrip(el, { endClear: 58 });
  *   strip.sync();                    // after changing the items outside the observers
  *   brikpanelScrollStrip.inspect();  // state of every strip, for the test kit
+ *
+ * The second half of the file is about pop-ups that hold the page still
+ * (window.brikpanelScrollLock), see there.
  */
 (function (window, document) {
 	'use strict';
@@ -317,3 +320,166 @@
 		brikpanelScrollStrip.auto();
 	}
 })(window, document);
+
+/**
+ * BrikPanel - pop-up scroll locks. In this file and not in one of its own: the
+ * screens whose windows hold the page load the tab row anyway, and a screen's
+ * files are counted (.claude/rules/hiz.md).
+ *
+ * 1. A pop-up stops the page behind it from scrolling with `body { overflow:
+ * hidden }`, set inline (Advanced Shipment Tracking's tracking panel on the
+ * orders list) or through a class (`body.modal-open` of Thickbox and the media
+ * library, the products list's own drawer). That holds the page still only
+ * while <html> does not clip: the browser then hands body's overflow to the
+ * window. The orders and products lists clip <html> sideways (`overflow-x:
+ * clip`, so a stray wide element cannot push the page sideways on a phone),
+ * and there the lock clipped <body> to the height of the window instead: the
+ * page jumped to the top and stayed there after the pop-up closed.
+ *
+ * While a pop-up holds such a lock, <html> stops clipping
+ * (html.brikpanel-scroll-held in brikpanel-scroll-lock.css), so the lock
+ * reaches the window again, and the scroll position is put back in case the
+ * page had already jumped. Where <body> itself is the scrolling box (phones),
+ * the lock already holds the page and nothing is changed.
+ *
+ * 2. Whatever holds the page (such a lock, or html.brikpanel-modal-lock of the
+ * orders list's own windows), its scrollbar goes with it. Where the browser
+ * draws scrollbars (Windows, Linux) that made the page wider: the list and the
+ * bar on top moved 15px sideways as a window opened, and back as it closed. The
+ * room the scrollbar took stays empty meanwhile (keepRoom()), on every screen
+ * that loads this file.
+ */
+(function () {
+	'use strict';
+
+	function start() {
+		var html = document.documentElement;
+		var body = document.body;
+		if (!body || !('MutationObserver' in window)) return;
+
+		var held = false;
+		// Body's overflow and own inline overflow while no pop-up holds it.
+		var freeY = window.getComputedStyle(body).overflowY;
+		var freeInline = body.style.overflow;
+		var lastX = window.scrollX;
+		var lastY = window.scrollY;
+
+		window.addEventListener('scroll', function () {
+			if (held) return;
+			lastX = window.scrollX;
+			lastY = window.scrollY;
+		}, { passive: true });
+
+		function clips(value) {
+			return value === 'hidden' || value === 'clip';
+		}
+
+		function sync() {
+			var locked = clips(window.getComputedStyle(body).overflowY);
+			if (!locked) {
+				if (held) {
+					held = false;
+					html.classList.remove('brikpanel-scroll-held');
+					// WooCommerce's modals leave `overflow: auto` behind, which would
+					// make <body> the scrolling box under a clipping <html>.
+					if (!freeInline && /^(auto|scroll)$/.test(body.style.overflow)) body.style.overflow = '';
+					window.scrollTo(lastX, lastY);
+				}
+				freeY = window.getComputedStyle(body).overflowY;
+				freeInline = body.style.overflow;
+				return;
+			}
+			if (held || freeY !== 'visible') return;
+			var hs = window.getComputedStyle(html);
+			// Nothing to do while <html> does not clip, or while another lock
+			// already holds <html> itself.
+			if ((hs.overflowX === 'visible' && hs.overflowY === 'visible') || clips(hs.overflowY)) return;
+			held = true;
+			html.classList.add('brikpanel-scroll-held');
+			window.scrollTo(lastX, lastY);
+		}
+
+		// ---- the room of the page's scrollbar -------------------------------
+		var room = 0; // its width, known while nothing holds the page
+		var given = []; // [element, style property] standing in for it now
+		var asked = false; // this lock has been looked at
+
+		function pageHeld() {
+			return clips(window.getComputedStyle(html).overflowY) || clips(window.getComputedStyle(body).overflowY);
+		}
+
+		function measure() {
+			if (!pageHeld()) room = Math.max(0, window.innerWidth - html.clientWidth);
+		}
+
+		function give(element, property, px) {
+			element.style[property] = px + 'px';
+			given.push([element, property]);
+		}
+
+		function giveBack() {
+			given.forEach(function (one) {
+				one[0].style[one[1]] = '';
+			});
+			given = [];
+		}
+
+		function keepRoom() {
+			if (!pageHeld()) {
+				asked = false;
+				if (!given.length) return;
+				giveBack();
+				window.requestAnimationFrame(measure); // the window may have changed its size meanwhile
+				return;
+			}
+			if (asked) return;
+			asked = true;
+			if (!room) return;
+			give(html, 'paddingRight', room);
+			// A lock that leaves the scrollbar where it is takes no room.
+			if (window.innerWidth - html.clientWidth >= room) {
+				giveBack();
+				return;
+			}
+			// What is pinned to the window and reaches the side the scrollbar was
+			// on: the bar on top, WordPress's own, and right to left the menu.
+			['brikpanel-topbar', 'wpadminbar', 'adminmenuback', 'adminmenuwrap'].forEach(function (id) {
+				var element = document.getElementById(id);
+				if (!element || window.getComputedStyle(element).position !== 'fixed') return;
+				if (Math.abs(element.getBoundingClientRect().right - window.innerWidth) >= 1) return;
+				if (id === 'wpadminbar') give(element, 'width', window.innerWidth - room); // 100% wide
+				else give(element, 'right', room);
+			});
+		}
+
+		function syncAll() {
+			sync();
+			keepRoom();
+		}
+
+		// The scrollbar comes and goes with the length of the page. The observer
+		// also answers once by itself, after the browser's own layout: measuring
+		// here would lay the page out while the lists are still being built.
+		if ('ResizeObserver' in window) new window.ResizeObserver(measure).observe(html);
+		else measure();
+
+		var watch = { attributes: true, attributeFilter: ['class', 'style'] };
+		var observer = new MutationObserver(syncAll);
+		observer.observe(body, watch);
+		observer.observe(html, watch);
+		window.addEventListener('resize', function () {
+			sync();
+			measure();
+		});
+
+		// For a window that measures itself in the same breath as it holds the
+		// page: the observer's turn comes only after its script.
+		window.brikpanelScrollLock = { sync: syncAll };
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', start);
+	} else {
+		start();
+	}
+})();

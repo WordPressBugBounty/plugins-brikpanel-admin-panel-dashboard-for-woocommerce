@@ -59,6 +59,7 @@ function brikpanel_collect_dashboard_widgets() {
     $snapshot = isset( $wp_meta_boxes['dashboard'] ) ? $wp_meta_boxes['dashboard'] : null;
     $wp_meta_boxes['dashboard'] = [];
 
+    $queued = [ (array) wp_scripts()->queue, (array) wp_styles()->queue ];
     wp_dashboard_setup();
 
     $widgets = [];
@@ -95,6 +96,11 @@ function brikpanel_collect_dashboard_widgets() {
     // (includes/brikpanel-enqueue.php, brikpanel_embedded_widget_assets()).
     if ( function_exists( 'brikpanel_remember_dashboard_widget_plugins' ) ) {
         brikpanel_remember_dashboard_widget_plugins( $widgets );
+    }
+    // Listing a widget is not showing it: what plugins loaded for it comes off
+    // the page again (includes/brikpanel-enqueue.php).
+    if ( function_exists( 'brikpanel_drop_unshown_widget_files' ) ) {
+        brikpanel_drop_unshown_widget_files( $widgets, $queued[0], $queued[1] );
     }
 
     $cache = $widgets;

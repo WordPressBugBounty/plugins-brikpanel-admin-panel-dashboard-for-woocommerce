@@ -279,6 +279,7 @@ function brikpanel_topbar_builtin_item_keys() {
         'sidebar_toggle',
         'brand',
         'live',
+        'site_kit',
         'search',
         'create',
         'support',
@@ -758,6 +759,23 @@ function brikpanel_topbar_items_label_map() {
                 ];
             }
             $with[ $key ] = $entry;
+        }
+        $map = $with;
+    }
+
+    // Site Kit by Google's button (front-end/topbar/brikpanel-site-kit.php)
+    // stands at the end of the bar's left side, on edit screens. It is listed
+    // only while Site Kit is active; a choice made before stays saved.
+    if ( function_exists( 'brikpanel_site_kit_active' ) && brikpanel_site_kit_active() ) {
+        $with = [];
+        foreach ( $map as $key => $entry ) {
+            $with[ $key ] = $entry;
+            if ( 'live' === $key ) {
+                $with[ BRIKPANEL_SITE_KIT_ITEM ] = [
+                    'label' => __( 'Site Kit button', 'brikpanel' ),
+                    'icon'  => brikpanel_site_kit_icon(),
+                ];
+            }
         }
         $map = $with;
     }

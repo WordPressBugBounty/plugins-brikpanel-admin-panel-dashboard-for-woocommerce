@@ -4,6 +4,9 @@
  * - Relocates the BrikPanel search overlay out of #wpadminbar so it still
  *   opens when the admin bar is hidden.
  * - Wires dropdown menus (Create, notifications, user).
+ * - On phones, opens a panel from its row in the bell's list or the profile
+ *   menu, where its button is not in the bar.
+ * - Fetches Site Kit's files when its button is first pressed.
  * - Polls the `brikpanel_topbar_stats` endpoint every 30s for live
  *   visitors and the notification bell counts.
  *
@@ -88,8 +91,8 @@
                 var isOpen = menu.classList.contains('is-open');
                 closeAllTopbarMenus();
                 if (!isOpen) {
-                    menu.classList.add('is-open');
                     btn.setAttribute('aria-expanded', 'true');
+                    openTopbarMenu(menu);
                 }
             });
         });
@@ -103,10 +106,12 @@
             if (e.key === 'Escape') closeAllTopbarMenus();
         });
 
+        initPhoneRows(topbar);
         initCacheClear();
         initHiddenNotices(topbar);
         initActionOverflow(topbar);
-        initComingSoonBadge(topbar);
+        initLeftPills(topbar);
+        initSiteKit(topbar);
 
         if (!statsWanted()) {
             return;
@@ -121,6 +126,39 @@
         }
         fetchTopbarStats();
         startTopbarPolling();
+    }
+
+    /**
+     * Rows of the bell's list and the profile menu that open another panel of
+     * the bar. On a phone that panel's own button is not in the bar (see
+     * "Phones" in brikpanel-topbar.css); the row opens it in the same place.
+     */
+    function initPhoneRows(topbar) {
+        topbar.querySelectorAll('[data-topbar-open]').forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var menu = topbar.querySelector('.brikpanel-topbar-menu[data-topbar-menu="' + row.getAttribute('data-topbar-open') + '"]');
+                var host = row.closest('.brikpanel-topbar-menu');
+                var panel = menu ? menu.querySelector('.brikpanel-topbar-dropdown') : null;
+                if (!panel) return;
+                closeAllTopbarMenus();
+                openTopbarMenu(menu);
+                // Closing it hands the focus to the button of the list it came
+                // from: its own button is not on screen (closeAllTopbarMenus()).
+                menu.bpOpener = host ? host.querySelector('[data-topbar-toggle]') : null;
+                panel.setAttribute('tabindex', '-1');
+                panel.focus({ preventScroll: true });
+            });
+        });
+    }
+
+    /** The count at the end of a bell row, as the server prints it. */
+    function setRowCount(row, n) {
+        var count = row ? row.querySelector('.brikpanel-topbar-dropdown-row-count') : null;
+        if (!count) return;
+        count.textContent = formatNumber(n);
+        if (n > 0) row.setAttribute('data-has-count', 'true');
+        else row.removeAttribute('data-has-count');
     }
 
     /**
@@ -167,6 +205,7 @@
         }
 
         var badge = menu.querySelector('.brikpanel-topbar-badge');
+        var row = topbar.querySelector('[data-topbar-open="hidden-notices"]');
 
         // Sync the badge with the live notice count. The button stays in place
         // and only mutes while there is nothing to show (field test D19); after
@@ -180,6 +219,7 @@
                 badge.textContent = n > 99 ? '99+' : String(n);
             }
             menu.classList.toggle('is-empty', n === 0);
+            setRowCount(row, n);
         };
 
         // 2) Sweep up any foreign notices the server-side buffer could not
@@ -305,6 +345,18 @@
             });
         });
 
+        // Phones: the profile menu's "Clear cache" row does what that button does.
+        topbar.querySelectorAll('[data-topbar-purge]').forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var btn = topbar.querySelector('.brikpanel-topbar-cache-btn[data-cache-id]');
+                if (!btn) return;
+                closeAllTopbarMenus();
+                clearCache(btn.getAttribute('data-cache-id'), btn);
+            });
+        });
+
         // Dropdown form: each item inside the dropdown carries data-cache-id.
         topbar.querySelectorAll('.brikpanel-topbar-cache-item[data-cache-id]').forEach(function (item) {
             item.addEventListener('click', function (e) {
@@ -352,6 +404,17 @@
     }
 
     /**
+     * On a phone the broom is not in the bar, so there is no spinner to see: a
+     * note says that the cache is being cleared until the result replaces it.
+     * Returns the function that takes the note away.
+     */
+    function showCachePending(trigger) {
+        var i18n = (window.brikpanelTopbar || {}).i18n || {};
+        if (!trigger || trigger.getClientRects().length || !i18n.cache_clearing) return function () {};
+        return showTopbarToast(i18n.cache_clearing, 'info');
+    }
+
+    /**
      * The URL to fetch for one of LiteSpeed's purge links, or null when it
      * cannot be fetched from here (another origin, no beacon). With
      * `_litespeed_ori` LiteSpeed sends the request on to `_wp_http_referer`
@@ -384,6 +447,7 @@
         var cfg = window.brikpanelTopbar || {};
         var i18n = cfg.i18n || {};
         if (!setCacheBusy(trigger, true)) return;
+        var pending = showCachePending(trigger);
 
         var controller = typeof AbortController === 'function' ? new AbortController() : null;
         var timer = controller ? setTimeout(function () { controller.abort(); }, 60000) : null;
@@ -418,6 +482,7 @@
         .finally(function () {
             if (timer) clearTimeout(timer);
             setCacheBusy(trigger, false);
+            pending();
         });
     }
 
@@ -430,6 +495,7 @@
         var cfg = window.brikpanelTopbar || {};
         if (!cfg.ajax_url || !cfg.cache_nonce || !cfg.cache_action) return;
         if (!setCacheBusy(trigger, true)) return;
+        var pending = showCachePending(trigger);
 
         var i18n = cfg.i18n || {};
         var body = new URLSearchParams();
@@ -458,16 +524,18 @@
         })
         .finally(function () {
             setCacheBusy(trigger, false);
+            pending();
         });
     }
 
     /**
      * Lightweight self-contained toast — kept inside the topbar module so we
      * don't depend on per-page toast utilities (which aren't loaded on every
-     * admin screen).
+     * admin screen). An 'info' toast stays until the returned function, or its
+     * X, takes it away; the others leave by themselves.
      */
     function showTopbarToast(message, type) {
-        type = type === 'error' ? 'error' : 'success';
+        type = type === 'error' || type === 'info' ? type : 'success';
         var container = document.getElementById('brikpanel-topbar-toast-container');
         if (!container) {
             container = document.createElement('div');
@@ -497,7 +565,7 @@
         // Trigger CSS enter animation on next frame.
         requestAnimationFrame(function () { toast.classList.add('is-visible'); });
 
-        var dismissTimer = setTimeout(dismiss, 3500);
+        var dismissTimer = type === 'info' ? 0 : setTimeout(dismiss, 3500);
 
         function dismiss() {
             clearTimeout(dismissTimer);
@@ -507,6 +575,7 @@
                 if (toast.parentElement) toast.parentElement.removeChild(toast);
             }, 300);
         }
+        return dismiss;
     }
 
     /**
@@ -540,20 +609,24 @@
     }
 
     /**
-     * Coming soon badge: fall back to the icon when the bar is too crowded.
+     * The pills after the store name (the coming soon badge, Site Kit's button)
+     * fall back to their icon when the bar is too crowded.
      *
-     * At 960px and below the stylesheet always shows the icon alone. Above
-     * that the label normally fits, but extra controls in the bar (cache clear,
+     * At 960px and below the stylesheet always shows the icons alone. Above
+     * that the labels normally fit, but extra controls in the bar (cache clear,
      * a custom shortcut, third-party items), a long store name or a wide logo
      * can run the left cluster out of room. The store name gives way first by
      * ellipsizing, so "crowded" means the name is cut short by the layout or
-     * the cluster still clips. The badge then drops its label, and only gets it
-     * back once showing it no longer crowds the bar.
+     * the cluster still clips. Site Kit's button then drops its label, and if
+     * that is not enough the badge does; each gets it back once showing it no
+     * longer crowds the bar.
      */
-    function initComingSoonBadge(topbar) {
-        var badge = topbar.querySelector('.brikpanel-topbar-coming-soon');
+    function initLeftPills(topbar) {
         var left = topbar.querySelector('.brikpanel-topbar-left');
-        if (!badge || !left) return;
+        // In the order they give way.
+        var pills = Array.prototype.slice.call(topbar.querySelectorAll('.brikpanel-topbar-sitekit-btn'))
+            .concat(Array.prototype.slice.call(topbar.querySelectorAll('.brikpanel-topbar-coming-soon')));
+        if (!pills.length || !left) return;
 
         var right = topbar.querySelector('.brikpanel-topbar-right');
         var name = topbar.querySelector('.brikpanel-topbar-brand-name');
@@ -575,14 +648,12 @@
         var fit = function () {
             frame = 0;
             if (iconOnly.matches) return;
-            if (!badge.classList.contains('is-compact')) {
-                if (crowded()) badge.classList.add('is-compact');
-                return;
-            }
-            // Try the label again and keep it only if everything still fits.
-            // Both steps land before the next paint, so nothing flickers.
-            badge.classList.remove('is-compact');
-            if (crowded()) badge.classList.add('is-compact');
+            // Try every label again and keep those that still fit. All steps
+            // land before the next paint, so nothing flickers.
+            pills.forEach(function (pill) { pill.classList.remove('is-compact'); });
+            pills.forEach(function (pill) {
+                if (crowded()) pill.classList.add('is-compact');
+            });
         };
 
         var schedule = function () {
@@ -601,6 +672,149 @@
         } else {
             window.addEventListener('resize', schedule);
         }
+    }
+
+    /**
+     * Site Kit by Google's button (front-end/topbar/brikpanel-site-kit.php).
+     *
+     * Site Kit's stylesheet, data and scripts (1.7 MB compressed) come when the
+     * box is first opened, from its button or, on a phone, its row in the
+     * profile menu. They are put into the page one by one in the order the
+     * server sent them, because a script's data stands right before it; a
+     * preload for each lets the browser download them side by side. Site Kit's
+     * script then waits for the mouse to come over the element with its id, our
+     * wrapper: that is the sign it is given, and it draws its box. When anything
+     * fails the box says so with a link to the same numbers in Site Kit, and the
+     * next opening tries again.
+     */
+    function initSiteKit(topbar) {
+        var menu = topbar.querySelector('[data-topbar-menu="site-kit"]');
+        if (!menu) return;
+        var btn = menu.querySelector('[data-topbar-toggle]');
+        var panel = menu.querySelector('.brikpanel-topbar-sitekit-panel');
+        var failed = menu.querySelector('.brikpanel-topbar-sitekit-failed');
+        var stage = document.getElementById('js-googlesitekit-adminbar-modules');
+        var files = menu.getAttribute('data-files');
+        var state = '';
+        var signal = false;
+        if (!btn || !panel) return;
+
+        // Site Kit's script listens from the moment it runs, and the files of
+        // its modules come after it. The mouse is on the button already, so its
+        // next move would make Site Kit draw without them, once and for all.
+        // These two stand before Site Kit's own listeners: until everything is
+        // here, only the sign drawn() gives gets through.
+        ['mouseover', 'focusin'].forEach(function (type) {
+            menu.addEventListener(type, function (e) {
+                if ((state === 'loading' || state === 'failed') && !signal) e.stopImmediatePropagation();
+            });
+        });
+
+        // Under the button, inside the window. The stylesheet ignores this on a
+        // phone, where every panel is a sheet across the screen.
+        var place = function () {
+            var width = panel.offsetWidth;
+            var edge = btn.getBoundingClientRect();
+            var x = document.documentElement.dir === 'rtl' ? edge.right - width : edge.left;
+            var most = document.documentElement.clientWidth - width - 12;
+            panel.style.setProperty('--bp-sitekit-x', Math.round(Math.max(12, Math.min(x, most))) + 'px');
+        };
+
+        var show = function (now) {
+            state = now;
+            menu.classList.toggle('is-loading', now === 'loading');
+            menu.classList.toggle('is-failed', now === 'failed');
+            if (failed) failed.hidden = now !== 'failed';
+            if (now === 'loading') panel.setAttribute('aria-busy', 'true');
+            else panel.removeAttribute('aria-busy');
+        };
+
+        // One tag of the answer. A file is waited for, whatever is in the page
+        // already (Site Kit loads one or two of these everywhere) is passed over.
+        var insert = function (tag) {
+            if (tag.id && document.getElementById(tag.id)) return null;
+            var url = tag.getAttribute('src') || tag.getAttribute('href');
+            var el = document.createElement(tag.tagName);
+            Array.prototype.forEach.call(tag.attributes, function (attr) {
+                el.setAttribute(attr.name, attr.value);
+            });
+            if (!url) {
+                el.textContent = tag.textContent;
+                document.head.appendChild(el);
+                return null;
+            }
+            return new Promise(function (resolve, reject) {
+                el.async = false;
+                el.onload = resolve;
+                el.onerror = function () {
+                    // Gone again, so that the next try asks for it anew.
+                    el.remove();
+                    reject(new Error(url));
+                };
+                document.head.appendChild(el);
+            });
+        };
+
+        // Site Kit has drawn once something stands in its place in the box.
+        var drawn = function () {
+            return new Promise(function (resolve, reject) {
+                if (!stage) { reject(new Error('stage')); return; }
+                // From a try that was given up a moment too early.
+                if (stage.childNodes.length) { resolve(); return; }
+                var watch = new MutationObserver(function () {
+                    if (!stage.childNodes.length) return;
+                    watch.disconnect();
+                    clearTimeout(limit);
+                    resolve();
+                });
+                var limit = setTimeout(function () {
+                    watch.disconnect();
+                    reject(new Error('timeout'));
+                }, 15000);
+                watch.observe(stage, { childList: true });
+                signal = true;
+                menu.dispatchEvent(new MouseEvent('mouseover'));
+                signal = false;
+            });
+        };
+
+        var load = function () {
+            if (state === 'loading' || state === 'ready' || !files || !window.fetch) return;
+            show('loading');
+            fetch(files, { credentials: 'same-origin' }).then(function (response) {
+                if (!response.ok) throw new Error(String(response.status));
+                return response.text();
+            }).then(function (html) {
+                var answer = new DOMParser().parseFromString(html, 'text/html');
+                // The last tag of a complete answer.
+                if (!answer.getElementById('brikpanel-site-kit-end')) throw new Error('cut');
+                var tags = Array.prototype.slice.call(answer.querySelectorAll('link[rel="stylesheet"], style, script'));
+                tags.forEach(function (tag) {
+                    var src = tag.tagName === 'SCRIPT' && tag.getAttribute('src');
+                    if (!src || (tag.id && document.getElementById(tag.id))) return;
+                    var hint = document.createElement('link');
+                    hint.rel = 'preload';
+                    hint.as = 'script';
+                    hint.href = src;
+                    document.head.appendChild(hint);
+                });
+                return tags.reduce(function (before, tag) {
+                    return before.then(function () { return insert(tag); });
+                }, Promise.resolve());
+            }).then(drawn).then(function () {
+                show('ready');
+            }).catch(function () {
+                show('failed');
+            });
+        };
+
+        menu.addEventListener('brikpanelTopbarOpen', function () {
+            place();
+            load();
+        });
+        window.addEventListener('resize', function () {
+            if (menu.classList.contains('is-open')) place();
+        });
     }
 
     /**
@@ -818,6 +1032,12 @@
         });
     }
 
+    /** Opens one panel of the bar and tells it so (Site Kit's loads on it). */
+    function openTopbarMenu(menu) {
+        menu.classList.add('is-open');
+        menu.dispatchEvent(new CustomEvent('brikpanelTopbarOpen'));
+    }
+
     function closeAllTopbarMenus() {
         var topbar = document.getElementById('brikpanel-topbar');
         if (!topbar) return;
@@ -826,6 +1046,9 @@
             var btn = menu.querySelector('[data-topbar-toggle]');
             if (!btn) return;
             btn.setAttribute('aria-expanded', 'false');
+            // Opened from a row on a phone (initPhoneRows()).
+            btn = menu.bpOpener || btn;
+            menu.bpOpener = null;
             // A closed menu can be gone from the Tab order (the cache menu is
             // visibility: hidden then): hand focus back to its button instead
             // of letting it drop to the page.

@@ -658,8 +658,9 @@
 .brikpanel-bc-state-warning .brikpanel-bc-badge { background: var(--bp-warning); }
 .brikpanel-bc-state-critical .brikpanel-bc-badge { background: #d72c0d; }
 
-.brikpanel-bc-dropdown {
-    min-width: 320px;
+/* On phones every top bar panel is a sheet from edge to edge (brikpanel-topbar.css). */
+@media (min-width: 783px) {
+    .brikpanel-bc-dropdown { min-width: 320px; }
 }
 
 .brikpanel-bc-last-scan {

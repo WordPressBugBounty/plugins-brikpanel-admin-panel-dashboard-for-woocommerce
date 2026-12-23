@@ -3585,7 +3585,16 @@ body.bp-orders-compact #the-list .brikpanel-order-number .order-preview.disabled
 	opacity: .5;
 }
 
-/* The whole cell answers, not only the 28px box. */
+/* The whole cell answers, not only the 28px box. That reach is 44px, taller than
+   a one-line row, so the cell cuts it off at its own edge. Uncut, the last row's
+   stuck out a pixel or two under the table, and the box around the table, which
+   is only there to scroll sideways, drew a vertical scrollbar down the whole
+   list (live demo, 23 Dec 2026). `hidden` is for browsers without `clip`. */
+#the-list > tr > :is(.column-brikpanel_whatsapp, .column-brikpanel_print, .column-brikpanel_quick_view) {
+	overflow: hidden;
+	overflow: clip;
+}
+
 #the-list .column-brikpanel_whatsapp .brikpanel-wa-list-link::after,
 #the-list .column-brikpanel_print .brikpanel-print-list-link::after,
 #the-list .column-brikpanel_quick_view .order-preview::after {
@@ -4662,11 +4671,14 @@ body.bp-orders-compact #posts-filter {
 	white-space: nowrap;
 }
 
-/* Body: the order, top to bottom; it scrolls on its own. */
+/* Body: the order, top to bottom; it scrolls on its own. Its scrollbar has its
+   room from the start: the amounts do not shift when the rest of a long order
+   arrives, or between a long order and a short one. */
 .bp-oqv-body {
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 	overscroll-behavior: contain;
 	padding: 4px 16px 16px;
 }

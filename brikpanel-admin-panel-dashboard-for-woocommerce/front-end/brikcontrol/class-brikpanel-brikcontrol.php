@@ -336,40 +336,57 @@ class Brikpanel_BrikControl {
     // =========================================================================
 
     /**
-     * Always-visible shield icon in the topbar. Color + badge derived from
-     * the cached topbar payload — no AJAX on render.
+     * What the shield says: its state, and how many issues stand behind it (the
+     * critical ones, else the warnings). The bell's phone row reads the same
+     * (Brikpanel_Dashboard_Topbar::render_bell_phone_rows()).
+     *
+     * @return array{state:string, count:int}|null Null for people who get no shield.
+     */
+    public function shield_state() {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return null;
+        }
+        $payload  = Brikpanel_BrikControl_Storage::get_topbar_payload();
+        $summary  = isset( $payload['summary'] ) && is_array( $payload['summary'] ) ? $payload['summary'] : [];
+        $critical = (int) ( $summary['critical'] ?? 0 );
+        $warning  = (int) ( $summary['warning'] ?? 0 );
+        if ( $critical > 0 ) {
+            return [ 'state' => 'critical', 'count' => $critical ];
+        }
+        if ( $warning > 0 ) {
+            return [ 'state' => 'warning', 'count' => $warning ];
+        }
+        return [ 'state' => 'ok', 'count' => 0 ];
+    }
+
+    /**
+     * Shield icon in the topbar, a row in the bell's list on phones. Color +
+     * badge derived from the cached topbar payload — no AJAX on render.
      */
     public function render_topbar_button() {
-        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        $status = $this->shield_state();
+        if ( ! $status ) {
             return;
         }
 
-        $payload = Brikpanel_BrikControl_Storage::get_topbar_payload();
-        $summary = isset( $payload['summary'] ) ? $payload['summary'] : [ 'critical' => 0, 'warning' => 0, 'ok' => 0 ];
+        $payload    = Brikpanel_BrikControl_Storage::get_topbar_payload();
+        $state      = $status['state'];
+        $badge_text = $status['count'] > 0 ? (string) $status['count'] : '';
 
-        $critical = (int) ( $summary['critical'] ?? 0 );
-        $warning  = (int) ( $summary['warning'] ?? 0 );
-
-        if ( $critical > 0 ) {
-            $state       = 'critical';
-            $badge_text  = (string) $critical;
-            $title_attr  = sprintf(
+        if ( 'critical' === $state ) {
+            $title_attr = sprintf(
                 /* translators: %s: critical issue count */
-                _n( '%s critical store health issue', '%s critical store health issues', $critical, 'brikpanel' ),
-                brikpanel_number( $critical )
+                _n( '%s critical store health issue', '%s critical store health issues', $status['count'], 'brikpanel' ),
+                brikpanel_number( $status['count'] )
             );
-        } elseif ( $warning > 0 ) {
-            $state       = 'warning';
-            $badge_text  = (string) $warning;
-            $title_attr  = sprintf(
+        } elseif ( 'warning' === $state ) {
+            $title_attr = sprintf(
                 /* translators: %s: warning count */
-                _n( '%s store health warning', '%s store health warnings', $warning, 'brikpanel' ),
-                brikpanel_number( $warning )
+                _n( '%s store health warning', '%s store health warnings', $status['count'], 'brikpanel' ),
+                brikpanel_number( $status['count'] )
             );
         } else {
-            $state       = 'ok';
-            $badge_text  = '';
-            $title_attr  = __( 'Store health: all checks passing', 'brikpanel' );
+            $title_attr = __( 'Store health: all checks passing', 'brikpanel' );
         }
 
         ?>

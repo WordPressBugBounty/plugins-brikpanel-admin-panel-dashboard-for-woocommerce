@@ -367,6 +367,261 @@ body.brikpanel-has-topbar.woocommerce-embed-page .woocommerce-layout {
 .brikpanel-topbar-coming-soon.is-static,
 .brikpanel-topbar-coming-soon.is-static:hover { cursor: default; background: #fff6e6; border-color: #f3dcae; color: #7a4f01; }
 
+/* ---------- Site Kit by Google ----------
+   front-end/topbar/brikpanel-site-kit.php. On edit screens the button stands at
+   the end of the left side, the height of the pills beside it; its box hangs
+   under it. The left side clips what leaves it, so the box is fixed to the
+   window and the script says where (--bp-sitekit-x). Site Kit draws what is in
+   it, but the stylesheet that lays its numbers out is written for WordPress's
+   own bar (#wpadminbar), so the layout is given here. */
+.brikpanel-topbar-sitekit { flex-shrink: 0; }
+
+.brikpanel-topbar-sitekit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--bp-topbar-border);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--bp-topbar-text, #303030);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.brikpanel-topbar-sitekit-btn:hover,
+.brikpanel-topbar-sitekit.is-open .brikpanel-topbar-sitekit-btn {
+    background: #f1f1f1;
+    border-color: #cfcfcf;
+}
+/* Inset: the left cluster clips overflow, so an outer ring would be cut. */
+.brikpanel-topbar-sitekit-btn:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+.brikpanel-topbar-sitekit-btn svg { flex-shrink: 0; }
+/* Only the "G" when the bar is crowded (initLeftPills() in the script). */
+.brikpanel-topbar-sitekit-btn.is-compact { width: 28px; padding: 0; }
+.brikpanel-topbar-sitekit-btn.is-compact .brikpanel-topbar-sitekit-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* Closed, the box leaves the Tab order too (see the cache dropdown). */
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel {
+    box-sizing: border-box;
+    padding: 1rem 1.25rem 1.125rem;
+    visibility: hidden;
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
+}
+#brikpanel-topbar .is-open > .brikpanel-topbar-sitekit-panel {
+    visibility: visible;
+    transition-delay: 0s;
+}
+@media (min-width: 783px) {
+    #brikpanel-topbar .brikpanel-topbar-sitekit-panel {
+        position: fixed;
+        top: calc(var(--bp-topbar-height) + 6px);
+        left: var(--bp-sitekit-x, 12px);
+        right: auto;
+        width: 540px;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100vh - var(--bp-topbar-height) - 24px);
+        overflow-y: auto;
+    }
+}
+
+/* While Site Kit's files come: the outline of the box, at its own height. */
+.brikpanel-topbar-sitekit-wait {
+    display: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2.125rem 1rem;
+}
+.brikpanel-topbar-sitekit.is-loading .brikpanel-topbar-sitekit-wait { display: grid; }
+.brikpanel-topbar-sitekit-wait::before {
+    content: "";
+    grid-column: 1 / -1;
+    width: 11rem;
+    max-width: 60%;
+    height: 34px;
+}
+.brikpanel-topbar-sitekit-wait span { height: 64px; }
+.brikpanel-topbar-sitekit-wait::before,
+.brikpanel-topbar-sitekit-wait span {
+    border-radius: 0.5rem;
+    background: #ececec;
+    animation: brikpanel-topbar-sitekit-wait 0.9s ease-in-out infinite alternate;
+}
+@keyframes brikpanel-topbar-sitekit-wait {
+    to { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .brikpanel-topbar-sitekit-wait::before,
+    .brikpanel-topbar-sitekit-wait span { animation: none; }
+}
+.brikpanel-topbar-sitekit-failed {
+    margin: 0;
+    color: var(--bp-topbar-text, #303030);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+.brikpanel-topbar-sitekit-failed a { color: inherit; font-weight: 550; }
+/* Out of sight, not out of the layout: Site Kit measures its numbers as it draws
+   them, before the outline above goes. */
+.brikpanel-topbar-sitekit.is-loading .googlesitekit-plugin {
+    height: 0;
+    overflow: hidden;
+}
+.brikpanel-topbar-sitekit.is-failed .googlesitekit-plugin { display: none; }
+
+/* Site Kit's own markup: the page and its dates first with "More details" across
+   from them, the four numbers in a row under a line. */
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar,
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar * {
+    font-family: inherit;
+    letter-spacing: normal;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid__cell {
+    grid-column: auto;
+    width: auto;
+    margin: 0;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar-modules > .mdc-layout-grid > .mdc-layout-grid__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.875rem 1rem;
+    margin: 0;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar-modules > .mdc-layout-grid > .mdc-layout-grid__inner > .mdc-layout-grid__cell { align-self: start; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar-modules > .mdc-layout-grid > .mdc-layout-grid__inner > .mdc-layout-grid__cell:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    padding-top: 0.875rem;
+    border-top: 1px solid #f0f0f0;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid__cell > .mdc-layout-grid__inner {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__widgets-pair { display: contents; }
+/* Anything that is not one of the numbers (Site Kit's "Set up Analytics"). */
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid__cell > .mdc-layout-grid__inner > .mdc-layout-grid__cell { grid-column: 1 / -1; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__subtitle,
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__title {
+    display: inline;
+    margin: 0;
+    color: var(--bp-topbar-text, #303030);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__subtitle {
+    margin-inline-end: 0.3em;
+    color: var(--bp-topbar-text-2, #616161);
+    font-weight: 400;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__title .googlesitekit-adminbar__title--date-range {
+    display: block;
+    margin: 0;
+    color: var(--bp-topbar-text-2, #616161);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.5;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__link {
+    color: var(--bp-topbar-text, #303030);
+    font-size: 0.8125rem;
+    font-weight: 550;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-adminbar__link--mobile { display: none; }
+/* A two-line label in one column leaves the numbers of all four on one line. */
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    height: 100%;
+    text-align: start;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__title-datapoint-wrapper { flex: 0 0 auto; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__title {
+    margin: 0 0 0.125rem;
+    color: var(--bp-topbar-text-2, #616161);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__datapoint {
+    display: block;
+    margin: 0;
+    color: var(--bp-topbar-text, #303030);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__datapoint--resize { font-size: inherit; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__change {
+    display: block;
+    margin: 0.125rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__arrow { margin-inline-end: 0.25rem; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-data-block__value {
+    color: var(--bp-topbar-text-2, #616161);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+/* A message in the place of a number (Google refused, no data) takes the whole
+   line, not a quarter of it, and stands once: the two numbers of a pair come
+   from the same service, so their message is the same too. */
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid__cell:has(.googlesitekit-cta) { grid-column: 1 / -1; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid__cell:has(.googlesitekit-cta--error) + .mdc-layout-grid__cell:has(.googlesitekit-cta--error) { display: none; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-cta {
+    box-sizing: border-box;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-cta__title,
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-cta__description,
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-cta__description p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-cta__title { font-weight: 600; }
+#brikpanel-topbar .brikpanel-topbar-sitekit-panel .googlesitekit-report-error-actions { margin-top: 0.625rem; }
+@media (max-width: 600px) {
+    .brikpanel-topbar-sitekit-wait,
+    #brikpanel-topbar .brikpanel-topbar-sitekit-panel .mdc-layout-grid__cell > .mdc-layout-grid__inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ---------- Right ---------- */
 
 .brikpanel-topbar-right {
@@ -672,6 +927,87 @@ body.brikpanel-has-topbar.woocommerce-embed-page .woocommerce-layout {
     background: var(--bp-topbar-border);
     margin: 0.25rem 0;
 }
+
+/* ---------- Rows for phones ----------
+   In the bell's list and the profile menu, standing in for the buttons the bar
+   gives up on a phone (see "Phones" below). */
+
+@media (min-width: 783px) {
+    .brikpanel-topbar .brikpanel-topbar-phone-row,
+    .brikpanel-topbar .brikpanel-topbar-phone-sep,
+    .brikpanel-topbar .brikpanel-topbar-health-dot { display: none; }
+}
+
+.brikpanel-topbar-phone-row {
+    box-sizing: border-box;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.brikpanel-topbar-phone-row .brikpanel-topbar-dropdown-row-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.brikpanel-topbar-phone-row .brikpanel-topbar-dropdown-row-label svg {
+    flex-shrink: 0;
+    color: var(--bp-topbar-text-2, #616161);
+}
+
+.brikpanel-topbar-dropdown-row[data-state="critical"] .brikpanel-topbar-dropdown-row-count {
+    background: var(--bp-topbar-error);
+    color: #fff;
+}
+
+/* The on/off switch: only the toggle reacts, so the row does not look pressable. */
+.brikpanel-topbar-switch-row,
+.brikpanel-topbar-switch-row:hover {
+    background: transparent;
+    cursor: default;
+}
+
+.brikpanel-topbar-switch-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.brikpanel-topbar-switch-row-note {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--bp-topbar-text-2, #616161);
+}
+
+/* A finger's height around the 22px toggle. */
+.brikpanel-topbar-switch-row .brikpanel-masterswitch-toggle::after {
+    content: "";
+    position: absolute;
+    inset: -11px -8px;
+}
+
+/* A critical store health issue while no order count is on the bell. */
+.brikpanel-topbar-health-dot {
+    position: absolute;
+    top: -3px;
+    inset-inline-end: -3px;
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid var(--bp-topbar-bg);
+    border-radius: 50%;
+    background: var(--bp-topbar-error);
+}
+
+.brikpanel-topbar-badge:not([hidden]) + .brikpanel-topbar-health-dot { display: none; }
 
 /* ---------- Hidden third-party notices panel ---------- */
 
@@ -1244,6 +1580,14 @@ body.brikpanel-mobile-nav-open .brikpanel-topbar-mobile-backdrop {
     .brikpanel-topbar-live-pill { display: none; }
     .brikpanel-topbar-coming-soon { width: 28px; padding: 0; }
     .brikpanel-topbar-coming-soon-label { display: none; }
+    .brikpanel-topbar-sitekit-btn { width: 28px; padding: 0; }
+    .brikpanel-topbar-sitekit-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
 }
 
 /* ===== Sidebar access (matches WP's REAL auto-fold breakpoint, 960px) =====
@@ -1317,7 +1661,13 @@ body.brikpanel-mobile-nav-open .brikpanel-topbar-mobile-backdrop {
     }
 }
 
-/* ===== Phone-only compaction ===== */
+/* ===== Phones (782px and below) =====
+   The bar holds the menu button, the store's logo and name, and at most four
+   buttons of ours: search, the phone app, the bell and the profile (3.3.69). It
+   had grown to nine unnamed icons that filled the row and pushed the logo out,
+   and a phone has no hover to say what an icon is. Every other control is a row
+   with its name in the bell's list or the profile menu. A new control of ours
+   goes into one of those two lists on phones, never into the bar. */
 @media (max-width: 782px) {
     /* Hide WP's "Screen Options" and "Help" toggles on small screens — they
        open desktop-sized panels that don't fit a phone, and the icons just
@@ -1330,20 +1680,103 @@ body.brikpanel-mobile-nav-open .brikpanel-topbar-mobile-backdrop {
         display: none !important;
     }
 
-    /* Hide non-essential brand text. */
+    /* One row: the menu button, the brand in whatever room is left, the
+       buttons. `contents` turns the left group's children into items of this
+       row, so a fixed control there (the menu button, the coming soon badge,
+       another plugin's item) keeps its size and only the brand gives way. */
+    .brikpanel-topbar-inner {
+        justify-content: flex-start;
+        gap: 0.5rem;
+        padding: 0 0.5rem;
+    }
+    .brikpanel-topbar-left { display: contents; }
+    .brikpanel-topbar-left > * { flex-shrink: 0; }
+
+    /* The brand gives way by wrapping out of its one visible line: first the
+       name (under 56px it says nothing), then the logo, which is shown whole or
+       not at all, never cut down its middle. The empty first item is what lets
+       the logo wrap: a line always keeps its first item, however narrow. */
+    .brikpanel-topbar-left > .brikpanel-topbar-brand {
+        box-sizing: border-box;
+        flex: 1 1 0;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 0;
+        height: 40px;
+        padding: 0;
+    }
+    .brikpanel-topbar-brand::before {
+        content: "";
+        width: 0;
+        height: 40px;
+    }
+    .brikpanel-topbar-brand-text {
+        flex: 1 1 56px;
+        margin-inline-start: 0.625rem;
+    }
+    .brikpanel-topbar-brand-name { max-width: none; }
     .brikpanel-topbar-brand-sub { display: none; }
-    .brikpanel-topbar-brand-name { max-width: 130px; }
-    .brikpanel-topbar-user-name { display: none; }
+
+    /* A button on its own line box sits a pixel off its neighbours. */
+    .brikpanel-topbar-right > .brikpanel-topbar-menu { display: flex; }
+
+    /* What moved into the two lists. Each only where its list is there for this
+       person (the bar's two classes, printed by render()). A menu's wrapper
+       stays, without a box of its own: its panel lives in it and opens from the
+       row, fixed under the bar. */
+    .brikpanel-topbar-menu[data-topbar-menu="create"],
+    .brikpanel-topbar--bell-rows [data-topbar-menu="hidden-notices"] > .brikpanel-topbar-icon-btn,
+    .brikpanel-topbar--bell-rows [data-topbar-menu="brikcontrol"] > .brikpanel-topbar-icon-btn,
+    .brikpanel-topbar--profile-rows .brikpanel-topbar-cache-btn,
+    .brikpanel-topbar--profile-rows .brikpanel-topbar-sitekit-btn,
+    .brikpanel-topbar--profile-rows .brikpanel-topbar-support,
+    .brikpanel-topbar--profile-rows .brikpanel-topbar-view-site,
+    .brikpanel-topbar--profile-rows .brikpanel-topbar-custom-link,
+    .brikpanel-topbar--profile-rows .brikpanel-topbar-masterswitch { display: none; }
+    .brikpanel-topbar--bell-rows [data-topbar-menu="hidden-notices"],
+    .brikpanel-topbar--bell-rows [data-topbar-menu="brikcontrol"],
+    .brikpanel-topbar--profile-rows [data-topbar-menu="cache"],
+    .brikpanel-topbar--profile-rows [data-topbar-menu="site-kit"] { display: contents; }
+
+    /* The buttons keep their size. Another plugin's item, or a list the owner
+       switched off, can still ask for more than a narrow phone has: the group
+       then becomes a strip that scrolls sideways, and nothing changes while it
+       fits. The padding and the negative margin make room for the badges' 5px
+       overhang, so the strip never crops a count; the panels are fixed at this
+       width, so it does not clip them either. */
+    .brikpanel-topbar-right {
+        flex: 0 1 auto;
+        min-width: 0;
+        margin-block: -6px;
+        margin-inline: auto -6px;
+        padding-block: 6px;
+        padding-inline: 0 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .brikpanel-topbar-right::-webkit-scrollbar { display: none; }
+    .brikpanel-topbar-right > * { flex-shrink: 0; }
+
+    .brikpanel-topbar-icon-btn,
+    .brikpanel-topbar-search-btn,
+    .brikpanel-topbar-sitekit-btn,
+    .brikpanel-topbar-user-btn {
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+    }
+    /* No longer a field with words in it: a button like the others. */
+    .brikpanel-topbar-search-btn { background: var(--bp-topbar-bg); color: var(--bp-topbar-text, #303030); }
+    .brikpanel-topbar-user-btn img { width: 28px; height: 28px; }
+    .brikpanel-topbar-sitekit-btn { border-radius: 0.5rem; }
+    .brikpanel-topbar-user-name,
+    .brikpanel-topbar-user-caret,
     .brikpanel-topbar-btn-label { display: none; }
     .brikpanel-topbar-btn { padding: 0.5rem 0.625rem; }
-
-    /* Hide the create button entirely on phones — quick-create lives in the
-       user menu / hamburger flow instead, freeing space for icon buttons. */
-    .brikpanel-topbar-menu[data-topbar-menu="create"] { display: none; }
-
-    /* Tighter inner padding to fit the icon-row. */
-    .brikpanel-topbar-inner { padding: 0 0.5rem; gap: 0.5rem; }
-    .brikpanel-topbar-right { gap: 0.25rem; }
 
     /* Dropdowns become full-width sheets anchored under the topbar. */
     .brikpanel-topbar-dropdown,
@@ -1356,94 +1789,25 @@ body.brikpanel-mobile-nav-open .brikpanel-topbar-mobile-backdrop {
         min-width: 0;
         max-width: none;
         max-height: calc(100vh - var(--bp-topbar-height) - 16px);
+        max-height: calc(100dvh - var(--bp-topbar-height) - 16px);
         overflow-y: auto;
     }
 
     /* Let the full-width sheet rule above own the notices panel width too. */
     .brikpanel-fn-panel { width: auto; }
-}
 
-/* Phones: drop the brand entirely — mark and all.
-   `.brikpanel-topbar-right` is flex-shrink:0 by design (icons stay full tap
-   targets), so every pixel the bar is short of is taken out of the *left*
-   side, which is `overflow: hidden`. The overflow therefore never wraps or
-   scales: it slices the logo down its middle. Measured with the default seven
-   controls (search, notifications, hidden notices, BrikControl, master switch,
-   view store, user = 244px): at 360px the mark lost 11px — a visibly halved
-   logo — and at 320px it was clipped away completely while still consuming
-   layout. A store with the cache-clear button, a custom shortcut, or any
-   third-party `brikpanel_topbar_items` entry hits the same edge at 390-430px.
-   Hiding the whole brand is what makes the bar fit by construction instead of
-   by luck. Nothing is lost: the hamburger sits in the very same corner and the
-   panel is one tap away, and the name+mark both return at 601px. An admin who
-   wants the brand gone on every screen already has the `brand` top bar item
-   toggle. */
-@media (max-width: 600px) {
-    .brikpanel-topbar-brand { display: none; }
-
-    /* Compact the action cluster so all seven controls (search, notifications,
-       notices, BrikControl, master switch, store link, user) plus the logo and
-       hamburger fit a phone without overlapping. Slightly smaller hit targets
-       and no user caret claw back ~30px, which is the difference between fitting
-       and the logo sliding under the search button. */
-    .brikpanel-topbar-icon-btn,
-    .brikpanel-topbar-user-btn,
-    .brikpanel-topbar-search-btn {
-        width: 30px;
-        height: 30px;
-        padding: 0;
+    /* The two lists are what a finger picks from here: full-height rows. */
+    [data-topbar-menu="notifications"] .brikpanel-topbar-dropdown-row,
+    [data-topbar-menu="user"] .brikpanel-topbar-dropdown-item {
+        box-sizing: border-box;
+        gap: 0.75rem;
+        min-height: 44px;
+        padding-inline: 0.75rem;
+        font-size: 0.875rem;
     }
-    /* The search button is a label+shortcut row on desktop (justify-content
-       defaults to flex-start); collapsed to an icon on phones it must centre
-       like the other icon buttons, otherwise the magnifier sits flush-left and
-       looks misaligned next to the bells. Match its glyph size too (18px). */
-    .brikpanel-topbar-search-btn { justify-content: center; }
-    .brikpanel-topbar-icon-btn svg,
-    .brikpanel-topbar-search-btn svg { width: 18px; height: 18px; }
-    .brikpanel-topbar-user-btn img { width: 24px; height: 24px; }
-    .brikpanel-topbar-user-caret { display: none; }
-
-    /* ---- Last-resort overflow guard ----
-       The two rules above size the *known* cluster to fit a phone, but the bar
-       is extensible: the cache-clear button, a custom shortcut and any
-       third-party `brikpanel_topbar_items` entry all land in the same row, and
-       no arithmetic here can cover every store. Without a guard the overflow
-       goes somewhere silently harmful — measured on this bar: at 280px (fold
-       cover screens) the hamburger itself was clipped away and the navigation
-       became unreachable; at 320px with two extra controls the user avatar sat
-       23px past the viewport edge, un-tappable, with no page scrollbar to
-       reveal it.
-
-       So: pin the hamburger (it is the only nav entry point at this width and
-       must never shrink), and let the action cluster become a horizontally
-       scrollable strip when — and only when — its contents genuinely do not
-       fit. No overflow, no visual change whatsoever. The padding/negative
-       margin pair carves out room for the badges' -5px overhang so making this
-       a scroll container cannot crop a count bubble; the dropdowns are
-       `position: fixed` at this breakpoint, so they are not clipped by it. */
-    .brikpanel-topbar-left { flex: 0 0 auto; }
-
-    .brikpanel-topbar-right {
-        flex: 0 1 auto;
-        min-width: 0;
-        padding: 6px 6px 6px 0;
-        margin: -6px -6px -6px 0;
-        overflow-x: auto;
-        overflow-y: hidden;
-        overscroll-behavior-x: contain;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-    .brikpanel-topbar-right::-webkit-scrollbar { display: none; }
-}
-
-/* Very small phones. The hamburger used to be squeezed to 36px and the brand
-   mark to 28px here, both to buy back room the brand was eating; with the
-   brand gone below 600px that room already exists, so the hamburger keeps its
-   full 40px tap target and the mark rule is dropped as dead (the element it
-   targets is display:none across this whole range). */
-@media (max-width: 380px) {
-    .brikpanel-topbar-icon-btn svg { width: 18px; height: 18px; }
+    [data-topbar-menu="user"] .brikpanel-topbar-dropdown-item > svg { width: 18px; height: 18px; }
+    [data-topbar-menu="notifications"] .brikpanel-topbar-dropdown-header,
+    .brikpanel-topbar-user-card { padding-inline: 0.75rem; }
 }
 
 /* =============================================================================
@@ -1513,11 +1877,10 @@ body.brikpanel-mobile-nav-open .brikpanel-topbar-mobile-backdrop {
     flex: none;
 }
 
-@media (max-width: 600px) {
-    #brikpanel-topbar .brikpanel-topbar-icon-btn svg,
+@media (max-width: 782px) {
     #brikpanel-topbar .brikpanel-topbar-search-btn svg {
-        width: 18px !important;
-        height: 18px !important;
+        width: 20px !important;
+        height: 20px !important;
     }
 }
 

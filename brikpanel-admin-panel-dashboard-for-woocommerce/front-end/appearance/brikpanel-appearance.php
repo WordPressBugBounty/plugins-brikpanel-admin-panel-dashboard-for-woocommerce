@@ -994,8 +994,8 @@ function brikpanel_brand_logo_print_admin_styles() {
 		// at 800px. The 960px ceiling is where the cluster stops being the wide
 		// variant — between 783 and 960 it still carries the Create button and
 		// its text labels, which is exactly why that band is the tight one.
-		// Phones need no rule: the whole brand is hidden below 600px in
-		// brikpanel-topbar.css.
+		// Phones need no rule of their own: there the logo is shown whole or not
+		// at all (brikpanel-topbar.css, "Phones").
 		//
 		// This lives in the same inline block on purpose — it prints on
 		// admin_head 10000, i.e. after every enqueued stylesheet, so an override

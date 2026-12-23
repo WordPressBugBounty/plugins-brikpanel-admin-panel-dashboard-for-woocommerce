@@ -30,7 +30,23 @@
     var lastScanEl = menuEl.querySelector('[data-bc-last-scan]');
     var rescanBtn = menuEl.querySelector('[data-bc-rescan]');
 
+    // Phones: the shield is a row in the bell's list, and a critical issue puts
+    // a dot on the bell (brikpanel-dashboard-topbar.php).
+    var phoneRow = document.querySelector('[data-topbar-health-row]');
+    var phoneDot = document.querySelector('[data-topbar-health-dot]');
+
+    function setPhoneRow(state, badgeText) {
+        if (phoneDot) phoneDot.hidden = state !== 'critical';
+        if (!phoneRow) return;
+        phoneRow.setAttribute('data-state', state);
+        if (badgeText) phoneRow.setAttribute('data-has-count', 'true');
+        else phoneRow.removeAttribute('data-has-count');
+        var count = phoneRow.querySelector('.brikpanel-topbar-dropdown-row-count');
+        if (count) count.textContent = badgeText || '0';
+    }
+
     function setState(state, badgeText) {
+        setPhoneRow(state, badgeText);
         if (!btn) return;
         btn.classList.remove('brikpanel-bc-state-ok', 'brikpanel-bc-state-warning', 'brikpanel-bc-state-critical');
         btn.classList.add('brikpanel-bc-state-' + state);

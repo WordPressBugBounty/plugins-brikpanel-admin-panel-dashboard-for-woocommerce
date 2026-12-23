@@ -122,7 +122,9 @@ function brikpanel_fit_row_dep() {
  * a stylesheet under front-end/shared/:
  * - `brikpanel_scroll_strip`: a tab row that scrolls inside itself and fades
  *   only where more tabs are hidden (the Google Sheets tabs pushed the page
- *   sideways, the Customer Analytics tabs wrapped their labels);
+ *   sideways, the Customer Analytics tabs wrapped their labels). Its script
+ *   also keeps the page in place while a window holds it: load it on every
+ *   screen whose own window sets `overflow: hidden` on <html> or <body>;
  * - `brikpanel_overflow`: the "More actions" menu secondary buttons fold into
  *   (CLAUDE.md, "Başlık satırı kuralı");
  * - `brikpanel_tiles`: summary tiles that never leave one stretched tile alone
@@ -139,10 +141,12 @@ function brikpanel_fit_row_dep() {
  *   screens that load it (the products list and editor, 2026-10-06);
  * - `brikpanel_snack`: the message strip at the bottom of a phone screen, with
  *   an Undo button when the screen gives one.
- * - `brikpanel_scroll_lock`: on the screens that clip <html> sideways (the
- *   orders and products lists), a pop-up's `body { overflow: hidden }` keeps
- *   the page where it was instead of throwing it back to the top (Advanced
- *   Shipment Tracking's tracking panel on the orders list, 2026-10-11).
+ * - `brikpanel_scroll_lock` (stylesheet only, its script is in the
+ *   scroll_strip file since 2026-12-23): on the screens that clip <html>
+ *   sideways (the orders and products lists), a pop-up's
+ *   `body { overflow: hidden }` keeps the page where it was instead of throwing
+ *   it back to the top (Advanced Shipment Tracking's tracking panel on the
+ *   orders list, 2026-10-11).
  *
  * @return void
  */
@@ -929,6 +933,64 @@ function brikpanel_remember_dashboard_widget_plugins(array $widgets) {
     ksort($map);
     if (get_option('brikpanel_dashboard_widget_plugins', []) !== $map) {
         update_option('brikpanel_dashboard_widget_plugins', $map, false);
+    }
+}
+
+/**
+ * Takes files off the page that plugins queued while their WordPress dashboard
+ * widgets were only being listed.
+ *
+ * Most plugins load a widget's files on WordPress's dashboard's own hook
+ * (brikpanel_embedded_widget_assets()). Some do it while the widget is set up:
+ * Site Kit queues 25 scripts there, 1.7 MB compressed. Listing sets every widget
+ * up, so those files landed on the BrikPanel dashboard of a store that shows any
+ * WordPress widget, and on the settings page, whether Site Kit's was shown or
+ * not, and too late on the page to get the data they need: all they did was load
+ * and fail (found on 23 December 2026, next to front-end/topbar/
+ * brikpanel-site-kit.php).
+ *
+ * Only what came in during the listing, and only from plugins with a widget in
+ * the list that this page does not draw. The files of a shown widget stay, and
+ * so do those of BrikPanel, WooCommerce and BrikMentor.
+ *
+ * @param array    $widgets Widget id => widget (with its callback), as listed.
+ * @param string[] $scripts Script handles queued before the listing.
+ * @param string[] $styles  Stylesheet handles queued before the listing.
+ * @return void
+ */
+function brikpanel_drop_unshown_widget_files(array $widgets, array $scripts, array $styles) {
+    $on_dashboard = function_exists('brikpanel_isolation_current_page') && brikpanel_isolation_current_page() === 'brikpanel-dashboard';
+    $shown        = $on_dashboard ? array_filter((array) get_option('brikpanel_dashboard_wp_widgets', []), 'is_string') : [];
+    $keep         = function_exists('brikpanel_isolation_trusted_dirs')
+        ? brikpanel_isolation_trusted_dirs(defined('BRIKPANEL_BASENAME') ? dirname(BRIKPANEL_BASENAME) : '')
+        : [];
+    $drop         = [];
+    foreach ($widgets as $widget_id => $widget) {
+        $dir = empty($widget['callback']) ? '' : brikpanel_callback_plugin_dir($widget['callback']);
+        if ($dir === '') {
+            continue;
+        }
+        if (in_array((string) $widget_id, $shown, true)) {
+            $keep[] = $dir;
+        } else {
+            $drop[] = $dir;
+        }
+    }
+    $drop = array_diff(array_unique($drop), $keep);
+    if (!$drop) {
+        return;
+    }
+    foreach ([[wp_scripts(), $scripts], [wp_styles(), $styles]] as $pair) {
+        list($registry, $before) = $pair;
+        foreach (array_diff((array) $registry->queue, $before) as $handle) {
+            $src = isset($registry->registered[$handle]) ? strtolower((string) $registry->registered[$handle]->src) : '';
+            foreach ($drop as $dir) {
+                if ($src !== '' && strpos($src, '/plugins/' . $dir . '/') !== false) {
+                    $registry->dequeue($handle);
+                    break;
+                }
+            }
+        }
     }
 }
 
@@ -2281,9 +2343,10 @@ function brikpanel_enqueue_woo_assets($hook) {
             wp_enqueue_script(
                 'brikpanel_orders_scripts',
                 BRIKPANEL_URL . 'front-end/orders/brikpanel-orders.js',
-                // scroll_lock: this screen clips <html> (brikpanel-orders.css).
+                // scroll_strip also holds the pop-up locks: this screen clips
+                // <html> (brikpanel-orders.css).
                 // fit_row + overflow: the title row folds its secondary buttons.
-                array_merge( ['jquery', 'wc-enhanced-select'], brikpanel_fit_row_dep(), brikpanel_narrow_deps( [ 'scroll_strip', 'format', 'scroll_lock', 'overflow' ] ) ),
+                array_merge( ['jquery', 'wc-enhanced-select'], brikpanel_fit_row_dep(), brikpanel_narrow_deps( [ 'scroll_strip', 'format', 'overflow' ] ) ),
                 $orders_js_ver,
                 true
             );
@@ -2578,8 +2641,9 @@ function brikpanel_enqueue_woo_assets($hook) {
             BRIKPANEL_URL . 'front-end/products/brikpanel-products-list.js',
             // fit_table: the rows stack into cards when the table does not fit its card.
             // sheet and snack load first: the list reads them when it starts.
-            // scroll_lock: this screen clips <html> (brikpanel-products-list.css).
-            array_merge( ['jquery', 'jquery-ui-sortable'], brikpanel_fit_row_dep(), brikpanel_fit_table_dep(), brikpanel_narrow_deps( [ 'overflow', 'scroll_strip', 'tip', 'format', 'sheet', 'snack', 'scroll_lock' ] ) ),
+            // scroll_strip also holds the pop-up locks: this screen clips <html>
+            // (brikpanel-products-list.css).
+            array_merge( ['jquery', 'jquery-ui-sortable'], brikpanel_fit_row_dep(), brikpanel_fit_table_dep(), brikpanel_narrow_deps( [ 'overflow', 'scroll_strip', 'tip', 'format', 'sheet', 'snack' ] ) ),
             $pl_js_ver,
             true
         );
@@ -4230,7 +4294,9 @@ function brikpanel_enqueue_expenses_assets( $hook ) {
     wp_enqueue_script(
         'brikpanel_expenses_scripts',
         BRIKPANEL_URL . 'front-end/expenses/brikpanel-expenses.js',
-        array_merge( brikpanel_fit_table_dep(), brikpanel_narrow_dep( 'tiles' ) ),
+        // scroll_strip: no tab row here, but its file keeps the page in place
+        // while the Add expense window is open.
+        array_merge( brikpanel_fit_table_dep(), brikpanel_narrow_deps( [ 'tiles', 'scroll_strip' ] ) ),
         $exp_js_ver,
         true
     );

@@ -694,6 +694,8 @@ body.rtl .brikpanel-topbar-cache-item { text-align: right; }
     body.rtl .brikpanel-topbar-dropdown,
     body.rtl .brikpanel-topbar-dropdown-wide,
     body.rtl .brikpanel-topbar-dropdown-user { left: 8px; right: 8px; }
+    /* The picture alone, centred, as in LTR. */
+    body.rtl .brikpanel-topbar-user-btn { padding: 0; }
 }
 
 

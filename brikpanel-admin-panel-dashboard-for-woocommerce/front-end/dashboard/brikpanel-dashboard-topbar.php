@@ -326,8 +326,59 @@ class Brikpanel_Dashboard_Topbar {
             }
         };
 
+        // The bell. Each row links to a screen with its own capability, and
+        // every number comes from ajax_stats(), which requires
+        // `manage_woocommerce`. A row is only drawn when its screen opens
+        // for this user, and the bell only when its numbers can load and
+        // at least one row is left. Without this a `manage_options`-only
+        // role got a bell of 403 links whose counts never arrived.
+        $brikpanel_order_type     = get_post_type_object( 'shop_order' );
+        $brikpanel_bell_orders    = $brikpanel_order_type && current_user_can( $brikpanel_order_type->cap->edit_posts );
+        $brikpanel_bell_oos       = current_user_can( 'edit_products' );
+        // "New customers today" opens the Customers list on the same rule
+        // its count uses: customers whose first paid order is today.
+        // Without the Customers page (a third party removed it), the old
+        // targets: WooCommerce's report, or the Users list when its
+        // Analytics is off (brikpanel_wc_analytics_enabled() explains how
+        // "off" is read on each WooCommerce release).
+        $brikpanel_analytics_on   = function_exists( 'brikpanel_wc_analytics_enabled' ) && brikpanel_wc_analytics_enabled();
+        if ( class_exists( 'Brikpanel_Customers' ) ) {
+            $brikpanel_bell_customers = current_user_can( 'manage_woocommerce' );
+            $brikpanel_customers_url  = Brikpanel_Customers::url( 'all', [ 'preset' => 'new_today' ] );
+        } else {
+            $brikpanel_bell_customers = current_user_can( $brikpanel_analytics_on ? 'view_woocommerce_reports' : 'list_users' );
+            $brikpanel_customers_url  = $brikpanel_analytics_on
+                ? admin_url( 'admin.php?page=wc-admin&path=/customers' )
+                : admin_url( 'users.php?role=customer' );
+        }
+        // With "Block pages hidden from the menu" on, a row whose screen the
+        // Navigation rules close for this user would only open the
+        // "not available" card, so it is left out like a 403 row.
+        if ( function_exists( 'brikpanel_nav_url_blocked_for_current_user' ) ) {
+            $brikpanel_bell_orders    = $brikpanel_bell_orders && ! brikpanel_nav_url_blocked_for_current_user( brikpanel_wc_orders_list_url( 'processing' ) );
+            $brikpanel_bell_oos       = $brikpanel_bell_oos && ! brikpanel_nav_url_blocked_for_current_user( brikpanel_out_of_stock_url() );
+            $brikpanel_bell_customers = $brikpanel_bell_customers && ! brikpanel_nav_url_blocked_for_current_user( $brikpanel_customers_url );
+        }
+        $brikpanel_show_bell      = brikpanel_topbar_item_is_visible( 'notifications' )
+            && current_user_can( 'manage_woocommerce' )
+            && ( $brikpanel_bell_orders || $brikpanel_bell_oos || $brikpanel_bell_customers );
+
+        // On a phone the bar keeps the search, the phone app, the bell and the
+        // profile (3.3.69): nine unnamed icons were too many, and a phone has no
+        // hover to say what they are. Everything else becomes a row with its name
+        // in the bell's list or the profile menu. A control leaves the bar only
+        // when the menu that takes it is really there for this person, so one the
+        // owner hid (Top bar items) or a role cannot see never takes others with
+        // it. brikpanel-topbar.css reads these two classes at 782px and below.
+        $brikpanel_show_user    = brikpanel_topbar_item_is_visible( 'user' );
+        $brikpanel_show_notices = ( ! function_exists( 'brikpanel_topbar_item_is_visible' ) || brikpanel_topbar_item_is_visible( 'hidden_notices' ) )
+            && get_option( 'brikpanel_hide_foreign_notices', 'yes' ) === 'yes';
+        $brikpanel_bar_class    = 'brikpanel-topbar'
+            . ( $brikpanel_show_bell ? ' brikpanel-topbar--bell-rows' : '' )
+            . ( $brikpanel_show_user ? ' brikpanel-topbar--profile-rows' : '' );
+
         ?>
-        <header class="brikpanel-topbar" id="brikpanel-topbar" role="banner">
+        <header class="<?php echo esc_attr( $brikpanel_bar_class ); ?>" id="brikpanel-topbar" role="banner">
             <div class="brikpanel-topbar-inner">
 
                 <!-- ========== LEFT ========== -->
@@ -394,6 +445,15 @@ class Brikpanel_Dashboard_Topbar {
                     <?php $this->render_coming_soon_badge(); ?>
 
                     <?php $slot( 'left' ); ?>
+
+                    <?php
+                    // Site Kit by Google: the edited page's Google numbers
+                    // (front-end/topbar/brikpanel-site-kit.php). Last on this side,
+                    // so its coming and going moves nothing.
+                    if ( function_exists( 'brikpanel_site_kit_render_button' ) ) {
+                        brikpanel_site_kit_render_button();
+                    }
+                    ?>
                 </div>
 
                 <!-- ========== RIGHT ========== -->
@@ -487,44 +547,6 @@ class Brikpanel_Dashboard_Topbar {
                     <?php $slot( 'right', 'before', 'notifications' ); ?>
 
                     <!-- Notifications -->
-                    <?php
-                    // Each row links to a screen with its own capability, and every
-                    // number comes from ajax_stats(), which requires
-                    // `manage_woocommerce`. A row is only drawn when its screen opens
-                    // for this user, and the bell only when its numbers can load and
-                    // at least one row is left. Without this a `manage_options`-only
-                    // role got a bell of 403 links whose counts never arrived.
-                    $brikpanel_order_type     = get_post_type_object( 'shop_order' );
-                    $brikpanel_bell_orders    = $brikpanel_order_type && current_user_can( $brikpanel_order_type->cap->edit_posts );
-                    $brikpanel_bell_oos       = current_user_can( 'edit_products' );
-                    // "New customers today" opens the Customers list on the same rule
-                    // its count uses: customers whose first paid order is today.
-                    // Without the Customers page (a third party removed it), the old
-                    // targets: WooCommerce's report, or the Users list when its
-                    // Analytics is off (brikpanel_wc_analytics_enabled() explains how
-                    // "off" is read on each WooCommerce release).
-                    $brikpanel_analytics_on   = function_exists( 'brikpanel_wc_analytics_enabled' ) && brikpanel_wc_analytics_enabled();
-                    if ( class_exists( 'Brikpanel_Customers' ) ) {
-                        $brikpanel_bell_customers = current_user_can( 'manage_woocommerce' );
-                        $brikpanel_customers_url  = Brikpanel_Customers::url( 'all', [ 'preset' => 'new_today' ] );
-                    } else {
-                        $brikpanel_bell_customers = current_user_can( $brikpanel_analytics_on ? 'view_woocommerce_reports' : 'list_users' );
-                        $brikpanel_customers_url  = $brikpanel_analytics_on
-                            ? admin_url( 'admin.php?page=wc-admin&path=/customers' )
-                            : admin_url( 'users.php?role=customer' );
-                    }
-                    // With "Block pages hidden from the menu" on, a row whose screen the
-                    // Navigation rules close for this user would only open the
-                    // "not available" card, so it is left out like a 403 row.
-                    if ( function_exists( 'brikpanel_nav_url_blocked_for_current_user' ) ) {
-                        $brikpanel_bell_orders    = $brikpanel_bell_orders && ! brikpanel_nav_url_blocked_for_current_user( brikpanel_wc_orders_list_url( 'processing' ) );
-                        $brikpanel_bell_oos       = $brikpanel_bell_oos && ! brikpanel_nav_url_blocked_for_current_user( brikpanel_out_of_stock_url() );
-                        $brikpanel_bell_customers = $brikpanel_bell_customers && ! brikpanel_nav_url_blocked_for_current_user( $brikpanel_customers_url );
-                    }
-                    $brikpanel_show_bell      = brikpanel_topbar_item_is_visible( 'notifications' )
-                        && current_user_can( 'manage_woocommerce' )
-                        && ( $brikpanel_bell_orders || $brikpanel_bell_oos || $brikpanel_bell_customers );
-                    ?>
                     <?php if ( $brikpanel_show_bell ) : ?>
                     <div class="brikpanel-topbar-menu" data-topbar-menu="notifications">
                         <button type="button" class="brikpanel-topbar-icon-btn" data-topbar-toggle="notifications" aria-haspopup="menu" aria-expanded="false" aria-label="<?php esc_attr_e( 'Order notifications', 'brikpanel' ); ?>">
@@ -536,6 +558,14 @@ class Brikpanel_Dashboard_Topbar {
                                 ?>
                             <?php $brikpanel_badge = $this->badge_total(); ?>
                             <span class="brikpanel-topbar-badge" id="brikpanel-topbar-notif-badge"<?php echo $brikpanel_badge > 0 ? '' : ' hidden'; ?>><?php echo esc_html( $brikpanel_badge > 99 ? '99+' : (string) $brikpanel_badge ); ?></span>
+                            <?php endif; ?>
+                            <?php
+                            // Phones: the shield is a row in this list, so a critical store
+                            // health issue shows here when no order count does.
+                            $brikpanel_health = class_exists( 'Brikpanel_BrikControl' ) ? Brikpanel_BrikControl::instance()->shield_state() : null;
+                            if ( $brikpanel_health ) :
+                                ?>
+                            <span class="brikpanel-topbar-health-dot" data-topbar-health-dot<?php echo 'critical' === $brikpanel_health['state'] ? '' : ' hidden'; ?>></span>
                             <?php endif; ?>
                         </button>
                         <div class="brikpanel-topbar-dropdown brikpanel-topbar-dropdown-wide" role="menu">
@@ -593,6 +623,8 @@ class Brikpanel_Dashboard_Topbar {
                              * @since 3.3.52
                              */
                             do_action( 'brikpanel_topbar_attention_rows' );
+
+                            $this->render_bell_phone_rows( $brikpanel_health, $brikpanel_show_notices );
                             ?>
                         </div>
                     </div>
@@ -611,7 +643,7 @@ class Brikpanel_Dashboard_Topbar {
                          top bar item ("hidden_notices") so its visibility and
                          audience can be controlled independently of the order
                          notifications bell. -->
-                    <?php if ( ( ! function_exists( 'brikpanel_topbar_item_is_visible' ) || brikpanel_topbar_item_is_visible( 'hidden_notices' ) ) && get_option( 'brikpanel_hide_foreign_notices', 'yes' ) === 'yes' ) : ?>
+                    <?php if ( $brikpanel_show_notices ) : ?>
                     <div class="brikpanel-topbar-menu brikpanel-fn-menu is-empty" data-topbar-menu="hidden-notices">
                         <button type="button" class="brikpanel-topbar-icon-btn" data-topbar-toggle="hidden-notices" aria-haspopup="menu" aria-expanded="false" aria-label="<?php esc_attr_e( 'Hidden notices from other plugins', 'brikpanel' ); ?>">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -657,7 +689,7 @@ class Brikpanel_Dashboard_Topbar {
                         $brikpanel_link_host  = wp_parse_url( $brikpanel_custom_link['url'], PHP_URL_HOST );
                         $brikpanel_is_external = ! empty( $brikpanel_link_host ) && $brikpanel_link_host !== wp_parse_url( home_url(), PHP_URL_HOST );
                         ?>
-                    <a class="brikpanel-topbar-btn brikpanel-topbar-btn-secondary" href="<?php echo esc_url( $brikpanel_custom_link['url'] ); ?>"<?php echo $brikpanel_is_external ? ' target="_blank" rel="noopener"' : ''; ?> title="<?php echo esc_attr( $brikpanel_custom_link['label'] ); ?>">
+                    <a class="brikpanel-topbar-btn brikpanel-topbar-btn-secondary brikpanel-topbar-custom-link" href="<?php echo esc_url( $brikpanel_custom_link['url'] ); ?>"<?php echo $brikpanel_is_external ? ' target="_blank" rel="noopener"' : ''; ?> title="<?php echo esc_attr( $brikpanel_custom_link['label'] ); ?>">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                         <span class="brikpanel-topbar-btn-label"><?php echo esc_html( $brikpanel_custom_link['label'] ); ?></span>
                     </a>
@@ -668,7 +700,7 @@ class Brikpanel_Dashboard_Topbar {
 
                     <!-- View site -->
                     <?php if ( brikpanel_topbar_item_is_visible( 'view_site' ) ) : ?>
-                    <a class="brikpanel-topbar-icon-btn" href="<?php echo esc_url( $site_url ); ?>" target="_blank" rel="noopener" title="<?php esc_attr_e( 'View store', 'brikpanel' ); ?>" aria-label="<?php esc_attr_e( 'View store', 'brikpanel' ); ?>">
+                    <a class="brikpanel-topbar-icon-btn brikpanel-topbar-view-site" href="<?php echo esc_url( $site_url ); ?>" target="_blank" rel="noopener" title="<?php esc_attr_e( 'View store', 'brikpanel' ); ?>" aria-label="<?php esc_attr_e( 'View store', 'brikpanel' ); ?>">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                     </a>
                     <?php endif; ?>
@@ -677,7 +709,7 @@ class Brikpanel_Dashboard_Topbar {
                     <?php $slot( 'right', 'before', 'user' ); ?>
 
                     <!-- User menu -->
-                    <?php if ( brikpanel_topbar_item_is_visible( 'user' ) ) : ?>
+                    <?php if ( $brikpanel_show_user ) : ?>
                     <div class="brikpanel-topbar-menu brikpanel-topbar-menu-user" data-topbar-menu="user">
                         <button type="button" class="brikpanel-topbar-user-btn" data-topbar-toggle="user" aria-haspopup="menu" aria-expanded="false">
                             <img src="<?php echo esc_url( $avatar_url ); ?>" alt="" width="28" height="28" loading="lazy">
@@ -692,6 +724,7 @@ class Brikpanel_Dashboard_Topbar {
                                     <span><?php echo esc_html( $current_user->user_email ); ?></span>
                                 </div>
                             </div>
+                            <?php $this->render_profile_phone_rows( $site_url, $brikpanel_custom_link ); ?>
                             <a class="brikpanel-topbar-dropdown-item" role="menuitem" href="<?php echo esc_url( $profile_url ); ?>">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                                 <span><?php esc_html_e( 'Your profile', 'brikpanel' ); ?></span>
@@ -741,6 +774,110 @@ class Brikpanel_Dashboard_Topbar {
                 <kbd class="brikpanel-topbar-sidebar-tip-kbd">[</kbd>
             </span>
         </header>
+        <?php
+    }
+
+    // =========================================================================
+    // PHONE ROWS
+    // =========================================================================
+
+    /**
+     * The bell's last two rows on a phone: the store health shield and the
+     * hidden notices, which are buttons of their own on a wider screen. They
+     * open the same panels (brikpanel-topbar.js, data-topbar-open); their
+     * counts follow the buttons' (brikpanel-brikcontrol-topbar.js, and the
+     * notices sweep in brikpanel-topbar.js).
+     *
+     * @param array|null $health  Brikpanel_BrikControl::shield_state().
+     * @param bool       $notices The hidden notices button is in the bar.
+     */
+    private function render_bell_phone_rows( $health, $notices ) {
+        if ( ! $health && ! $notices ) {
+            return;
+        }
+        ?>
+                            <div class="brikpanel-topbar-dropdown-sep brikpanel-topbar-phone-sep" aria-hidden="true"></div>
+                            <?php if ( $health ) : ?>
+                            <button type="button" class="brikpanel-topbar-dropdown-row brikpanel-topbar-phone-row" role="menuitem" data-topbar-open="brikcontrol" data-topbar-health-row data-state="<?php echo esc_attr( $health['state'] ); ?>"<?php echo $health['count'] > 0 ? ' data-has-count="true"' : ''; ?>>
+                                <span class="brikpanel-topbar-dropdown-row-label">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                                    <?php esc_html_e( 'Store Health', 'brikpanel' ); ?>
+                                </span>
+                                <span class="brikpanel-topbar-dropdown-row-count"><?php echo esc_html( $this->count_text( $health['count'] ) ); ?></span>
+                            </button>
+                            <?php endif; ?>
+                            <?php if ( $notices ) : ?>
+                            <button type="button" class="brikpanel-topbar-dropdown-row brikpanel-topbar-phone-row" role="menuitem" data-topbar-open="hidden-notices">
+                                <span class="brikpanel-topbar-dropdown-row-label">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                    <?php esc_html_e( 'Hidden notices', 'brikpanel' ); ?>
+                                </span>
+                                <span class="brikpanel-topbar-dropdown-row-count"><?php echo esc_html( $this->count_text( 0 ) ); ?></span>
+                            </button>
+                            <?php endif; ?>
+        <?php
+    }
+
+    /**
+     * The profile menu's first rows on a phone: the controls that are buttons
+     * of their own on a wider screen, each with its name. Every row follows its
+     * button's own rule (Top bar items, role, plugin active).
+     *
+     * @param string     $site_url    Store address.
+     * @param array|null $custom_link The owner's shortcut, when it is shown.
+     */
+    private function render_profile_phone_rows( $site_url, $custom_link ) {
+        $view_site = brikpanel_topbar_item_is_visible( 'view_site' );
+        $support   = brikpanel_topbar_item_is_visible( 'support' );
+        $switch    = class_exists( 'Brikpanel_Master_Switch' ) && Brikpanel_Master_Switch::can_use_switch();
+        $site_kit  = function_exists( 'brikpanel_site_kit_button_post' ) && brikpanel_site_kit_button_post();
+        if ( ! $view_site && ! $support && ! $switch && ! $custom_link && ! $site_kit && '' === $this->cache_form ) {
+            return;
+        }
+        if ( $site_kit ) {
+            brikpanel_site_kit_render_phone_row();
+        }
+        if ( $view_site ) :
+            ?>
+                            <a class="brikpanel-topbar-dropdown-item brikpanel-topbar-phone-row" role="menuitem" href="<?php echo esc_url( $site_url ); ?>" target="_blank" rel="noopener">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                <span><?php esc_html_e( 'View store', 'brikpanel' ); ?></span>
+                            </a>
+            <?php
+        endif;
+        if ( $custom_link ) :
+            $host     = wp_parse_url( $custom_link['url'], PHP_URL_HOST );
+            $external = ! empty( $host ) && $host !== wp_parse_url( home_url(), PHP_URL_HOST );
+            ?>
+                            <a class="brikpanel-topbar-dropdown-item brikpanel-topbar-phone-row" role="menuitem" href="<?php echo esc_url( $custom_link['url'] ); ?>"<?php echo $external ? ' target="_blank" rel="noopener"' : ''; ?>>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                                <span><?php echo esc_html( $custom_link['label'] ); ?></span>
+                            </a>
+            <?php
+        endif;
+        if ( '' !== $this->cache_form ) :
+            // One cache plugin: the row purges it. Several, or LiteSpeed's purge
+            // menu: the row opens the broom's list.
+            ?>
+                            <button type="button" class="brikpanel-topbar-dropdown-item brikpanel-topbar-phone-row" role="menuitem" <?php echo 'menu' === $this->cache_form ? 'data-topbar-open="cache"' : 'data-topbar-purge'; ?>>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.36 2.72l1.42 1.42-5.72 5.71-1.42-1.42z"/><path d="M14.27 8.83l-2.12 2.12-1.42-1.41 2.13-2.13"/><path d="M5.5 12.5l4 4"/><path d="M3 21l3.5-3.5a3 3 0 0 1 4.24 0l1.76 1.76a3 3 0 0 1 0 4.24"/><path d="M8 22l1.5-1.5"/><path d="M11.5 18.5L13 17"/></svg>
+                                <span><?php esc_html_e( 'Clear cache', 'brikpanel' ); ?></span>
+                            </button>
+            <?php
+        endif;
+        if ( $support ) :
+            ?>
+                            <a class="brikpanel-topbar-dropdown-item brikpanel-topbar-phone-row" role="menuitem" href="<?php echo esc_url( BRIKPANEL_SUPPORT_URL ); ?>" target="_blank" rel="noopener noreferrer">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5v-1.75a8.5 8.5 0 0 1 17 0v1.75"/><path d="M3.5 13.5h2.75a1.25 1.25 0 0 1 1.25 1.25v3a1.25 1.25 0 0 1-1.25 1.25h-1.5a1.25 1.25 0 0 1-1.25-1.25z"/><path d="M20.5 13.5h-2.75a1.25 1.25 0 0 0-1.25 1.25v3a1.25 1.25 0 0 0 1.25 1.25h1.5a1.25 1.25 0 0 0 1.25-1.25z"/><path d="M20.5 18v.5a3 3 0 0 1-3 3h-4"/></svg>
+                                <span><?php esc_html_e( 'Get free help', 'brikpanel' ); ?></span>
+                            </a>
+            <?php
+        endif;
+        if ( $switch ) {
+            Brikpanel_Master_Switch::instance()->render_profile_row();
+        }
+        ?>
+                            <div class="brikpanel-topbar-dropdown-sep brikpanel-topbar-phone-sep" aria-hidden="true"></div>
         <?php
     }
 
@@ -813,6 +950,9 @@ class Brikpanel_Dashboard_Topbar {
     // CACHE CLEAR BUTTON
     // =========================================================================
 
+    /** How the broom works on this page: '' (no broom), 'one' (it purges) or 'menu' (it opens a list). */
+    private $cache_form = '';
+
     /**
      * Renders a one-click "Clear cache" control in the topbar when one or more
      * supported cache / optimization plugins are active.
@@ -835,6 +975,7 @@ class Brikpanel_Dashboard_Topbar {
      * capability check enforced in the AJAX handler (and LiteSpeed's own).
      */
     private function render_cache_clear_button() {
+        $this->cache_form = '';
         if ( ! class_exists( 'Brikpanel_Cache_Clear' ) ) {
             return;
         }
@@ -856,6 +997,7 @@ class Brikpanel_Dashboard_Topbar {
 
         // Single plugin — render a flat icon button (no dropdown).
         if ( count( $active ) === 1 && empty( $litespeed_items ) ) {
+            $this->cache_form = 'one';
             $id    = key( $active );
             $label = current( $active );
             $title = 'litespeed' === $id
@@ -880,6 +1022,7 @@ class Brikpanel_Dashboard_Topbar {
 
         // A dropdown: 2+ plugins, LiteSpeed's purge menu, or both. The toggle
         // carries no data-cache-id, so a click opens the menu and purges nothing.
+        $this->cache_form = 'menu';
         $only_litespeed = count( $active ) === 1;
         $menu_class     = 'brikpanel-topbar-dropdown brikpanel-topbar-dropdown-cache' . ( $litespeed_items ? ' brikpanel-topbar-dropdown-cache-types' : '' );
         ?>

@@ -3516,6 +3516,24 @@ function brikpanelOrderQuickView() {
 	// ---- opening and closing ----------------------------------------------------
 	const KEEP = '[data-bp-sheet-keep], dialog, .brikpanel-tip, .select2-container, .flatpickr-calendar, script, style, link, template, noscript';
 
+	// The page behind the panel does not scroll. The shared part
+	// (front-end/shared/brikpanel-scroll-strip.js) keeps the room of its
+	// scrollbar, so nothing moves sideways; told at once, because the panel is
+	// laid out right after.
+	function holdPage() {
+		const $html = document.documentElement;
+		lockedScroll = !$html.classList.contains('brikpanel-modal-lock');
+		if (!lockedScroll) return;
+		$html.classList.add('brikpanel-modal-lock');
+		window.brikpanelScrollLock?.sync();
+	}
+	function letPageGo() {
+		if (!lockedScroll) return;
+		lockedScroll = false;
+		document.documentElement.classList.remove('brikpanel-modal-lock');
+		window.brikpanelScrollLock?.sync();
+	}
+
 	function open(id, $opener) {
 		build();
 		opener = $opener || opener;
@@ -3535,9 +3553,7 @@ function brikpanelOrderQuickView() {
 		inerted.forEach(($n) => {
 			$n.inert = true;
 		});
-		const $html = document.documentElement;
-		lockedScroll = !$html.classList.contains('brikpanel-modal-lock');
-		if (lockedScroll) $html.classList.add('brikpanel-modal-lock');
+		holdPage();
 		if (window.brikpanelOverflow && window.brikpanelOverflow.close) window.brikpanelOverflow.close(null);
 		// Focus once it is visible: a hidden element takes none.
 		const reveal = () => {
@@ -3568,8 +3584,7 @@ function brikpanelOrderQuickView() {
 			$n.inert = false;
 		});
 		inerted = [];
-		if (lockedScroll) document.documentElement.classList.remove('brikpanel-modal-lock');
-		lockedScroll = false;
+		letPageGo();
 		returnFocus();
 	}
 

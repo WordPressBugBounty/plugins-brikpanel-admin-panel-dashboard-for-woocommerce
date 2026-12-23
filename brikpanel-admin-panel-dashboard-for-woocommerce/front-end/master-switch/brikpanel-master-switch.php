@@ -183,6 +183,24 @@ class Brikpanel_Master_Switch {
 	// =========================================================================
 
 	/**
+	 * What the top bar's switch does, as its tooltip and its label.
+	 *
+	 * @return string
+	 */
+	private function topbar_tooltip() {
+		if ( self::personal_active() ) {
+			return __( 'BrikPanel is on for your account. Switch off to use the classic WordPress admin for yourself only.', 'brikpanel' );
+		}
+		// A store that came for one feature goes back to it, not to everything
+		// off (includes/brikpanel-one-feature.php).
+		$one = function_exists( 'brikpanel_one_feature_name' ) ? brikpanel_one_feature_name() : '';
+		return '' !== $one
+			/* translators: %s: the one BrikPanel feature the store chose, e.g. "Abandoned cart recovery". */
+			? sprintf( __( 'BrikPanel is on for the whole store. Switch off to go back to just %s.', 'brikpanel' ), $one )
+			: __( 'BrikPanel is on for the whole store. Switch off to use the classic WordPress admin.', 'brikpanel' );
+	}
+
+	/**
 	 * Render the on/off switch inside the BrikPanel top bar. Called from the
 	 * top bar's render(); the top bar only renders while the panel is on, so
 	 * this switch is always shown in its "on" position and clicking it turns
@@ -196,16 +214,7 @@ class Brikpanel_Master_Switch {
 		if ( ! self::can_use_switch() ) {
 			return;
 		}
-
-		// A store that came for one feature goes back to it, not to everything
-		// off (includes/brikpanel-one-feature.php).
-		$one     = function_exists( 'brikpanel_one_feature_name' ) ? brikpanel_one_feature_name() : '';
-		$tooltip = self::personal_active()
-			? __( 'BrikPanel is on for your account. Switch off to use the classic WordPress admin for yourself only.', 'brikpanel' )
-			: ( '' !== $one
-				/* translators: %s: the one BrikPanel feature the store chose, e.g. "Abandoned cart recovery". */
-				? sprintf( __( 'BrikPanel is on for the whole store. Switch off to go back to just %s.', 'brikpanel' ), $one )
-				: __( 'BrikPanel is on for the whole store. Switch off to use the classic WordPress admin.', 'brikpanel' ) );
+		$tooltip = $this->topbar_tooltip();
 		?>
 		<div class="brikpanel-topbar-masterswitch" title="<?php echo esc_attr( $tooltip ); ?>">
 			<svg class="brikpanel-topbar-masterswitch-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
@@ -214,6 +223,43 @@ class Brikpanel_Master_Switch {
 					role="switch"
 					aria-checked="true"
 					aria-label="<?php echo esc_attr( $tooltip ); ?>">
+				<span class="brikpanel-masterswitch-knob" aria-hidden="true"></span>
+			</button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The same switch as a row of the profile menu, for phones, where the bar
+	 * has no room for it and nothing says what an unnamed toggle does (3.3.69).
+	 * Only the toggle itself switches, not the whole row: a finger that misses
+	 * the row above must not turn BrikPanel off for the store.
+	 */
+	public function render_profile_row() {
+		if ( ! self::can_use_switch() ) {
+			return;
+		}
+		$one = function_exists( 'brikpanel_one_feature_name' ) ? brikpanel_one_feature_name() : '';
+		if ( self::personal_active() ) {
+			$note = __( 'Turn off and only you get the WordPress admin back', 'brikpanel' );
+		} elseif ( '' !== $one ) {
+			/* translators: %s: the one BrikPanel feature the store chose, e.g. "Abandoned cart recovery". */
+			$note = sprintf( __( 'Turn off and everyone goes back to just %s', 'brikpanel' ), $one );
+		} else {
+			$note = __( 'Turn off and everyone gets the WordPress admin back', 'brikpanel' );
+		}
+		?>
+		<div class="brikpanel-topbar-dropdown-item brikpanel-topbar-phone-row brikpanel-topbar-switch-row" role="none">
+			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+			<span class="brikpanel-topbar-switch-row-text">
+				<span><?php esc_html_e( 'BrikPanel on', 'brikpanel' ); ?></span>
+				<span class="brikpanel-topbar-switch-row-note"><?php echo esc_html( $note ); ?></span>
+			</span>
+			<button type="button"
+					class="brikpanel-masterswitch-toggle brikpanel-masterswitch-trigger is-on"
+					role="menuitemcheckbox"
+					aria-checked="true"
+					aria-label="<?php echo esc_attr( $this->topbar_tooltip() ); ?>">
 				<span class="brikpanel-masterswitch-knob" aria-hidden="true"></span>
 			</button>
 		</div>
@@ -435,8 +481,9 @@ class Brikpanel_Master_Switch {
 .brikpanel-masterswitch-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s ease;}
 .brikpanel-masterswitch-toggle.is-on .brikpanel-masterswitch-knob{transform:translateX(18px);}
 .brikpanel-masterswitch-toggle.is-busy{opacity:.55;cursor:default;pointer-events:none;}
-/* Phones: drop the decorative power glyph and tighten, but keep the switch
-   reachable — turning BrikPanel on/off must work on mobile too. */
+/* Phones: the switch is a row of the profile menu there (render_profile_row());
+   it stays in the bar only when the owner hid that menu, then without the
+   decorative power glyph and tighter. */
 @media screen and (max-width:782px){
 	.brikpanel-topbar-masterswitch{gap:0;padding:0 2px;}
 	.brikpanel-topbar-masterswitch-icon{display:none;}
