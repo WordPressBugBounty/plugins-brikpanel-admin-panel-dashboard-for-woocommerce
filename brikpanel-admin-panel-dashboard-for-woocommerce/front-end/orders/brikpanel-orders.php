@@ -2036,7 +2036,9 @@ add_action( 'admin_head', function () {
     .bp-settings-card .form-table td > input[type="email"]:not([style*="width"]),
     .bp-settings-card .form-table td > input[type="url"]:not([style*="width"]),
     .bp-settings-card .form-table td > input[type="password"]:not([style*="width"]),
-    .bp-settings-card .form-table td > select:not([style*="width"]),
+    /* Not the select a select2 field hides: at full width it stuck out of the
+       card and the page moved sideways by 2px (right to left, 1280px). */
+    .bp-settings-card .form-table td > select:not([style*="width"]):where(:not(.select2-hidden-accessible)),
     .bp-settings-card .form-table td > textarea:not([style*="width"]) {
         width: 100% !important;
         max-width: 540px;

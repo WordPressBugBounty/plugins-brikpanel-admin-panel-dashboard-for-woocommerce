@@ -884,7 +884,18 @@ function brikpanel_callback_plugin_dir($callback) {
     } catch (\Throwable $e) {
         return '';
     }
-    if (!is_string($file) || $file === '') {
+    return is_string($file) ? brikpanel_file_plugin_dir($file) : '';
+}
+
+/**
+ * The plugin folder a PHP file is in, lower-cased, or '' when it is in none.
+ * See brikpanel_callback_plugin_dir().
+ *
+ * @param string $file Path on disk.
+ * @return string
+ */
+function brikpanel_file_plugin_dir($file) {
+    if ($file === '') {
         return '';
     }
     $file = wp_normalize_path($file);

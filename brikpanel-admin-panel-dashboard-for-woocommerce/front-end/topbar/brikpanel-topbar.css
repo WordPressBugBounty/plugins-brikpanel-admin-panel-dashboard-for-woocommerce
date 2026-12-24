@@ -1084,7 +1084,6 @@ body.brikpanel-has-topbar.woocommerce-embed-page .woocommerce-layout {
 #brikpanel-topbar .brikpanel-fn-panel-list > .error,
 #brikpanel-topbar .brikpanel-fn-panel-list > .update-nag {
     position: relative;
-    display: block !important;
     height: auto !important;
     margin: 0 !important;
     padding: 0.75rem 1rem !important;
@@ -1103,6 +1102,17 @@ body.brikpanel-has-topbar.woocommerce-embed-page .woocommerce-layout {
 #brikpanel-topbar .brikpanel-fn-panel-list .update-nag p { margin: 0.35em 0; font-size: 0.875rem; }
 
 #brikpanel-topbar .brikpanel-fn-panel-list .notice-dismiss { padding: 0.5rem; }
+
+/* Shown on every screen, also where a plugin's stylesheet hides all notices,
+   until its own script puts the notice away: many plugins only hide an answered
+   notice (jQuery's fadeOut), and an unconditional `display: block !important`
+   brought it straight back. The same states as isPutAway() in the script. */
+#brikpanel-topbar .brikpanel-fn-panel-list > :is(.notice, .updated, .error, .update-nag):not([hidden], .hidden, [style*="display: none"], [style*="display:none"]) {
+    display: block !important;
+}
+
+/* A press that waits for its plugin's script (initNoticeScripts()). */
+#brikpanel-topbar .brikpanel-fn-panel-list[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 
 /* ---------- User button ---------- */
 

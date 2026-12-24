@@ -36,6 +36,13 @@
  *   forth. Without the cookie (any normal browser) nothing changes.
  * - Limit: an iPhone app whose login ended before this version never got the
  *   cookie. It has to be added to the Home Screen again, once.
+ * - A security plugin that moves the admin folder itself and closes the usual
+ *   admin-ajax.php to everyone without a login (WP Ghost): the entrance is then
+ *   /?brikpanel_app=enter on the front of the site (brikpanel_pwa_on_front()).
+ *   A browser does not send the admin cookie there, so it reads the site-wide
+ *   login cookie, and the catch above says "out=1" when the admin has already
+ *   turned the phone away. The page never prints where the admin is; it only
+ *   repeats an address the phone sent.
  *
  * The service worker is not touched: a fetch handler there would sit in front
  * of every admin file.
@@ -59,11 +66,7 @@ if ( ! defined( 'BRIKPANEL_PWA_APP_COOKIE' ) ) {
  * @return string
  */
 function brikpanel_pwa_entry_url( $to = '' ) {
-	$url = admin_url( 'admin-ajax.php?action=brikpanel_app' );
-	if ( '' !== $to ) {
-		$url .= '&to=' . rawurlencode( (string) wp_make_link_relative( $to ) );
-	}
-	return $url;
+	return brikpanel_pwa_public_url( 'enter', '' !== $to ? '&to=' . rawurlencode( (string) wp_make_link_relative( $to ) ) : '' );
 }
 
 /**
@@ -136,7 +139,9 @@ function brikpanel_pwa_entry_catch() {
 		return;
 	}
 	nocache_headers();
-	wp_safe_redirect( brikpanel_pwa_entry_url( $to ), 302 );
+	// "out": on the front of the site the entrance cannot see the admin cookie. Without the word it
+	// would send a phone back here whose site-wide login still holds, and this back there, for ever.
+	wp_safe_redirect( brikpanel_pwa_entry_url( $to ) . ( brikpanel_pwa_on_front() ? '&out=1' : '' ), 302 );
 	exit;
 }
 add_action( 'plugins_loaded', 'brikpanel_pwa_entry_catch', 1 );
@@ -147,9 +152,32 @@ add_action( 'plugins_loaded', 'brikpanel_pwa_entry_catch', 1 );
  * @return void
  */
 function brikpanel_pwa_entry_serve() {
+	brikpanel_pwa_entry_open( brikpanel_pwa_entry_logged_in() );
+}
+add_action( 'wp_ajax_brikpanel_app', 'brikpanel_pwa_entry_serve' );
+add_action( 'wp_ajax_nopriv_brikpanel_app', 'brikpanel_pwa_entry_serve' );
+
+/**
+ * /?brikpanel_app=enter: the entrance on the front of the site
+ * (brikpanel_pwa_front_door()).
+ *
+ * @return void
+ */
+function brikpanel_pwa_entry_serve_front() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides between two pages; the admin checks the login itself.
+	brikpanel_pwa_entry_open( empty( $_GET['out'] ) && is_user_logged_in() );
+}
+
+/**
+ * On to the admin, or the page that brings a phone back to its login.
+ *
+ * @param bool $logged_in Whether this phone is logged in.
+ * @return void
+ */
+function brikpanel_pwa_entry_open( $logged_in ) {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page to open, it changes nothing; the address is checked against this site's admin pages.
-	$to = isset( $_GET['to'] ) ? brikpanel_pwa_entry_target( esc_url_raw( wp_unslash( $_GET['to'] ) ) ) : '';
-	if ( brikpanel_pwa_entry_logged_in() ) {
+	$to = isset( $_GET['to'] ) && is_string( $_GET['to'] ) ? brikpanel_pwa_entry_target( esc_url_raw( wp_unslash( $_GET['to'] ) ) ) : '';
+	if ( $logged_in ) {
 		nocache_headers();
 		if ( '' === $to ) {
 			// Straight to the dashboard when the bare admin address would only
@@ -160,11 +188,11 @@ function brikpanel_pwa_entry_serve() {
 		wp_safe_redirect( $to, 302 );
 		exit;
 	}
-	brikpanel_pwa_entry_page( '' !== $to ? $to : admin_url() );
+	// Without a page to come back to, the login opens the admin by itself: on the front its address is
+	// not printed for whoever asks.
+	brikpanel_pwa_entry_page( ( '' !== $to || brikpanel_pwa_on_front() ) ? $to : admin_url() );
 	exit;
 }
-add_action( 'wp_ajax_brikpanel_app', 'brikpanel_pwa_entry_serve' );
-add_action( 'wp_ajax_nopriv_brikpanel_app', 'brikpanel_pwa_entry_serve' );
 
 /**
  * Keys of this site's entries in the phone's storage.
@@ -184,7 +212,7 @@ function brikpanel_pwa_entry_keys() {
  * The logged-out entrance page. Self-contained: no theme, no admin styles,
  * nothing of the store but its name and icon.
  *
- * @param string $target Admin page to open after the login.
+ * @param string $target Admin page to open after the login ('' = the login's own choice).
  * @return void
  */
 function brikpanel_pwa_entry_page( $target ) {
@@ -201,7 +229,10 @@ function brikpanel_pwa_entry_page( $target ) {
 	// The plain wp-login.php, put together after the filters: login hiders rewrite
 	// site_url( 'wp-login.php' ) to their hidden address (Defender does), and this
 	// page is public.
-	$def   = add_query_arg( 'redirect_to', rawurlencode( $target ), untrailingslashit( site_url( '', 'login' ) ) . '/wp-login.php' );
+	$def   = untrailingslashit( site_url( '', 'login' ) ) . '/wp-login.php';
+	if ( '' !== $target ) {
+		$def = add_query_arg( 'redirect_to', rawurlencode( $target ), $def );
+	}
 	$cfg   = array(
 		'keys'   => brikpanel_pwa_entry_keys(),
 		'target' => $target,
@@ -232,7 +263,8 @@ function brikpanel_pwa_entry_page( $target ) {
 	<h1 class="bp-entry__title"><?php esc_html_e( 'Log in to continue', 'brikpanel' ); ?></h1>
 	<p class="bp-entry__text"><?php esc_html_e( 'The login on this phone has ended. Log in again to open your store panel.', 'brikpanel' ); ?></p>
 	<a class="bp-entry__btn" id="bp-entry-login" href="<?php echo esc_url( $def ); ?>"><?php esc_html_e( 'Log in', 'brikpanel' ); ?></a>
-	<details class="bp-entry__other" id="bp-entry-other">
+	<?php // On the front (brikpanel_pwa_on_front()) the usual login is most likely closed too: the address box stands open. ?>
+	<details class="bp-entry__other" id="bp-entry-other"<?php echo brikpanel_pwa_on_front() ? ' open' : ''; ?>>
 		<summary><?php esc_html_e( 'My site has its own login address', 'brikpanel' ); ?></summary>
 		<form class="bp-entry__form" id="bp-entry-form" novalidate>
 			<label class="bp-entry__label" for="bp-entry-url"><?php esc_html_e( 'Login page address', 'brikpanel' ); ?></label>

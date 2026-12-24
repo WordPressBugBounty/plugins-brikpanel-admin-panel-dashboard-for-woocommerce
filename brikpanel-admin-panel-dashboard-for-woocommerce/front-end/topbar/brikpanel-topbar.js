@@ -7,6 +7,8 @@
  * - On phones, opens a panel from its row in the bell's list or the profile
  *   menu, where its button is not in the bar.
  * - Fetches Site Kit's files when its button is first pressed.
+ * - Runs the scripts behind other plugins' notices when the bell is first
+ *   opened, on the pages that leave those scripts out.
  * - Polls the `brikpanel_topbar_stats` endpoint every 30s for live
  *   visitors and the notification bell counts.
  *
@@ -182,10 +184,9 @@
         var panelList = menu.querySelector('.brikpanel-fn-panel-list');
         if (!panelList) return;
 
-        // Count flavour: the modern .notice family, the legacy .updated/.error
-        // containers, and the core update nag (.update-nag, sometimes printed
-        // without a .notice class).
-        var COUNT_SEL = '.notice, .updated, .error, .update-nag';
+        // The modern .notice family, the legacy .updated/.error containers, and
+        // the core update nag (.update-nag, sometimes printed without a .notice
+        // class).
         var CHILD_SEL = ':scope > .notice, :scope > .updated, :scope > .error, :scope > .update-nag';
 
         // 1) Notices BrikPanel collected server-side wait in an off-screen
@@ -210,10 +211,16 @@
         // Sync the badge with the live notice count. The button stays in place
         // and only mutes while there is nothing to show (field test D19); after
         // the last notice is dismissed an open panel says so instead of
-        // vanishing (WP core removes each .notice node on dismiss, so a
-        // MutationObserver keeps us honest without per-button wiring).
+        // vanishing. A MutationObserver keeps us honest without per-button
+        // wiring: WordPress's own X takes the notice out of the page, many
+        // plugins only hide it (Wordfence fades it out) and it stays in the list.
+        var watch = new MutationObserver(function () { refresh(); });
         var refresh = function () {
-            var n = panelList.querySelectorAll(COUNT_SEL).length;
+            var n = 0;
+            Array.prototype.forEach.call(panelList.querySelectorAll(CHILD_SEL), function (el) {
+                if (!isPutAway(el)) n++;
+                watch.observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+            });
             if (badge) {
                 badge.hidden = n === 0;
                 badge.textContent = n > 99 ? '99+' : String(n);
@@ -231,7 +238,8 @@
         //    after, to catch notices added late by other plugins' scripts.
         sweepForeignNotices(panelList);
         refresh();
-        new MutationObserver(refresh).observe(panelList, { childList: true });
+        watch.observe(panelList, { childList: true });
+        initNoticeScripts(menu, panelList);
         // Re-sweep a couple of times so notices other plugins' scripts inject or
         // fill in late are caught once they actually have content.
         setTimeout(function () { sweepForeignNotices(panelList); }, 800);
@@ -307,6 +315,16 @@
      */
     function isCoreUpdatedMessage(n) {
         return n.id === 'message';
+    }
+
+    /**
+     * Whether a plugin's script has put a notice away without taking it out of
+     * the page. Read from the notice itself, not from its computed style: this
+     * runs while the page opens. Keep in step with the "put away" rule in
+     * brikpanel-topbar.css.
+     */
+    function isPutAway(n) {
+        return n.hidden || n.classList.contains('hidden') || n.style.display === 'none';
     }
 
     /**
@@ -675,6 +693,213 @@
     }
 
     /**
+     * Puts one tag of an answer or a <template> into the page, where it runs.
+     * A file is waited for; a tag whose id is in the page already is passed over.
+     *
+     * @param {Element} tag A <script>, <style> or stylesheet <link>.
+     * @return {Promise|null} The file's arrival; null when there is nothing to wait for.
+     */
+    function adoptTag(tag) {
+        if (tag.id && document.getElementById(tag.id)) return null;
+        var url = tag.getAttribute('src') || tag.getAttribute('href');
+        var el = document.createElement(tag.tagName);
+        Array.prototype.forEach.call(tag.attributes, function (attr) {
+            el.setAttribute(attr.name, attr.value);
+        });
+        if (!url) {
+            el.textContent = tag.textContent;
+            document.head.appendChild(el);
+            return null;
+        }
+        return new Promise(function (resolve, reject) {
+            el.async = false;
+            el.onload = resolve;
+            el.onerror = function () {
+                // Gone again, so that the next try asks for it anew.
+                el.remove();
+                reject(new Error(url));
+            };
+            document.head.appendChild(el);
+        });
+    }
+
+    /** Lets the browser download the scripts side by side; they still run one after the other. */
+    function preloadScripts(tags) {
+        tags.forEach(function (tag) {
+            var src = tag.tagName === 'SCRIPT' && tag.getAttribute('src');
+            if (!src || (tag.id && document.getElementById(tag.id))) return;
+            var hint = document.createElement('link');
+            hint.rel = 'preload';
+            hint.as = 'script';
+            hint.href = src;
+            document.head.appendChild(hint);
+        });
+    }
+
+    /**
+     * Lets files that were written for the opening of a page run long after it,
+     * as if they had come with it. Until the returned function is called the
+     * page says that it is still loading, and whoever waits for it to be ready is
+     * noted: DOMContentLoaded, load, jQuery's $( fn ) and $( window ).on( 'load' ).
+     * That moment is over for the browser and would never come, and jQuery would
+     * call at once, before the files after this one are here. The returned
+     * function gives each its moment, in the browser's order, then calls `then`.
+     */
+    function replayPageOpening() {
+        var $ = window.jQuery;
+        var opened = document.readyState === 'complete'; // Else the browser's own load is still to come.
+        var asked = [];
+        var ready = [];
+        var jqueryReady = $ && $.fn ? $.fn.ready : null;
+        // jQuery listens to the window's load once for everybody and keeps the
+        // list itself; WordPress's common.js is on it from the start.
+        var onLoad = function () {
+            var all = $ && $._data ? $._data(window, 'events') : null;
+            return all && all.load ? all.load.slice() : [];
+        };
+        var onLoadBefore = onLoad();
+
+        var targets = [document, window].map(function (target) {
+            var own = Object.prototype.hasOwnProperty.call(target, 'addEventListener') ? target.addEventListener : null;
+            var add = target.addEventListener;
+            target.addEventListener = function (type, fn) {
+                var over = type === 'DOMContentLoaded' || (opened && ((type === 'load' && target === window) || type === 'readystatechange'));
+                if (!over || !fn) return add.apply(target, arguments);
+                asked.push({ target: target, type: type, fn: fn });
+            };
+            return { target: target, own: own };
+        });
+        try {
+            Object.defineProperty(document, 'readyState', { configurable: true, get: function () { return 'loading'; } });
+        } catch (error) { /* Another script holds it: the files see the page as it is. */ }
+        if (jqueryReady) {
+            $.fn.ready = function (fn) {
+                ready.push(fn);
+                return this;
+            };
+        }
+
+        var give = function (one, event) {
+            try {
+                if (typeof one.fn === 'function') one.fn.call(one.target, event);
+                else one.fn.handleEvent(event);
+            } catch (error) {
+                // One plugin's mistake is not the next one's: reported, not thrown here.
+                setTimeout(function () { throw error; });
+            }
+        };
+        return function (then) {
+            targets.forEach(function (one) {
+                if (one.own) one.target.addEventListener = one.own;
+                else delete one.target.addEventListener;
+            });
+            delete document.readyState;
+            if (jqueryReady) $.fn.ready = jqueryReady;
+            asked.forEach(function (one) {
+                if (one.type !== 'load') give(one, new Event(one.type));
+            });
+            var last = function () {
+                asked.forEach(function (one) {
+                    if (one.type === 'load') give(one, new Event('load'));
+                });
+                if (opened && onLoadBefore.length) {
+                    onLoad().forEach(function (one) {
+                        if (onLoadBefore.indexOf(one) > -1) return;
+                        var event = $.Event('load');
+                        event.data = one.data;
+                        give({ target: window, fn: one.handler }, event);
+                    });
+                }
+                // What these asked jQuery for in turn comes first.
+                setTimeout(then, 0);
+            };
+            if (!jqueryReady) {
+                last();
+                return;
+            }
+            ready.forEach(function (fn) { $(fn); });
+            $(last);
+        };
+    }
+
+    /**
+     * The scripts behind the notices in the bell.
+     *
+     * BrikPanel's own pages leave other plugins' scripts out, and a notice's
+     * button is dead without its plugin's. The page carries the scripts of the
+     * plugins whose notices are in here asleep, in a <template> at its end
+     * (includes/brikpanel-notice-scripts.php); every other page has them running
+     * already and no template. They run when the bell is opened for the first
+     * time. What is pressed before they are here is held and given then, in its
+     * order.
+     *
+     * A file that fails is asked for once more, then the rest goes on without it,
+     * as on any page. Nobody waits longer than 10 seconds for one that hangs. The
+     * next opening of the bell brings what is still missing.
+     */
+    function initNoticeScripts(menu, panelList) {
+        var store = document.getElementById('brikpanel-notice-scripts');
+        if (!store || !store.content) return;
+        var tags = Array.prototype.slice.call(store.content.querySelectorAll('script'));
+        var state = '';
+        var pressed = [];
+
+        // Before anything of the notice itself hears the press. A link with an
+        // address goes there by itself, whoever holds a key down wants the
+        // browser's own answer.
+        panelList.addEventListener('click', function (e) {
+            if (state !== 'loading' || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            var link = e.target.closest('a[href]');
+            if (link && !link.hasAttribute('onclick') && !/^\s*($|#|javascript:|\S*admin-ajax\.php)/i.test(link.getAttribute('href'))) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            // The icon and the word of one button are one press.
+            var control = e.target.closest('a, button, input, select, textarea, label, [role="button"], [onclick]') || e.target;
+            if (!pressed.some(function (one) { return one.control === control; })) pressed.push({ control: control, target: e.target });
+            panelList.setAttribute('aria-busy', 'true');
+        }, true);
+
+        menu.addEventListener('brikpanelTopbarOpen', function () {
+            if (state) return;
+            var endReplay = replayPageOpening();
+            var until = Date.now() + 10000;
+            var missing = false;
+            state = 'loading';
+
+            var bring = function (tag) {
+                var left = until - Date.now();
+                // What stands behind a file that is not here waits for it.
+                var file = /-js-after$/.test(tag.id) ? tag.id.slice(0, -6) : '';
+                if (left <= 0 || (file && !document.getElementById(file) && store.content.getElementById(file))) {
+                    missing = true;
+                    return null;
+                }
+                var arrival = adoptTag(tag);
+                if (!arrival) return null;
+                return Promise.race([
+                    arrival.catch(function () { return adoptTag(tag); }),
+                    new Promise(function (resolve, reject) { setTimeout(reject, left); })
+                ]).catch(function () { missing = true; });
+            };
+
+            preloadScripts(tags);
+            tags.reduce(function (before, tag) {
+                return before.then(function () { return bring(tag); });
+            }, Promise.resolve()).then(function () {
+                endReplay(function () {
+                    state = missing ? '' : 'ready';
+                    panelList.removeAttribute('aria-busy');
+                    pressed.splice(0).forEach(function (one) {
+                        if (!one.target.isConnected) return;
+                        if (typeof one.target.click === 'function') one.target.click();
+                        else one.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+                    });
+                });
+            });
+        });
+    }
+
+    /**
      * Site Kit by Google's button (front-end/topbar/brikpanel-site-kit.php).
      *
      * Site Kit's stylesheet, data and scripts (1.7 MB compressed) come when the
@@ -729,32 +954,6 @@
             else panel.removeAttribute('aria-busy');
         };
 
-        // One tag of the answer. A file is waited for, whatever is in the page
-        // already (Site Kit loads one or two of these everywhere) is passed over.
-        var insert = function (tag) {
-            if (tag.id && document.getElementById(tag.id)) return null;
-            var url = tag.getAttribute('src') || tag.getAttribute('href');
-            var el = document.createElement(tag.tagName);
-            Array.prototype.forEach.call(tag.attributes, function (attr) {
-                el.setAttribute(attr.name, attr.value);
-            });
-            if (!url) {
-                el.textContent = tag.textContent;
-                document.head.appendChild(el);
-                return null;
-            }
-            return new Promise(function (resolve, reject) {
-                el.async = false;
-                el.onload = resolve;
-                el.onerror = function () {
-                    // Gone again, so that the next try asks for it anew.
-                    el.remove();
-                    reject(new Error(url));
-                };
-                document.head.appendChild(el);
-            });
-        };
-
         // Site Kit has drawn once something stands in its place in the box.
         var drawn = function () {
             return new Promise(function (resolve, reject) {
@@ -788,18 +987,11 @@
                 var answer = new DOMParser().parseFromString(html, 'text/html');
                 // The last tag of a complete answer.
                 if (!answer.getElementById('brikpanel-site-kit-end')) throw new Error('cut');
+                // Site Kit loads one or two of these everywhere: adoptTag() passes over them.
                 var tags = Array.prototype.slice.call(answer.querySelectorAll('link[rel="stylesheet"], style, script'));
-                tags.forEach(function (tag) {
-                    var src = tag.tagName === 'SCRIPT' && tag.getAttribute('src');
-                    if (!src || (tag.id && document.getElementById(tag.id))) return;
-                    var hint = document.createElement('link');
-                    hint.rel = 'preload';
-                    hint.as = 'script';
-                    hint.href = src;
-                    document.head.appendChild(hint);
-                });
+                preloadScripts(tags);
                 return tags.reduce(function (before, tag) {
-                    return before.then(function () { return insert(tag); });
+                    return before.then(function () { return adoptTag(tag); });
                 }, Promise.resolve());
             }).then(drawn).then(function () {
                 show('ready');

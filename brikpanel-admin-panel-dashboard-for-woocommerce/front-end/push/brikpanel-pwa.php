@@ -24,6 +24,10 @@
  * worker registers with updateViaCache "all", so a phone asks for it about
  * once a day instead of on every admin page.
  *
+ * Where a security plugin moved the admin folder away from admin-ajax.php, all
+ * of them are served from the front of the site instead
+ * (brikpanel_pwa_on_front(), brikpanel_pwa_front_door()).
+ *
  * iPhones never refresh an installed app's name or icon (a new name reaches an
  * iPhone only when the app is added again); Chrome on Android asks the person
  * to accept a new name or icon. The manifest id never changes: it is what makes
@@ -60,6 +64,55 @@ function brikpanel_pwa_scope() {
 function brikpanel_pwa_admin_path() {
 	$path = (string) wp_parse_url( admin_url( '/' ), PHP_URL_PATH );
 	return '/' . ltrim( trailingslashit( $path ), '/' );
+}
+
+/**
+ * Whether the app's files have to come from the front of the site: where
+ * admin-ajax.php is not in the admin folder. WP Ghost gives the folder another
+ * address (/my-door/) and closes the usual one, admin-ajax.php included, to
+ * everyone without a login, while admin pages still get the usual
+ * /wp-admin/admin-ajax.php. A phone asks for the manifest without a login, and
+ * a browser refuses a worker from /wp-admin/ for pages under /my-door/: before
+ * 3.3.72 the app could not be installed there, and "Turn on order
+ * notifications" ended in "scope is not under the max scope allowed" (wp.org
+ * sizulku, 24 December 2026). Plugins that move admin-ajax.php along with the
+ * folder (WP Hide) never had the problem and keep their addresses.
+ *
+ * @param bool|null $here True from brikpanel_pwa_front_door(): this request
+ *                        came in there, so what it prints leads there too.
+ *                        null reads.
+ * @return bool
+ */
+function brikpanel_pwa_on_front( $here = null ) {
+	static $front = false;
+	if ( null !== $here ) {
+		$front = (bool) $here;
+	}
+	return $front || 0 !== strpos( (string) wp_parse_url( admin_url( 'admin-ajax.php' ), PHP_URL_PATH ), brikpanel_pwa_admin_path() );
+}
+
+/**
+ * The address of one of the app's files that a phone asks for without a login:
+ * on admin-ajax.php, or on the front of the site (brikpanel_pwa_on_front()).
+ * That one is open to everyone, a worker served there may control every folder
+ * below it, and it does not say where the admin is.
+ *
+ * @param string $file manifest, worker, icon, enter or receipt.
+ * @param string $args More of the query, already encoded (e.g. "&v=12").
+ * @return string
+ */
+function brikpanel_pwa_public_url( $file, $args = '' ) {
+	if ( brikpanel_pwa_on_front() ) {
+		return site_url( '/?brikpanel_app=' . $file . $args );
+	}
+	$actions = array(
+		'manifest' => '?action=brikpanel_manifest',
+		'worker'   => '?action=brikpanel_push_sw',
+		'icon'     => '?action=brikpanel_app_icon',
+		'enter'    => '?action=brikpanel_app',
+		'receipt'  => '', // Its action is in the request's body.
+	);
+	return admin_url( 'admin-ajax.php' . $actions[ $file ] . $args );
 }
 
 /**
@@ -170,7 +223,7 @@ function brikpanel_pwa_apple_icon_url( $id ) {
 	if ( ! function_exists( 'imagecreatefromstring' ) || ! function_exists( 'imagepng' ) ) {
 		return (string) get_site_icon_url( 180 );
 	}
-	return admin_url( 'admin-ajax.php?action=brikpanel_app_icon&v=' . (int) $id );
+	return brikpanel_pwa_public_url( 'icon', '&v=' . (int) $id );
 }
 
 /** @return string */
@@ -181,7 +234,7 @@ function brikpanel_pwa_theme_color() {
 
 /** @return string */
 function brikpanel_pwa_manifest_url() {
-	return admin_url( 'admin-ajax.php?action=brikpanel_manifest' );
+	return brikpanel_pwa_public_url( 'manifest' );
 }
 
 /**
@@ -208,7 +261,7 @@ function brikpanel_pwa_worker_version() {
 
 /** @return string */
 function brikpanel_pwa_worker_url() {
-	return admin_url( 'admin-ajax.php?action=brikpanel_push_sw&v=' . brikpanel_pwa_worker_version() );
+	return brikpanel_pwa_public_url( 'worker', '&v=' . brikpanel_pwa_worker_version() );
 }
 
 /**
@@ -226,8 +279,10 @@ function brikpanel_pwa_worker_source( $shared = false ) {
 	}
 	$icons  = brikpanel_pwa_app_icons();
 	$config = array(
-		'receipt' => admin_url( 'admin-ajax.php' ),
-		'start'   => admin_url(),
+		'receipt' => brikpanel_pwa_public_url( 'receipt' ),
+		// Anyone can read this file, and on the front it is there because the admin's address is
+		// kept secret: the worker takes its own scope instead, which is that folder (brikpanel-push-sw.js).
+		'start'   => brikpanel_pwa_on_front() ? '' : admin_url(),
 		'icon'    => $icons['192'],
 		'badge'   => brikpanel_pwa_icon_url( 'brikpanel-badge-96.png' ),
 		// Only shown when a message cannot be read: it still must show something.
@@ -320,7 +375,9 @@ function brikpanel_pwa_manifest_icons() {
  */
 function brikpanel_pwa_manifest() {
 	return array(
-		'id'               => brikpanel_pwa_admin_path() . 'brikpanel-app',
+		// Never changes on a site: it is what makes the app the same app. On the front (brikpanel_pwa_on_front())
+		// it does not name the admin folder: its address is kept secret there, and anyone can read this file.
+		'id'               => ( brikpanel_pwa_on_front() ? brikpanel_pwa_scope() : brikpanel_pwa_admin_path() ) . 'brikpanel-app',
 		'name'             => brikpanel_pwa_app_name(),
 		'short_name'       => brikpanel_pwa_app_short_name(),
 		// The entrance: on to the admin when logged in, to this phone's login address when not.
@@ -455,6 +512,44 @@ function brikpanel_pwa_serve_worker() {
 }
 add_action( 'wp_ajax_brikpanel_push_sw', 'brikpanel_pwa_serve_worker' );
 add_action( 'wp_ajax_nopriv_brikpanel_push_sw', 'brikpanel_pwa_serve_worker' );
+
+/**
+ * The app's files on the front of the site, /?brikpanel_app=manifest (worker,
+ * icon, enter, receipt), for a store that needs them there
+ * (brikpanel_pwa_on_front()). Open on every site: an app installed while the
+ * admin folder was moved keeps its start page after it moves back.
+ *
+ * The same handlers as on admin-ajax.php and as public as there. Nothing a
+ * visitor gets here differs from what another one gets, so a page cache in
+ * between does no harm. At init 20: WooCommerce's order types are registered
+ * (the receipt may look orders up), "coming soon" pages are not drawn yet.
+ *
+ * @return void
+ */
+function brikpanel_pwa_front_door() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public files; the receipt proves itself (brikpanel_push_receipt()).
+	$file = isset( $_GET['brikpanel_app'] ) && is_string( $_GET['brikpanel_app'] ) ? sanitize_key( wp_unslash( $_GET['brikpanel_app'] ) ) : '';
+	if ( '' === $file || is_admin() ) {
+		return;
+	}
+	$serve = array(
+		'manifest' => 'brikpanel_pwa_serve_manifest',
+		'worker'   => 'brikpanel_pwa_serve_worker',
+		'icon'     => 'brikpanel_pwa_serve_app_icon',
+		'enter'    => 'brikpanel_pwa_entry_serve_front',
+		'receipt'  => 'brikpanel_push_receipt',
+	);
+	if ( ! isset( $serve[ $file ] ) ) {
+		return;
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the name page caches read.
+	}
+	brikpanel_pwa_on_front( true );
+	call_user_func( $serve[ $file ] );
+	exit;
+}
+add_action( 'init', 'brikpanel_pwa_front_door', 20 );
 
 /**
  * Next to the PWA plugin: BrikPanel's handlers join its admin worker.

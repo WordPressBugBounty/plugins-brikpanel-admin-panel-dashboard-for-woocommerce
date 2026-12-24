@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.71
+Stable tag: 3.3.72
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,14 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.72 (2026-12-24) =
+* Improvement: **The "Phone app button" setting says where the button is.** The button shows only on phones, so on a computer the setting looked on while no button was there. A line under its name in "Top bar items" now explains it.
+* Fix: **Phone app on stores with a hidden admin address.** Where a security plugin such as WP Ghost moves wp-admin to another address, the phone app could not be installed and order notifications could not be turned on. Both work now, and the app finds its way back after your login ends.
+* Fix: **Buttons in other plugins' notices.** On BrikPanel screens, buttons such as "No thanks" in another plugin's notice did nothing. They work now, on the page and in the notices bell.
+* Fix: **Answered notices stay away.** In the bell, a notice that its plugin had put away could come straight back, and some notices never reached the bell. Both are fixed on every admin page.
+* Fix: **"Visible to" on narrow phones.** In Turkish and Russian, this box in "Top bar items" was cut off at the edge on small phones.
+* Tweak: **One more answer in the welcome tour.** "Where did you first hear about BrikPanel?" now also offers "An email from you".
+
 = 3.3.71 (2026-12-24) =
 * Improvement: **Old files replace themselves.** After an update, a browser sometimes keeps an old BrikPanel file, and the new page looks broken. In Chrome, Edge and Firefox, BrikPanel now notices this, gets the new file and reloads the page once. If your server or CDN keeps sending the old file, a small box tells the administrator.
 
@@ -547,7 +555,3 @@ The full release history of every version is in changelog.txt, included with the
 
 = 3.3.67 (2026-12-19) =
 * Fix: **Faster nightly cohort job.** "Recompute Cohort Retention" no longer slows down as a store grows: on a store with 31,000 orders it took 18 seconds of database time and now takes 0.3 seconds, with the same results.
-
-= 3.3.66 (2026-12-18) =
-* New: **Bot protection for the email popup.** Bots that fill the popup with other people's addresses are now stopped by a hidden field and a short time check. A suspicious signup still sees its code on screen, but it is not saved as a signup, so no email goes to that address.
-* Fix: **No "new order" phone notification for a finished order.** A cash on delivery or bank transfer order placed before phone notifications were switched on is no longer announced as a new order when it moves to Completed from a status of your own, such as Shipped.

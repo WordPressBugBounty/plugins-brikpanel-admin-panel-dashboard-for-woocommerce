@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BrikPanel: WooCommerce Admin Dashboard Theme
  * Description: Beautiful and modern Shopify-style WooCommerce admin panel & dashboard, fully free, forever.
- * Version: 3.3.71
+ * Version: 3.3.72
  * Author: Brksoft
  * Author URI: https://brksoft.com/
  * Text Domain: brikpanel
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 // =============================================================================
 // CONSTANTS
 // =============================================================================
-define('BRIKPANEL_VERSION', '3.3.71');
+define('BRIKPANEL_VERSION', '3.3.72');
 define('BRIKPANEL_PATH', plugin_dir_path(__FILE__));
 define('BRIKPANEL_URL', plugin_dir_url(__FILE__));
 define('BRIKPANEL_BASENAME', plugin_basename(__FILE__));
@@ -1066,9 +1066,22 @@ function brikpanel_suppress_foreign_notices() {
                     // `inline` so core leaves it nested where we put it. The
                     // `notice` class itself is kept intact, so dismiss buttons
                     // and the plugin's own scripts keep working.
-                    $marked   = preg_replace('#\bclass=(["\'])([^"\']*)\1#i', 'class=$1$2 inline$1', $open_tag, 1);
-                    $collected .= $marked . substr($block, strlen($open_tag));
+                    // The opener above also takes "notice-warning" and
+                    // "my-notice-box" for a notice. The bell looks for the plain
+                    // class: such a box was taken off the page and never arrived
+                    // there, so it gets that class too. A notice inside the box
+                    // is tagged as well, or core pulls that one out.
+                    $plain  = '#\bclass=(["\'])(?:[^"\']*\s)?(?:notice|updated|error|update-nag)(?=[\s"\'])#i';
+                    $marked = preg_replace('#\bclass=(["\'])([^"\']*)\1#i', preg_match($plain, $open_tag) ? 'class=$1$2 inline$1' : 'class=$1$2 notice inline$1', $open_tag, 1);
+                    $rest   = substr($block, strlen($open_tag));
+                    $inside = preg_replace('#(<div\b[^>]*\bclass=(["\'])(?:[^"\']*\s)?(?:notice|updated|error)(?=[\s"\'])[^"\']*)\2#i', '$1 inline$2', $rest);
+                    $collected .= $marked . (null === $inside ? $rest : $inside);
                     $count++;
+                    // Its plugin's scripts come when the bell is opened
+                    // (includes/brikpanel-notice-scripts.php).
+                    if (class_exists('Brikpanel_Notice_Scripts')) {
+                        Brikpanel_Notice_Scripts::collected($block);
+                    }
                 }
 
                 $offset = $pos;
@@ -1505,8 +1518,11 @@ brikpanel_require('includes/brikpanel-net-watch.php');
 // The other way round too: plugins that strip other plugins' files from their
 // own pages (MailPoet, FluentCRM) get BrikPanel's folder on their allow lists,
 // so the side menu and the top bar keep their styles and scripts there.
+// A plugin whose notice is on the page gets its scripts back: the notice's
+// buttons need them.
 // =============================================================================
 brikpanel_require('includes/brikpanel-asset-isolation.php');
+brikpanel_require('includes/brikpanel-notice-scripts.php');
 
 // =============================================================================
 // DEVELOPER HOOKS API (public actions/filters + docs modal)

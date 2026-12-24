@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: BrikPanel: WooCommerce Admin Dashboard Theme 3.3.71\n"
+"Project-Id-Version: BrikPanel: WooCommerce Admin Dashboard Theme 3.3.72\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/brikpanel\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T19:42:24+00:00\n"
+"POT-Creation-Date: 2026-12-24T11:32:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: brikpanel\n"
@@ -51,18 +51,18 @@ msgid "WooCommerce is not active on this site, so BrikPanel features are disable
 msgstr ""
 
 #. translators: %d: number of hidden third-party admin notices
-#: brikpanel.php:1227
+#: brikpanel.php:1243
 #, php-format
 msgid "%d hidden notice"
 msgid_plural "%d hidden notices"
 msgstr[0] ""
 msgstr[1] ""
 
-#: brikpanel.php:1230
+#: brikpanel.php:1246
 msgid "Other plugins and themes posted these notices. BrikPanel keeps them hidden, click to show."
 msgstr ""
 
-#: brikpanel.php:3741
+#: brikpanel.php:3753
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5154
 #: front-end/navigation/brikpanel-nav-customizer.php:908
 #: front-end/returns/brikpanel-returns-admin.php:375
@@ -917,10 +917,10 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:331
 #: front-end/vendors/class-brikpanel-vendors.php:298
 #: front-end/vendors/class-brikpanel-vendors.php:585
-#: includes/brikpanel-enqueue.php:1252
-#: includes/brikpanel-enqueue.php:2153
-#: includes/brikpanel-enqueue.php:2293
-#: includes/brikpanel-enqueue.php:3643
+#: includes/brikpanel-enqueue.php:1263
+#: includes/brikpanel-enqueue.php:2164
+#: includes/brikpanel-enqueue.php:2304
+#: includes/brikpanel-enqueue.php:3654
 msgid "Save"
 msgstr ""
 
@@ -945,8 +945,8 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:2338
 #: front-end/products/brikpanel-product-editor.php:2917
 #: front-end/products/brikpanel-product-editor.php:2946
-#: includes/brikpanel-enqueue.php:3604
-#: includes/brikpanel-enqueue.php:3854
+#: includes/brikpanel-enqueue.php:3615
+#: includes/brikpanel-enqueue.php:3865
 msgid "Add"
 msgstr ""
 
@@ -1141,13 +1141,13 @@ msgstr ""
 #: front-end/expenses/brikpanel-expenses.php:1303
 #: front-end/push/brikpanel-push-admin.php:331
 #: front-end/vendors/class-brikpanel-stock-orders.php:468
-#: includes/brikpanel-enqueue.php:1314
-#: includes/brikpanel-enqueue.php:1436
-#: includes/brikpanel-enqueue.php:2889
-#: includes/brikpanel-enqueue.php:3622
-#: includes/brikpanel-enqueue.php:3684
-#: includes/brikpanel-enqueue.php:4028
-#: includes/brikpanel-enqueue.php:4076
+#: includes/brikpanel-enqueue.php:1325
+#: includes/brikpanel-enqueue.php:1447
+#: includes/brikpanel-enqueue.php:2900
+#: includes/brikpanel-enqueue.php:3633
+#: includes/brikpanel-enqueue.php:3695
+#: includes/brikpanel-enqueue.php:4039
+#: includes/brikpanel-enqueue.php:4087
 msgid "Remove"
 msgstr ""
 
@@ -1476,7 +1476,7 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:99
 #: front-end/products/brikpanel-products-list.php:2660
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:248
-#: includes/brikpanel-enqueue.php:1278
+#: includes/brikpanel-enqueue.php:1289
 msgid "Date"
 msgstr ""
 
@@ -2249,7 +2249,7 @@ msgstr[1] ""
 
 #. translators: %s: number of images.
 #: front-end/brikcontrol/checks/class-brikpanel-brikcontrol-image-health-check.php:1465
-#: includes/brikpanel-enqueue.php:3574
+#: includes/brikpanel-enqueue.php:3585
 #, php-format
 msgid "%s image"
 msgid_plural "%s images"
@@ -2423,7 +2423,7 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:100
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:120
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:365
-#: includes/brikpanel-enqueue.php:2773
+#: includes/brikpanel-enqueue.php:2784
 msgid "Product ID"
 msgstr ""
 
@@ -2446,7 +2446,7 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:472
 #: front-end/vendors/class-brikpanel-vendors.php:505
 #: includes/brikpanel-enqueue.php:646
-#: includes/brikpanel-enqueue.php:3729
+#: includes/brikpanel-enqueue.php:3740
 #: includes/brikpanel-store-summary.php:1368
 #: includes/brikpanel-store-summary.php:1371
 #: includes/brikpanel-store-summary.php:1409
@@ -2713,8 +2713,8 @@ msgstr ""
 #: front-end/brikcontrol/views/partials/unused-images-card.php:205
 #: front-end/brikcontrol/views/partials/unused-images-card.php:208
 #: front-end/products/brikpanel-products-list.php:2753
-#: includes/brikpanel-enqueue.php:2759
-#: includes/brikpanel-enqueue.php:4002
+#: includes/brikpanel-enqueue.php:2770
+#: includes/brikpanel-enqueue.php:4013
 msgid "Delete permanently"
 msgstr ""
 
@@ -2742,14 +2742,14 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-vendors.php:295
 #: front-end/vendors/class-brikpanel-vendors.php:582
 #: includes/brikpanel-enqueue.php:181
-#: includes/brikpanel-enqueue.php:1253
-#: includes/brikpanel-enqueue.php:1439
-#: includes/brikpanel-enqueue.php:2420
-#: includes/brikpanel-enqueue.php:2525
-#: includes/brikpanel-enqueue.php:2832
-#: includes/brikpanel-enqueue.php:2846
-#: includes/brikpanel-enqueue.php:3532
-#: includes/brikpanel-enqueue.php:3831
+#: includes/brikpanel-enqueue.php:1264
+#: includes/brikpanel-enqueue.php:1450
+#: includes/brikpanel-enqueue.php:2431
+#: includes/brikpanel-enqueue.php:2536
+#: includes/brikpanel-enqueue.php:2843
+#: includes/brikpanel-enqueue.php:2857
+#: includes/brikpanel-enqueue.php:3543
+#: includes/brikpanel-enqueue.php:3842
 #: includes/cron/class-brikpanel-cron-page.php:202
 msgid "Cancel"
 msgstr ""
@@ -2811,8 +2811,8 @@ msgstr ""
 #: front-end/orders/brikpanel-order-tracking.php:614
 #: front-end/orders/brikpanel-orders.php:3669
 #: includes/brikpanel-enqueue.php:722
-#: includes/brikpanel-enqueue.php:1438
-#: includes/brikpanel-enqueue.php:2155
+#: includes/brikpanel-enqueue.php:1449
+#: includes/brikpanel-enqueue.php:2166
 msgid "Saving…"
 msgstr ""
 
@@ -3041,7 +3041,7 @@ msgstr ""
 #. translators: %s: the site's domain, e.g. shop.example.com
 #: front-end/brikcontrol/views/partials/check-card.php:113
 #: front-end/brikcontrol/views/partials/check-card.php:405
-#: front-end/push/brikpanel-pwa-entry.php:242
+#: front-end/push/brikpanel-pwa-entry.php:274
 #: front-end/search/brikpanel-search.php:347
 #: front-end/vendors/class-brikpanel-stock-orders.php:264
 msgid "Open"
@@ -3074,8 +3074,8 @@ msgstr ""
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5328
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5384
 #: front-end/orders/brikpanel-order-print.php:1550
-#: includes/brikpanel-enqueue.php:3688
-#: includes/brikpanel-enqueue.php:3855
+#: includes/brikpanel-enqueue.php:3699
+#: includes/brikpanel-enqueue.php:3866
 msgid "Details"
 msgstr ""
 
@@ -3083,7 +3083,7 @@ msgstr ""
 #: front-end/brikcontrol/views/partials/check-card.php:372
 #: front-end/products/brikpanel-product-editor.php:13425
 #: front-end/products/brikpanel-products-list.php:81
-#: includes/brikpanel-enqueue.php:3745
+#: includes/brikpanel-enqueue.php:3756
 msgid "Image"
 msgstr ""
 
@@ -3096,8 +3096,8 @@ msgid "Largest images (top 10)"
 msgstr ""
 
 #: front-end/brikcontrol/views/partials/check-card.php:373
-#: includes/brikpanel-enqueue.php:1416
-#: includes/brikpanel-enqueue.php:3652
+#: includes/brikpanel-enqueue.php:1427
+#: includes/brikpanel-enqueue.php:3663
 #: includes/brikpanel-store-summary.php:1627
 msgid "Size"
 msgstr ""
@@ -3151,7 +3151,7 @@ msgstr ""
 
 #: front-end/brikcontrol/views/partials/unused-images-card.php:90
 #: front-end/products/brikpanel-products-list.php:2538
-#: includes/brikpanel-enqueue.php:2891
+#: includes/brikpanel-enqueue.php:2902
 msgid "Sort"
 msgstr ""
 
@@ -3176,7 +3176,7 @@ msgstr ""
 #: front-end/brikcontrol/views/partials/unused-images-card.php:108
 #: front-end/brikcontrol/views/partials/unused-images-card.php:157
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5268
-#: includes/brikpanel-enqueue.php:3728
+#: includes/brikpanel-enqueue.php:3739
 msgid "Clear"
 msgstr ""
 
@@ -3184,8 +3184,8 @@ msgstr ""
 #: front-end/brikcontrol/views/partials/unused-images-card.php:203
 #: front-end/coupons/brikpanel-coupons.php:726
 #: front-end/products/brikpanel-products-list.php:2750
-#: includes/brikpanel-enqueue.php:2756
-#: includes/brikpanel-enqueue.php:3999
+#: includes/brikpanel-enqueue.php:2767
+#: includes/brikpanel-enqueue.php:4010
 msgid "Move to trash"
 msgstr ""
 
@@ -3201,8 +3201,8 @@ msgstr[1] ""
 #: front-end/brikcontrol/views/partials/unused-images-card.php:207
 #: front-end/products/brikpanel-product-editor.php:1893
 #: front-end/products/brikpanel-products-list.php:2721
-#: includes/brikpanel-enqueue.php:2757
-#: includes/brikpanel-enqueue.php:4000
+#: includes/brikpanel-enqueue.php:2768
+#: includes/brikpanel-enqueue.php:4011
 msgid "Restore"
 msgstr ""
 
@@ -3250,10 +3250,10 @@ msgstr ""
 #: includes/brikpanel-early-access.php:123
 #: includes/brikpanel-early-access.php:162
 #: includes/brikpanel-enqueue.php:180
-#: includes/brikpanel-enqueue.php:2524
-#: includes/brikpanel-enqueue.php:2905
-#: includes/brikpanel-enqueue.php:3572
-#: includes/brikpanel-fresh-files.php:130
+#: includes/brikpanel-enqueue.php:2535
+#: includes/brikpanel-enqueue.php:2916
+#: includes/brikpanel-enqueue.php:3583
+#: includes/brikpanel-fresh-files.php:127
 #: includes/brikpanel-hooks-api.php:383
 #: includes/brikpanel-net-watch.php:165
 #: includes/cron/class-brikpanel-cron-page.php:177
@@ -3314,14 +3314,14 @@ msgstr ""
 #: front-end/search/brikpanel-search.php:217
 #: front-end/segments/brikpanel-segments.php:1244
 #: front-end/welcome/brikpanel-welcome-intent.php:334
-#: front-end/welcome/brikpanel-welcome-source.php:138
+#: front-end/welcome/brikpanel-welcome-source.php:145
 #: front-end/welcome/brikpanel-welcome.php:232
 #: includes/brikpanel-enqueue.php:576
 #: includes/brikpanel-enqueue.php:649
-#: includes/brikpanel-enqueue.php:1287
-#: includes/brikpanel-enqueue.php:1414
-#: includes/brikpanel-enqueue.php:2292
-#: includes/brikpanel-enqueue.php:2407
+#: includes/brikpanel-enqueue.php:1298
+#: includes/brikpanel-enqueue.php:1425
+#: includes/brikpanel-enqueue.php:2303
+#: includes/brikpanel-enqueue.php:2418
 #: includes/brikpanel-exit-survey.php:112
 #: includes/brikpanel-one-feature.php:227
 #: includes/brikpanel-store-summary.php:892
@@ -3492,14 +3492,14 @@ msgstr ""
 #: front-end/cart-share/brikpanel-cart-share.php:560
 #: front-end/cart-share/brikpanel-cart-share.php:931
 #: front-end/returns/brikpanel-returns-settings.php:252
-#: includes/brikpanel-enqueue.php:2296
+#: includes/brikpanel-enqueue.php:2307
 #: includes/brikpanel-net-watch.php:163
 msgid "Copy"
 msgstr ""
 
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:657
 #: front-end/cart-share/brikpanel-cart-share.php:932
-#: includes/brikpanel-enqueue.php:2297
+#: includes/brikpanel-enqueue.php:2308
 #: includes/brikpanel-hooks-api.php:790
 msgid "Copied!"
 msgstr ""
@@ -3543,7 +3543,7 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:2427
 #: front-end/vendors/class-brikpanel-vendors.php:197
 #: front-end/vendors/class-brikpanel-vendors.php:325
-#: includes/brikpanel-enqueue.php:3671
+#: includes/brikpanel-enqueue.php:3682
 msgid "Active"
 msgstr ""
 
@@ -3604,7 +3604,7 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-vendors.php:251
 #: front-end/vendors/class-brikpanel-vendors.php:538
 #: includes/brikpanel-enqueue.php:627
-#: includes/brikpanel-enqueue.php:1281
+#: includes/brikpanel-enqueue.php:1292
 #: includes/brikpanel-store-summary.php:1499
 #: templates/emails/brikpanel-return.php:109
 #: templates/emails/plain/brikpanel-return.php:73
@@ -3635,7 +3635,7 @@ msgstr ""
 #: front-end/segments/brikpanel-segments.php:1241
 #: front-end/vendors/class-brikpanel-vendors.php:255
 #: front-end/vendors/class-brikpanel-vendors.php:542
-#: includes/brikpanel-enqueue.php:1282
+#: includes/brikpanel-enqueue.php:1293
 msgid "Phone"
 msgstr ""
 
@@ -3682,7 +3682,7 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:227
 #: front-end/vendors/class-brikpanel-vendors.php:195
 #: front-end/vendors/class-brikpanel-vendors.php:480
-#: includes/brikpanel-enqueue.php:1279
+#: includes/brikpanel-enqueue.php:1290
 #: includes/brikpanel-store-summary.php:1184
 #: includes/brikpanel-store-summary.php:1823
 #: includes/cron/class-brikpanel-cron-page.php:117
@@ -3722,9 +3722,9 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:5063
 #: front-end/orders/brikpanel-order-export.php:185
 #: includes/brikpanel-enqueue.php:758
-#: includes/brikpanel-enqueue.php:1294
-#: includes/brikpanel-enqueue.php:1407
-#: includes/brikpanel-enqueue.php:2401
+#: includes/brikpanel-enqueue.php:1305
+#: includes/brikpanel-enqueue.php:1418
+#: includes/brikpanel-enqueue.php:2412
 #: includes/brikpanel-store-summary.php:874
 msgid "Today"
 msgstr ""
@@ -3733,8 +3733,8 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:1097
 #: front-end/dashboard/brikpanel-dashboard.php:5065
 #: front-end/orders/brikpanel-order-export.php:187
-#: includes/brikpanel-enqueue.php:1295
-#: includes/brikpanel-enqueue.php:2403
+#: includes/brikpanel-enqueue.php:1306
+#: includes/brikpanel-enqueue.php:2414
 #: includes/brikpanel-store-summary.php:876
 msgid "Last 7 days"
 msgstr ""
@@ -3743,8 +3743,8 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:1098
 #: front-end/dashboard/brikpanel-dashboard.php:5066
 #: front-end/orders/brikpanel-order-export.php:188
-#: includes/brikpanel-enqueue.php:1296
-#: includes/brikpanel-enqueue.php:2404
+#: includes/brikpanel-enqueue.php:1307
+#: includes/brikpanel-enqueue.php:2415
 #: includes/brikpanel-store-summary.php:877
 #: includes/brikpanel-store-summary.php:1662
 #: includes/brikpanel-store-summary.php:4688
@@ -3754,7 +3754,7 @@ msgstr ""
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:1278
 #: front-end/dashboard/brikpanel-dashboard.php:1099
 #: front-end/dashboard/brikpanel-dashboard.php:5067
-#: includes/brikpanel-enqueue.php:1297
+#: includes/brikpanel-enqueue.php:1308
 #: includes/brikpanel-store-summary.php:878
 msgid "Last 90 days"
 msgstr ""
@@ -3845,7 +3845,7 @@ msgstr[1] ""
 #: front-end/products/brikpanel-product-editor.php:1680
 #: front-end/products/brikpanel-products-list.php:2089
 #: front-end/products/brikpanel-products-list.php:2407
-#: includes/brikpanel-enqueue.php:2740
+#: includes/brikpanel-enqueue.php:2751
 #: includes/brikpanel-helpers.php:1817
 #: includes/cron/class-brikpanel-cron-page.php:156
 #: includes/cron/class-brikpanel-cron-page.php:207
@@ -3969,7 +3969,7 @@ msgid "Filter by date range"
 msgstr ""
 
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5258
-#: includes/brikpanel-enqueue.php:2909
+#: includes/brikpanel-enqueue.php:2920
 msgid "Sort by"
 msgstr ""
 
@@ -4025,7 +4025,7 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-vendors.php:332
 #: front-end/vendors/class-brikpanel-vendors.php:488
 #: front-end/vendors/class-brikpanel-vendors.php:512
-#: includes/brikpanel-enqueue.php:1402
+#: includes/brikpanel-enqueue.php:1413
 #: includes/cron/class-brikpanel-cron-page.php:161
 #: includes/cron/class-brikpanel-cron-page.php:180
 #: includes/cron/class-brikpanel-cron-page.php:197
@@ -4060,8 +4060,8 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:466
 #: front-end/vendors/class-brikpanel-vendors.php:316
 #: front-end/vendors/class-brikpanel-vendors.php:602
-#: includes/brikpanel-enqueue.php:1267
-#: includes/brikpanel-enqueue.php:1403
+#: includes/brikpanel-enqueue.php:1278
+#: includes/brikpanel-enqueue.php:1414
 #: includes/cron/class-brikpanel-cron-page.php:196
 msgid "Something went wrong."
 msgstr ""
@@ -4098,7 +4098,7 @@ msgstr ""
 #: front-end/returns/brikpanel-returns-admin.php:404
 #: front-end/returns/brikpanel-returns-admin.php:838
 #: front-end/returns/brikpanel-returns-engine.php:1377
-#: includes/brikpanel-enqueue.php:1277
+#: includes/brikpanel-enqueue.php:1288
 #: templates/emails/brikpanel-return.php:113
 #: templates/emails/plain/brikpanel-return.php:74
 msgid "Order"
@@ -4684,7 +4684,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:1279
 #: front-end/orders/brikpanel-orders.php:844
 #: front-end/orders/brikpanel-orders.php:1113
-#: front-end/welcome/brikpanel-welcome-source.php:158
+#: front-end/welcome/brikpanel-welcome-source.php:165
 #: includes/brikpanel-exit-survey.php:116
 #: includes/brikpanel-module-pages.php:74
 #: includes/brikpanel-one-feature.php:231
@@ -4728,7 +4728,7 @@ msgid "Amount"
 msgstr ""
 
 #: front-end/cart-share/brikpanel-cart-share.php:527
-#: includes/brikpanel-enqueue.php:3991
+#: includes/brikpanel-enqueue.php:4002
 msgid "Create coupon"
 msgstr ""
 
@@ -4782,8 +4782,8 @@ msgstr ""
 
 #: front-end/cart-share/brikpanel-cart-share.php:732
 #: front-end/coupons/brikpanel-coupons.php:1316
-#: includes/brikpanel-enqueue.php:4019
-#: includes/brikpanel-enqueue.php:4093
+#: includes/brikpanel-enqueue.php:4030
+#: includes/brikpanel-enqueue.php:4104
 msgid "Coupon code is required."
 msgstr ""
 
@@ -4797,20 +4797,20 @@ msgid "A coupon with this code already exists."
 msgstr ""
 
 #: front-end/cart-share/brikpanel-cart-share.php:752
-#: includes/brikpanel-enqueue.php:4094
+#: includes/brikpanel-enqueue.php:4105
 msgid "Enter a discount amount."
 msgstr ""
 
 #. translators: %s: the largest percentage, e.g. 100%
 #: front-end/cart-share/brikpanel-cart-share.php:758
-#: includes/brikpanel-enqueue.php:4096
+#: includes/brikpanel-enqueue.php:4107
 #, php-format
 msgid "A percentage discount can be at most %s."
 msgstr ""
 
 #: front-end/cart-share/brikpanel-cart-share.php:774
 #: front-end/cart-share/brikpanel-cart-share.php:778
-#: includes/brikpanel-enqueue.php:4097
+#: includes/brikpanel-enqueue.php:4108
 msgid "The coupon could not be created. Try again."
 msgstr ""
 
@@ -4844,7 +4844,7 @@ msgstr ""
 
 #: front-end/cart-share/brikpanel-cart-share.php:849
 #: front-end/coupons/brikpanel-coupons.php:825
-#: includes/brikpanel-enqueue.php:1305
+#: includes/brikpanel-enqueue.php:1316
 msgid "Free shipping"
 msgstr ""
 
@@ -4980,7 +4980,7 @@ msgid "Fixed product discount"
 msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:673
-#: includes/brikpanel-enqueue.php:4017
+#: includes/brikpanel-enqueue.php:4028
 msgid "Add coupon"
 msgstr ""
 
@@ -4993,7 +4993,7 @@ msgstr ""
 #: front-end/returns/brikpanel-returns-admin.php:287
 #: front-end/vendors/class-brikpanel-stock-orders.php:200
 #: front-end/vendors/class-brikpanel-vendors.php:199
-#: includes/brikpanel-enqueue.php:1293
+#: includes/brikpanel-enqueue.php:1304
 msgid "All"
 msgstr ""
 
@@ -5003,8 +5003,8 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:1671
 #: front-end/products/brikpanel-products-list.php:2085
 #: front-end/products/brikpanel-products-list.php:2402
-#: includes/brikpanel-enqueue.php:2739
-#: includes/brikpanel-enqueue.php:3992
+#: includes/brikpanel-enqueue.php:2750
+#: includes/brikpanel-enqueue.php:4003
 #: includes/brikpanel-helpers.php:1815
 msgid "Published"
 msgstr ""
@@ -5021,8 +5021,8 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:259
 #: front-end/vendors/class-brikpanel-stock-orders.php:1190
 #: front-end/vendors/class-brikpanel-vendors.php:1093
-#: includes/brikpanel-enqueue.php:2741
-#: includes/brikpanel-enqueue.php:3993
+#: includes/brikpanel-enqueue.php:2752
+#: includes/brikpanel-enqueue.php:4004
 #: includes/brikpanel-helpers.php:1819
 #: includes/brikpanel-helpers.php:1829
 msgid "Draft"
@@ -5030,9 +5030,9 @@ msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:701
 #: front-end/products/brikpanel-products-list.php:2429
-#: includes/brikpanel-enqueue.php:2745
-#: includes/brikpanel-enqueue.php:2746
-#: includes/brikpanel-enqueue.php:3994
+#: includes/brikpanel-enqueue.php:2756
+#: includes/brikpanel-enqueue.php:2757
+#: includes/brikpanel-enqueue.php:4005
 #: includes/brikpanel-helpers.php:1826
 msgid "Trash"
 msgstr ""
@@ -5064,7 +5064,7 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:1795
 #: front-end/products/brikpanel-products-list.php:1487
 #: front-end/products/brikpanel-products-list.php:2747
-#: includes/brikpanel-enqueue.php:3642
+#: includes/brikpanel-enqueue.php:3653
 msgid "Publish"
 msgstr ""
 
@@ -5101,7 +5101,7 @@ msgstr ""
 #: front-end/expenses/brikpanel-expenses.php:463
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:130
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:183
-#: includes/brikpanel-enqueue.php:3858
+#: includes/brikpanel-enqueue.php:3869
 msgid "Description"
 msgstr ""
 
@@ -5118,7 +5118,7 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:303
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:369
 #: includes/brikpanel-enqueue.php:575
-#: includes/brikpanel-enqueue.php:2411
+#: includes/brikpanel-enqueue.php:2422
 #: includes/brikpanel-store-summary.php:892
 #: includes/brikpanel-store-summary.php:992
 #: includes/brikpanel-store-summary.php:1097
@@ -5141,7 +5141,7 @@ msgid "Expiry date"
 msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:770
-#: includes/brikpanel-enqueue.php:4018
+#: includes/brikpanel-enqueue.php:4029
 msgid "Edit coupon"
 msgstr ""
 
@@ -5293,7 +5293,7 @@ msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:991
 #: front-end/coupons/brikpanel-coupons.php:995
-#: includes/brikpanel-enqueue.php:2306
+#: includes/brikpanel-enqueue.php:2317
 msgid "Unlimited"
 msgstr ""
 
@@ -5321,9 +5321,9 @@ msgstr ""
 #: front-end/coupons/brikpanel-coupons.php:1042
 #: front-end/customer-analytics/views/panels.php:203
 #: front-end/products/brikpanel-products-list.php:2838
-#: includes/brikpanel-enqueue.php:1437
-#: includes/brikpanel-enqueue.php:2738
-#: includes/brikpanel-enqueue.php:3990
+#: includes/brikpanel-enqueue.php:1448
+#: includes/brikpanel-enqueue.php:2749
+#: includes/brikpanel-enqueue.php:4001
 #: includes/brikpanel-network-access.php:475
 msgid "Save changes"
 msgstr ""
@@ -5360,7 +5360,7 @@ msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:1617
 #: front-end/products/brikpanel-product-editor.php:5139
-#: includes/brikpanel-enqueue.php:3746
+#: includes/brikpanel-enqueue.php:3757
 msgid "Fields from your other plugins"
 msgstr ""
 
@@ -5396,7 +5396,7 @@ msgid "Coupon status changed to %s."
 msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:2004
-#: includes/brikpanel-enqueue.php:3998
+#: includes/brikpanel-enqueue.php:4009
 msgid "Coupon duplicated!"
 msgstr ""
 
@@ -5454,8 +5454,8 @@ msgid "Last refreshed: %s"
 msgstr ""
 
 #: front-end/customer-analytics/brikpanel-customer-analytics.php:175
-#: includes/brikpanel-enqueue.php:1272
-#: includes/brikpanel-enqueue.php:1404
+#: includes/brikpanel-enqueue.php:1283
+#: includes/brikpanel-enqueue.php:1415
 msgid "No customers yet."
 msgstr ""
 
@@ -5514,7 +5514,7 @@ msgstr ""
 #: front-end/customer-analytics/brikpanel-customer-analytics.php:678
 #: front-end/customer-analytics/views/panels.php:85
 #: front-end/customers/views/profile.php:125
-#: includes/brikpanel-enqueue.php:1290
+#: includes/brikpanel-enqueue.php:1301
 #: includes/brikpanel-store-summary.php:769
 msgid "Last order"
 msgstr ""
@@ -5525,7 +5525,7 @@ msgstr ""
 
 #: front-end/customer-analytics/brikpanel-customer-analytics.php:671
 #: front-end/dashboard/brikpanel-dashboard.php:7881
-#: includes/brikpanel-enqueue.php:1291
+#: includes/brikpanel-enqueue.php:1302
 #: includes/brikpanel-store-summary.php:1562
 msgid "Segment"
 msgstr ""
@@ -5638,7 +5638,7 @@ msgstr ""
 #: front-end/segments/brikpanel-segments.php:1206
 #: front-end/sound/brikpanel-sound.php:195
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:424
-#: includes/brikpanel-enqueue.php:1280
+#: includes/brikpanel-enqueue.php:1291
 #: includes/brikpanel-store-summary.php:1499
 msgid "Customer"
 msgstr ""
@@ -5646,7 +5646,7 @@ msgstr ""
 #: front-end/customer-analytics/views/panels.php:83
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:171
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:305
-#: includes/brikpanel-enqueue.php:1289
+#: includes/brikpanel-enqueue.php:1300
 #: includes/brikpanel-store-summary.php:892
 #: includes/brikpanel-store-summary.php:992
 #: includes/brikpanel-store-summary.php:1097
@@ -5657,13 +5657,13 @@ msgid "AOV"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:84
-#: includes/brikpanel-enqueue.php:1413
+#: includes/brikpanel-enqueue.php:1424
 #: includes/brikpanel-store-summary.php:1499
 msgid "LTV"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:86
-#: includes/brikpanel-enqueue.php:1425
+#: includes/brikpanel-enqueue.php:1436
 #: includes/brikpanel-store-summary.php:1499
 msgid "Recency"
 msgstr ""
@@ -5719,33 +5719,33 @@ msgid "Export matrix (CSV)"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:180
-#: includes/brikpanel-enqueue.php:1428
+#: includes/brikpanel-enqueue.php:1439
 msgid "Exclude customers from analytics"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:184
-#: includes/brikpanel-enqueue.php:1429
+#: includes/brikpanel-enqueue.php:1440
 msgid "Pick the accounts you do not want counted as customers, for example a point-of-sale or staff login that places many orders. Their orders still count toward your shop revenue and order totals, but they are left out of the customer list, averages, segments and retention, so the numbers reflect your real customers."
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:187
 #: includes/brikpanel-enqueue.php:805
-#: includes/brikpanel-enqueue.php:1430
+#: includes/brikpanel-enqueue.php:1441
 msgid "People"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:189
-#: includes/brikpanel-enqueue.php:1431
+#: includes/brikpanel-enqueue.php:1442
 msgid "Search by name or email…"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:196
-#: includes/brikpanel-enqueue.php:1434
+#: includes/brikpanel-enqueue.php:1445
 msgid "Roles"
 msgstr ""
 
 #: front-end/customer-analytics/views/panels.php:197
-#: includes/brikpanel-enqueue.php:1435
+#: includes/brikpanel-enqueue.php:1446
 msgid "Everyone with a checked role is excluded too."
 msgstr ""
 
@@ -5770,7 +5770,7 @@ msgstr ""
 #: front-end/welcome/brikpanel-welcome.php:188
 #: front-end/welcome/brikpanel-welcome.php:240
 #: includes/brikpanel-enqueue.php:650
-#: includes/brikpanel-enqueue.php:1406
+#: includes/brikpanel-enqueue.php:1417
 #: includes/brikpanel-module-pages.php:98
 #: includes/brikpanel-store-summary.php:1562
 #: includes/brikpanel-store-summary.php:4705
@@ -5782,8 +5782,8 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:7462
 #: front-end/dashboard/brikpanel-dashboard.php:8080
 #: front-end/search/brikpanel-search.php:1919
-#: includes/brikpanel-enqueue.php:1274
-#: includes/brikpanel-enqueue.php:1405
+#: includes/brikpanel-enqueue.php:1285
+#: includes/brikpanel-enqueue.php:1416
 msgid "Guest"
 msgstr ""
 
@@ -5800,7 +5800,7 @@ msgid "Lifetime value"
 msgstr ""
 
 #: front-end/customers/views/page.php:65
-#: includes/brikpanel-enqueue.php:1441
+#: includes/brikpanel-enqueue.php:1452
 msgid "Exclude customers"
 msgstr ""
 
@@ -5810,7 +5810,7 @@ msgid "Recompute now"
 msgstr ""
 
 #: front-end/customers/views/page.php:68
-#: includes/brikpanel-enqueue.php:1410
+#: includes/brikpanel-enqueue.php:1421
 msgid "Refreshing…"
 msgstr ""
 
@@ -5831,7 +5831,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: front-end/customers/views/profile.php:65
-#: includes/brikpanel-enqueue.php:1286
+#: includes/brikpanel-enqueue.php:1297
 msgid "Registered"
 msgstr ""
 
@@ -5848,14 +5848,14 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:155
 #: front-end/segments/brikpanel-segments.php:1245
 #: front-end/segments/views/body.php:85
-#: includes/brikpanel-enqueue.php:1276
-#: includes/brikpanel-enqueue.php:1288
+#: includes/brikpanel-enqueue.php:1287
+#: includes/brikpanel-enqueue.php:1299
 msgid "Total spent"
 msgstr ""
 
 #. translators: %s: number of paid orders.
 #: front-end/customers/views/profile.php:101
-#: includes/brikpanel-enqueue.php:2237
+#: includes/brikpanel-enqueue.php:2248
 #, php-format
 msgid "%s paid order"
 msgid_plural "%s paid orders"
@@ -5882,7 +5882,7 @@ msgstr[1] ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:231
 #: front-end/vendors/class-brikpanel-stock-orders.php:440
 #: front-end/vendors/class-brikpanel-vendors.php:484
-#: includes/brikpanel-enqueue.php:1285
+#: includes/brikpanel-enqueue.php:1296
 #: includes/brikpanel-store-summary.php:1774
 #: includes/brikpanel-store-summary.php:2364
 #: includes/brikpanel-store-summary.php:2577
@@ -5903,7 +5903,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: front-end/customers/views/profile.php:169
-#: includes/brikpanel-enqueue.php:1271
+#: includes/brikpanel-enqueue.php:1282
 msgid "No orders yet."
 msgstr ""
 
@@ -5944,12 +5944,12 @@ msgid "Contact"
 msgstr ""
 
 #: front-end/customers/views/profile.php:237
-#: includes/brikpanel-enqueue.php:1283
+#: includes/brikpanel-enqueue.php:1294
 msgid "Location"
 msgstr ""
 
 #: front-end/customers/views/profile.php:241
-#: includes/brikpanel-enqueue.php:1292
+#: includes/brikpanel-enqueue.php:1303
 msgid "Customer since"
 msgstr ""
 
@@ -5970,7 +5970,7 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:1449
 #: front-end/vendors/class-brikpanel-stock-orders.php:438
 #: front-end/vendors/class-brikpanel-vendors.php:330
-#: includes/brikpanel-enqueue.php:3859
+#: includes/brikpanel-enqueue.php:3870
 msgid "Shipping"
 msgstr ""
 
@@ -6029,7 +6029,7 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:222
 #: front-end/products/brikpanel-product-editor.php:2591
 #: front-end/products/brikpanel-products-list.php:2000
-#: includes/brikpanel-enqueue.php:3637
+#: includes/brikpanel-enqueue.php:3648
 #: includes/brikpanel-store-summary.php:2166
 #: includes/brikpanel-store-summary.php:2168
 #: includes/brikpanel-store-summary.php:3280
@@ -6088,7 +6088,7 @@ msgid "Toggle navigation"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:282
-#: includes/brikpanel-fresh-files.php:138
+#: includes/brikpanel-fresh-files.php:135
 msgid "Clearing cache…"
 msgstr ""
 
@@ -6153,40 +6153,40 @@ msgstr ""
 #: front-end/search/brikpanel-search.php:339
 #: front-end/vendors/class-brikpanel-stock-orders.php:194
 #: front-end/vendors/class-brikpanel-vendors.php:191
-#: includes/brikpanel-enqueue.php:2417
-#: includes/brikpanel-enqueue.php:2526
+#: includes/brikpanel-enqueue.php:2428
+#: includes/brikpanel-enqueue.php:2537
 msgid "Search"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:487
 #: front-end/google-sheets/views/page.php:223
-#: includes/brikpanel-enqueue.php:2295
+#: includes/brikpanel-enqueue.php:2306
 msgid "Create"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:493
-#: front-end/dashboard/brikpanel-topbar-items.php:843
+#: front-end/dashboard/brikpanel-topbar-items.php:848
 msgid "New product"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:499
-#: front-end/dashboard/brikpanel-topbar-items.php:844
-#: includes/brikpanel-enqueue.php:2294
+#: front-end/dashboard/brikpanel-topbar-items.php:849
+#: includes/brikpanel-enqueue.php:2305
 msgid "New order"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:505
-#: front-end/dashboard/brikpanel-topbar-items.php:845
+#: front-end/dashboard/brikpanel-topbar-items.php:850
 msgid "New coupon"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:511
-#: front-end/dashboard/brikpanel-topbar-items.php:851
+#: front-end/dashboard/brikpanel-topbar-items.php:856
 msgid "Cart share link"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:517
-#: front-end/dashboard/brikpanel-topbar-items.php:854
+#: front-end/dashboard/brikpanel-topbar-items.php:859
 msgid "New post"
 msgstr ""
 
@@ -6195,7 +6195,7 @@ msgid "Something not working? Ask us for free help"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:552
-#: front-end/dashboard/brikpanel-topbar-items.php:728
+#: front-end/dashboard/brikpanel-topbar-items.php:731
 #: front-end/orders/brikpanel-orders.php:1013
 msgid "Order notifications"
 msgstr ""
@@ -6211,13 +6211,13 @@ msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:586
 #: front-end/dashboard/brikpanel-dashboard.php:3542
-#: includes/brikpanel-enqueue.php:1300
+#: includes/brikpanel-enqueue.php:1311
 msgid "Pending payment"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:590
 #: front-end/dashboard/brikpanel-dashboard.php:3539
-#: includes/brikpanel-enqueue.php:1301
+#: includes/brikpanel-enqueue.php:1312
 msgid "On hold"
 msgstr ""
 
@@ -6225,8 +6225,8 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:2714
 #: front-end/products/brikpanel-products-list.php:2033
 #: front-end/products/brikpanel-products-list.php:2493
-#: includes/brikpanel-enqueue.php:2826
-#: includes/brikpanel-enqueue.php:3625
+#: includes/brikpanel-enqueue.php:2837
+#: includes/brikpanel-enqueue.php:3636
 #: includes/brikpanel-store-summary.php:2868
 msgid "Out of stock"
 msgstr ""
@@ -6277,7 +6277,7 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:1035
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:1036
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:1046
-#: includes/brikpanel-fresh-files.php:137
+#: includes/brikpanel-fresh-files.php:134
 msgid "Clear cache"
 msgstr ""
 
@@ -6343,7 +6343,7 @@ msgid "Pick one or more widgets in \"Include WordPress dashboard widgets\" above
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-widget-access.php:258
-#: front-end/dashboard/brikpanel-topbar-items.php:1143
+#: front-end/dashboard/brikpanel-topbar-items.php:1151
 msgid "Visible to"
 msgstr ""
 
@@ -6352,7 +6352,7 @@ msgid "Who can see this widget"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-widget-access.php:260
-#: front-end/dashboard/brikpanel-topbar-items.php:1145
+#: front-end/dashboard/brikpanel-topbar-items.php:1153
 #: front-end/navigation/brikpanel-nav-customizer.php:2086
 #: front-end/navigation/brikpanel-nav-customizer.php:2519
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:224
@@ -6360,21 +6360,21 @@ msgid "Everyone"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-widget-access.php:261
-#: front-end/dashboard/brikpanel-topbar-items.php:1146
+#: front-end/dashboard/brikpanel-topbar-items.php:1154
 #: front-end/navigation/brikpanel-nav-customizer.php:2087
 #: front-end/navigation/brikpanel-nav-customizer.php:2520
 msgid "Admins only"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-widget-access.php:262
-#: front-end/dashboard/brikpanel-topbar-items.php:1147
+#: front-end/dashboard/brikpanel-topbar-items.php:1155
 #: front-end/navigation/brikpanel-nav-customizer.php:2088
 #: front-end/navigation/brikpanel-nav-customizer.php:2521
 msgid "Specific roles"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-widget-access.php:267
-#: front-end/dashboard/brikpanel-topbar-items.php:1152
+#: front-end/dashboard/brikpanel-topbar-items.php:1160
 #: front-end/navigation/brikpanel-nav-customizer.php:2112
 #: front-end/navigation/brikpanel-nav-customizer.php:2523
 msgid "Hide from these roles"
@@ -6564,7 +6564,7 @@ msgid "Month to date"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard.php:1123
-#: includes/brikpanel-enqueue.php:2405
+#: includes/brikpanel-enqueue.php:2416
 msgid "Date range"
 msgstr ""
 
@@ -6853,7 +6853,7 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:95
 #: front-end/products/brikpanel-products-list.php:2656
 #: front-end/products/brikpanel-section-order.php:213
-#: includes/brikpanel-enqueue.php:3732
+#: includes/brikpanel-enqueue.php:3743
 msgid "Shipping class"
 msgstr ""
 
@@ -7159,8 +7159,8 @@ msgstr[1] ""
 #. translators: %s: number of variations on the product.
 #: front-end/dashboard/brikpanel-dashboard.php:3100
 #: front-end/products/brikpanel-product-editor.php:1830
-#: includes/brikpanel-enqueue.php:2749
-#: includes/brikpanel-enqueue.php:3844
+#: includes/brikpanel-enqueue.php:2760
+#: includes/brikpanel-enqueue.php:3855
 #, php-format
 msgid "%s variation"
 msgid_plural "%s variations"
@@ -7234,8 +7234,8 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-stock-orders.php:1194
 #: front-end/vendors/class-brikpanel-vendors.php:1097
 #: includes/brikpanel-enqueue.php:584
-#: includes/brikpanel-enqueue.php:1303
-#: includes/brikpanel-enqueue.php:2410
+#: includes/brikpanel-enqueue.php:1314
+#: includes/brikpanel-enqueue.php:2421
 #: includes/cron/class-brikpanel-cron-page.php:124
 #: includes/cron/class-brikpanel-cron.php:1238
 msgid "Cancelled"
@@ -7320,7 +7320,7 @@ msgstr ""
 #: front-end/returns/brikpanel-returns-settings.php:43
 #: front-end/returns/brikpanel-returns-settings.php:59
 #: front-end/returns/brikpanel-returns-settings.php:128
-#: includes/brikpanel-enqueue.php:1304
+#: includes/brikpanel-enqueue.php:1315
 #: includes/brikpanel-module-pages.php:518
 msgid "Returns"
 msgstr ""
@@ -7653,7 +7653,7 @@ msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard.php:7790
 #: front-end/dashboard/brikpanel-dashboard.php:7856
-#: includes/brikpanel-enqueue.php:2406
+#: includes/brikpanel-enqueue.php:2417
 msgid "Total orders"
 msgstr ""
 
@@ -7946,80 +7946,84 @@ msgstr ""
 msgid "Could not generate the Excel file. Please try again."
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:702
+#: front-end/dashboard/brikpanel-topbar-items.php:705
 msgid "Sidebar show/hide button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:706
+#: front-end/dashboard/brikpanel-topbar-items.php:709
 msgid "Logo &amp; store name"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:710
+#: front-end/dashboard/brikpanel-topbar-items.php:713
 msgid "Live visitors counter"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:714
+#: front-end/dashboard/brikpanel-topbar-items.php:717
 msgid "Search bar"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:718
+#: front-end/dashboard/brikpanel-topbar-items.php:721
 msgid "Quick create button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:724
+#: front-end/dashboard/brikpanel-topbar-items.php:727
 msgid "Support forum button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:732
+#: front-end/dashboard/brikpanel-topbar-items.php:735
 msgid "Hidden notices bell"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:736
+#: front-end/dashboard/brikpanel-topbar-items.php:739
 msgid "View store button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:740
+#: front-end/dashboard/brikpanel-topbar-items.php:743
 msgid "Custom shortcut button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:744
+#: front-end/dashboard/brikpanel-topbar-items.php:747
 msgid "User menu"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:757
+#: front-end/dashboard/brikpanel-topbar-items.php:760
 msgid "Phone app button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:775
+#: front-end/dashboard/brikpanel-topbar-items.php:762
+msgid "Shows only on phones. Tap it there to add your store as an app and get order notifications."
+msgstr ""
+
+#: front-end/dashboard/brikpanel-topbar-items.php:780
 msgid "Site Kit button"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1134
+#: front-end/dashboard/brikpanel-topbar-items.php:1139
 msgid "Added by a plugin"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1144
+#: front-end/dashboard/brikpanel-topbar-items.php:1152
 msgid "Who can see this control"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1167
+#: front-end/dashboard/brikpanel-topbar-items.php:1175
 msgid "Items in the create menu"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1184
+#: front-end/dashboard/brikpanel-topbar-items.php:1192
 msgid "Set a label and a target, then turn the button on above. The button stays hidden until both are filled in."
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1187
+#: front-end/dashboard/brikpanel-topbar-items.php:1195
 msgid "Button label"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1188
+#: front-end/dashboard/brikpanel-topbar-items.php:1196
 #: front-end/orders/brikpanel-order-export.php:180
 msgid "All orders"
 msgstr ""
 
-#: front-end/dashboard/brikpanel-topbar-items.php:1191
+#: front-end/dashboard/brikpanel-topbar-items.php:1199
 msgid "Button link"
 msgstr ""
 
@@ -8065,7 +8069,7 @@ msgstr ""
 #: front-end/expenses/brikpanel-expenses.php:299
 #: front-end/products/brikpanel-product-editor.php:2432
 #: front-end/products/brikpanel-products-list.php:3053
-#: includes/brikpanel-enqueue.php:2800
+#: includes/brikpanel-enqueue.php:2811
 #: includes/cron/class-brikpanel-cron-page.php:140
 msgid "Apply"
 msgstr ""
@@ -8128,7 +8132,7 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:3543
 #: front-end/products/brikpanel-product-editor.php:3544
 #: front-end/vendors/class-brikpanel-vendors.php:328
-#: includes/brikpanel-enqueue.php:3995
+#: includes/brikpanel-enqueue.php:4006
 msgid "Edit"
 msgstr ""
 
@@ -8386,7 +8390,7 @@ msgstr ""
 #: front-end/order-statuses/brikpanel-status-emails.php:652
 #: front-end/orders/brikpanel-order-whatsapp.php:1171
 #: front-end/segments/views/body.php:71
-#: includes/brikpanel-enqueue.php:2315
+#: includes/brikpanel-enqueue.php:2326
 msgid "Order total"
 msgstr ""
 
@@ -8543,7 +8547,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:1290
 #: front-end/orders/brikpanel-order-print.php:1573
 #: front-end/returns/brikpanel-returns-admin.php:671
-#: includes/brikpanel-enqueue.php:4077
+#: includes/brikpanel-enqueue.php:4088
 #: templates/emails/brikpanel-return.php:77
 msgid "Quantity"
 msgstr ""
@@ -8594,8 +8598,8 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:1971
 #: front-end/products/brikpanel-products-list.php:2651
 #: front-end/vendors/class-brikpanel-vendors.php:508
-#: includes/brikpanel-enqueue.php:2819
-#: includes/brikpanel-enqueue.php:3691
+#: includes/brikpanel-enqueue.php:2830
+#: includes/brikpanel-enqueue.php:3702
 msgid "Price"
 msgstr ""
 
@@ -8608,7 +8612,7 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:2504
 #: front-end/products/brikpanel-product-editor.php:2554
 #: front-end/products/brikpanel-products-list.php:1978
-#: includes/brikpanel-enqueue.php:3692
+#: includes/brikpanel-enqueue.php:3703
 msgid "Sale price"
 msgstr ""
 
@@ -8625,14 +8629,14 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:1442
 #: front-end/products/brikpanel-products-list.php:2654
 #: front-end/vendors/class-brikpanel-vendors.php:506
-#: includes/brikpanel-enqueue.php:2821
-#: includes/brikpanel-enqueue.php:3693
+#: includes/brikpanel-enqueue.php:2832
+#: includes/brikpanel-enqueue.php:3704
 msgid "Stock"
 msgstr ""
 
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:142
 #: front-end/products/brikpanel-product-editor.php:2711
-#: includes/brikpanel-enqueue.php:3695
+#: includes/brikpanel-enqueue.php:3706
 msgid "Stock status"
 msgstr ""
 
@@ -9733,12 +9737,12 @@ msgstr ""
 #: front-end/login/brikpanel-login.php:137
 #: front-end/orders/brikpanel-orders.php:3692
 #: front-end/orders/brikpanel-orders.php:3781
-#: includes/brikpanel-enqueue.php:2150
-#: includes/brikpanel-enqueue.php:2300
-#: includes/brikpanel-enqueue.php:2598
-#: includes/brikpanel-enqueue.php:2735
-#: includes/brikpanel-enqueue.php:3527
-#: includes/brikpanel-enqueue.php:3987
+#: includes/brikpanel-enqueue.php:2161
+#: includes/brikpanel-enqueue.php:2311
+#: includes/brikpanel-enqueue.php:2609
+#: includes/brikpanel-enqueue.php:2746
+#: includes/brikpanel-enqueue.php:3538
+#: includes/brikpanel-enqueue.php:3998
 msgid "An error occurred. Please try again."
 msgstr ""
 
@@ -10204,7 +10208,7 @@ msgid "Customer support"
 msgstr ""
 
 #: front-end/navigation/brikpanel-nav-customizer.php:2395
-#: includes/brikpanel-enqueue.php:3529
+#: includes/brikpanel-enqueue.php:3540
 #: includes/brikpanel-store-summary.php:753
 msgid "URL"
 msgstr ""
@@ -10226,7 +10230,7 @@ msgid "Paste an SVG from Icons8, SVG Repo or anywhere. It overrides the icon cho
 msgstr ""
 
 #: front-end/navigation/brikpanel-nav-customizer.php:2416
-#: includes/brikpanel-enqueue.php:3530
+#: includes/brikpanel-enqueue.php:3541
 msgid "Open in a new tab"
 msgstr ""
 
@@ -10888,8 +10892,8 @@ msgstr ""
 
 #: front-end/orders/brikpanel-order-export.php:1275
 #: front-end/orders/brikpanel-order-print.php:1037
-#: includes/brikpanel-enqueue.php:1302
-#: includes/brikpanel-enqueue.php:2409
+#: includes/brikpanel-enqueue.php:1313
+#: includes/brikpanel-enqueue.php:2420
 msgid "Refunded"
 msgstr ""
 
@@ -11163,7 +11167,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: front-end/orders/brikpanel-order-merge.php:1364
-#: includes/brikpanel-enqueue.php:2425
+#: includes/brikpanel-enqueue.php:2436
 msgid "Select at least two orders to merge."
 msgstr ""
 
@@ -11279,14 +11283,14 @@ msgstr ""
 
 #: front-end/orders/brikpanel-order-print.php:201
 #: front-end/orders/brikpanel-order-print.php:337
-#: includes/brikpanel-enqueue.php:2328
+#: includes/brikpanel-enqueue.php:2339
 msgid "Print order summary"
 msgstr ""
 
 #: front-end/orders/brikpanel-order-print.php:308
 #: front-end/orders/brikpanel-order-print.php:474
 #: front-end/orders/brikpanel-order-print.php:1337
-#: includes/brikpanel-enqueue.php:2327
+#: includes/brikpanel-enqueue.php:2338
 msgctxt "button that prints an order summary"
 msgid "Print"
 msgstr ""
@@ -11444,13 +11448,13 @@ msgstr ""
 
 #. translators: %s: date the order was paid.
 #: front-end/orders/brikpanel-order-quick-view.php:294
-#: includes/brikpanel-enqueue.php:2319
+#: includes/brikpanel-enqueue.php:2330
 #, php-format
 msgid "Paid on %s"
 msgstr ""
 
 #: front-end/orders/brikpanel-order-quick-view.php:296
-#: includes/brikpanel-enqueue.php:2317
+#: includes/brikpanel-enqueue.php:2328
 msgid "Not paid yet"
 msgstr ""
 
@@ -11462,7 +11466,7 @@ msgstr ""
 
 #: front-end/orders/brikpanel-order-quick-view.php:369
 #: front-end/orders/brikpanel-orders.php:3667
-#: includes/brikpanel-enqueue.php:2149
+#: includes/brikpanel-enqueue.php:2160
 msgid "Change status"
 msgstr ""
 
@@ -11543,13 +11547,13 @@ msgstr ""
 
 #: front-end/orders/brikpanel-order-whatsapp.php:818
 #: front-end/orders/brikpanel-order-whatsapp.php:968
-#: includes/brikpanel-enqueue.php:2324
+#: includes/brikpanel-enqueue.php:2335
 msgid "Send the customer a follow-up on WhatsApp"
 msgstr ""
 
 #: front-end/orders/brikpanel-order-whatsapp.php:818
 #: front-end/orders/brikpanel-order-whatsapp.php:963
-#: includes/brikpanel-enqueue.php:2323
+#: includes/brikpanel-enqueue.php:2334
 msgid "Message the customer on WhatsApp"
 msgstr ""
 
@@ -11645,8 +11649,8 @@ msgstr ""
 #: front-end/orders/brikpanel-orders.php:3261
 #: front-end/products/brikpanel-product-editor.php:2607
 #: front-end/products/brikpanel-product-editor.php:2784
-#: includes/brikpanel-enqueue.php:3549
-#: includes/brikpanel-enqueue.php:3866
+#: includes/brikpanel-enqueue.php:3560
+#: includes/brikpanel-enqueue.php:3877
 msgid "None"
 msgstr ""
 
@@ -12360,7 +12364,7 @@ msgid "Build on top of BrikPanel with public hooks and filters. The docs below a
 msgstr ""
 
 #: front-end/orders/brikpanel-orders.php:1114
-#: front-end/welcome/brikpanel-welcome-source.php:162
+#: front-end/welcome/brikpanel-welcome-source.php:169
 #: includes/brikpanel-exit-survey.php:117
 #: includes/brikpanel-one-feature.php:232
 msgid "Login page"
@@ -12432,7 +12436,7 @@ msgstr ""
 #: front-end/returns/brikpanel-returns-admin.php:845
 #: front-end/segments/brikpanel-segments.php:1211
 #: front-end/sound/brikpanel-sound.php:196
-#: includes/brikpanel-enqueue.php:1284
+#: includes/brikpanel-enqueue.php:1295
 msgid "Payment"
 msgstr ""
 
@@ -12441,13 +12445,13 @@ msgid "Add note"
 msgstr ""
 
 #: front-end/orders/brikpanel-orders.php:3676
-#: includes/brikpanel-enqueue.php:2415
+#: includes/brikpanel-enqueue.php:2426
 msgid "Show all"
 msgstr ""
 
 #: front-end/orders/brikpanel-orders.php:3677
 #: includes/brikpanel-enqueue.php:783
-#: includes/brikpanel-enqueue.php:2416
+#: includes/brikpanel-enqueue.php:2427
 msgid "Show less"
 msgstr ""
 
@@ -12484,7 +12488,7 @@ msgid "Adding…"
 msgstr ""
 
 #: front-end/orders/brikpanel-orders.php:3687
-#: includes/brikpanel-enqueue.php:2299
+#: includes/brikpanel-enqueue.php:2310
 msgid "Note added"
 msgstr ""
 
@@ -12671,8 +12675,8 @@ msgid "Text color"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:994
-#: includes/brikpanel-enqueue.php:3528
-#: includes/brikpanel-enqueue.php:3531
+#: includes/brikpanel-enqueue.php:3539
+#: includes/brikpanel-enqueue.php:3542
 msgid "Insert link"
 msgstr ""
 
@@ -12681,8 +12685,8 @@ msgid "Remove link"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1001
-#: includes/brikpanel-enqueue.php:3533
-#: includes/brikpanel-enqueue.php:3560
+#: includes/brikpanel-enqueue.php:3544
+#: includes/brikpanel-enqueue.php:3571
 msgid "Insert image"
 msgstr ""
 
@@ -12708,14 +12712,14 @@ msgid "No shipping class"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1062
-#: includes/brikpanel-enqueue.php:3609
+#: includes/brikpanel-enqueue.php:3620
 msgid "Edit product"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1062
 #: front-end/products/brikpanel-product-editor.php:1837
 #: front-end/products/brikpanel-products-list.php:2378
-#: includes/brikpanel-enqueue.php:3840
+#: includes/brikpanel-enqueue.php:3851
 msgid "Add product"
 msgstr ""
 
@@ -12734,13 +12738,13 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:1376
 #: front-end/products/brikpanel-product-editor.php:2691
 #: front-end/products/brikpanel-products-list.php:2013
-#: includes/brikpanel-enqueue.php:3694
+#: includes/brikpanel-enqueue.php:3705
 msgid "Stock quantity"
 msgstr ""
 
 #. translators: %s: weight unit
 #: front-end/products/brikpanel-product-editor.php:1378
-#: includes/brikpanel-enqueue.php:3736
+#: includes/brikpanel-enqueue.php:3747
 #, php-format
 msgid "Weight (%s)"
 msgstr ""
@@ -12755,14 +12759,14 @@ msgstr ""
 
 #. translators: shown as the publish date of a not-yet-dated product
 #: front-end/products/brikpanel-product-editor.php:1572
-#: includes/brikpanel-enqueue.php:3648
+#: includes/brikpanel-enqueue.php:3659
 msgid "Immediately"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1575
 #: front-end/products/brikpanel-product-editor.php:1580
 #: front-end/products/brikpanel-product-editor.php:1581
-#: includes/brikpanel-enqueue.php:3849
+#: includes/brikpanel-enqueue.php:3860
 msgid "Publish date"
 msgstr ""
 
@@ -12773,39 +12777,39 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:1600
 #: front-end/products/brikpanel-product-editor.php:1848
 #: includes/brikpanel-enqueue.php:298
-#: includes/brikpanel-enqueue.php:2859
-#: includes/brikpanel-enqueue.php:3845
+#: includes/brikpanel-enqueue.php:2870
+#: includes/brikpanel-enqueue.php:3856
 msgid "More actions"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1604
-#: includes/brikpanel-enqueue.php:3610
+#: includes/brikpanel-enqueue.php:3621
 msgid "View product"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1605
-#: includes/brikpanel-enqueue.php:2753
-#: includes/brikpanel-enqueue.php:3613
-#: includes/brikpanel-enqueue.php:3996
+#: includes/brikpanel-enqueue.php:2764
+#: includes/brikpanel-enqueue.php:3624
+#: includes/brikpanel-enqueue.php:4007
 msgid "Duplicate"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1608
-#: includes/brikpanel-enqueue.php:3641
+#: includes/brikpanel-enqueue.php:3652
 msgid "Add new"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1630
-#: includes/brikpanel-enqueue.php:2913
-#: includes/brikpanel-enqueue.php:3563
-#: includes/brikpanel-enqueue.php:3851
+#: includes/brikpanel-enqueue.php:2924
+#: includes/brikpanel-enqueue.php:3574
+#: includes/brikpanel-enqueue.php:3862
 msgid "Featured"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1631
 #: front-end/products/brikpanel-products-list.php:2793
 #: front-end/products/brikpanel-products-list.php:2797
-#: includes/brikpanel-enqueue.php:2774
+#: includes/brikpanel-enqueue.php:2785
 msgid "Mark as featured"
 msgstr ""
 
@@ -12813,7 +12817,7 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:1710
 #: front-end/products/brikpanel-products-list.php:2095
 #: front-end/products/brikpanel-products-list.php:2423
-#: includes/brikpanel-enqueue.php:2742
+#: includes/brikpanel-enqueue.php:2753
 #: includes/brikpanel-helpers.php:1824
 msgid "Private"
 msgstr ""
@@ -12869,46 +12873,46 @@ msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1741
 #: front-end/products/brikpanel-product-editor.php:1748
-#: includes/brikpanel-enqueue.php:3850
+#: includes/brikpanel-enqueue.php:3861
 msgid "Catalog visibility"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1762
 #: front-end/products/brikpanel-product-editor.php:1788
 #: front-end/products/brikpanel-product-editor.php:1793
-#: includes/brikpanel-enqueue.php:3608
+#: includes/brikpanel-enqueue.php:3619
 msgid "Update"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1764
 #: front-end/products/brikpanel-product-editor.php:1783
-#: includes/brikpanel-enqueue.php:3644
+#: includes/brikpanel-enqueue.php:3655
 msgid "Schedule"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1765
-#: includes/brikpanel-enqueue.php:2737
-#: includes/brikpanel-enqueue.php:3526
-#: includes/brikpanel-enqueue.php:3989
+#: includes/brikpanel-enqueue.php:2748
+#: includes/brikpanel-enqueue.php:3537
+#: includes/brikpanel-enqueue.php:4000
 msgid "Saving..."
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1770
 #: front-end/products/brikpanel-product-editor.php:1786
-#: includes/brikpanel-enqueue.php:3646
+#: includes/brikpanel-enqueue.php:3657
 msgid "Submit for review"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1827
 #: front-end/products/brikpanel-product-editor.php:2249
-#: includes/brikpanel-enqueue.php:3842
+#: includes/brikpanel-enqueue.php:3853
 #: includes/brikpanel-helpers.php:1717
 #: includes/brikpanel-helpers.php:1727
 msgid "Variable product"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1833
-#: includes/brikpanel-enqueue.php:3841
+#: includes/brikpanel-enqueue.php:3852
 #: includes/brikpanel-helpers.php:1716
 #: includes/brikpanel-helpers.php:1724
 msgid "Simple product"
@@ -12919,8 +12923,8 @@ msgid "Unsaved product"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1894
-#: includes/brikpanel-enqueue.php:2154
-#: includes/brikpanel-enqueue.php:3876
+#: includes/brikpanel-enqueue.php:2165
+#: includes/brikpanel-enqueue.php:3887
 msgid "Discard"
 msgstr ""
 
@@ -12973,7 +12977,7 @@ msgid "A product type added by another plugin."
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:1975
-#: includes/brikpanel-enqueue.php:2912
+#: includes/brikpanel-enqueue.php:2923
 msgid "Product type"
 msgstr ""
 
@@ -13048,27 +13052,27 @@ msgid "Drag & drop images here"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2167
-#: includes/brikpanel-enqueue.php:3564
+#: includes/brikpanel-enqueue.php:3575
 msgid "Add images"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2182
-#: includes/brikpanel-enqueue.php:3755
+#: includes/brikpanel-enqueue.php:3766
 msgid "Product video"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2183
-#: includes/brikpanel-enqueue.php:3789
+#: includes/brikpanel-enqueue.php:3800
 msgid "No video yet"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2185
-#: includes/brikpanel-enqueue.php:3791
+#: includes/brikpanel-enqueue.php:3802
 msgid "Edit video"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2185
-#: includes/brikpanel-enqueue.php:3790
+#: includes/brikpanel-enqueue.php:3801
 msgid "Add video"
 msgstr ""
 
@@ -13130,7 +13134,7 @@ msgid "Use existing or create new attributes"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2306
-#: includes/brikpanel-enqueue.php:3895
+#: includes/brikpanel-enqueue.php:3906
 msgid "Add attribute"
 msgstr ""
 
@@ -13147,7 +13151,7 @@ msgid "No matching attributes"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2333
-#: includes/brikpanel-enqueue.php:3612
+#: includes/brikpanel-enqueue.php:3623
 msgid "or create new"
 msgstr ""
 
@@ -13164,7 +13168,7 @@ msgid "+ Size & Color"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2361
-#: includes/brikpanel-enqueue.php:3892
+#: includes/brikpanel-enqueue.php:3903
 msgid "Generate variations"
 msgstr ""
 
@@ -13173,7 +13177,7 @@ msgid "Add a single variation and pick its combination yourself"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2362
-#: includes/brikpanel-enqueue.php:3893
+#: includes/brikpanel-enqueue.php:3904
 msgid "Add manually"
 msgstr ""
 
@@ -13182,7 +13186,7 @@ msgid "Attributes changed since you generated. Click Generate variations to refr
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2367
-#: includes/brikpanel-enqueue.php:3894
+#: includes/brikpanel-enqueue.php:3905
 msgid "Clear all variations"
 msgstr ""
 
@@ -13201,25 +13205,25 @@ msgid "Sale"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2393
-#: includes/brikpanel-enqueue.php:3701
+#: includes/brikpanel-enqueue.php:3712
 msgctxt "stock quantity that is not counted"
 msgid "Unlimited"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2396
-#: includes/brikpanel-enqueue.php:2809
-#: includes/brikpanel-enqueue.php:3706
+#: includes/brikpanel-enqueue.php:2820
+#: includes/brikpanel-enqueue.php:3717
 msgctxt "stock that variations take from the product"
 msgid "Shared"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2398
-#: includes/brikpanel-enqueue.php:3714
+#: includes/brikpanel-enqueue.php:3725
 msgid "Use the shared stock for every variation"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2399
-#: includes/brikpanel-enqueue.php:3713
+#: includes/brikpanel-enqueue.php:3724
 msgid "Unlimited stock for every variation"
 msgstr ""
 
@@ -13256,7 +13260,7 @@ msgid "Apply to all variations"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2454
-#: includes/brikpanel-enqueue.php:3890
+#: includes/brikpanel-enqueue.php:3901
 msgid "Sort variations"
 msgstr ""
 
@@ -13278,14 +13282,14 @@ msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2468
 #: front-end/products/brikpanel-product-editor.php:2477
-#: includes/brikpanel-enqueue.php:3749
-#: includes/brikpanel-enqueue.php:3891
+#: includes/brikpanel-enqueue.php:3760
+#: includes/brikpanel-enqueue.php:3902
 msgid "Default form values"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2468
 #: front-end/products/brikpanel-product-editor.php:2478
-#: includes/brikpanel-enqueue.php:3750
+#: includes/brikpanel-enqueue.php:3761
 msgid "Choose which options are pre-selected on the product page. Leave blank for no default."
 msgstr ""
 
@@ -13295,12 +13299,12 @@ msgid "Defaults"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2501
-#: includes/brikpanel-enqueue.php:3689
+#: includes/brikpanel-enqueue.php:3700
 msgid "Show all details"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2506
-#: includes/brikpanel-enqueue.php:3638
+#: includes/brikpanel-enqueue.php:3649
 #: includes/brikpanel-store-summary.php:1368
 #: includes/brikpanel-store-summary.php:1409
 #: includes/brikpanel-store-summary.php:2475
@@ -13343,12 +13347,12 @@ msgstr ""
 #: front-end/vendors/class-brikpanel-vendor-product-editor.php:198
 #: front-end/vendors/class-brikpanel-vendor-product-editor.php:202
 #: front-end/vendors/class-brikpanel-vendors.php:211
-#: includes/brikpanel-enqueue.php:3743
+#: includes/brikpanel-enqueue.php:3754
 msgid "Supplier"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2620
-#: includes/brikpanel-enqueue.php:3744
+#: includes/brikpanel-enqueue.php:3755
 msgid "Supplier SKU"
 msgstr ""
 
@@ -13365,12 +13369,12 @@ msgid "Manage stock at product level. Turn off to simply mark the product in or 
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2668
-#: includes/brikpanel-enqueue.php:2808
+#: includes/brikpanel-enqueue.php:2819
 msgid "Shared stock"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2668
-#: includes/brikpanel-enqueue.php:2817
+#: includes/brikpanel-enqueue.php:2828
 msgid "All variations sell from one quantity instead of each having its own."
 msgstr ""
 
@@ -13387,45 +13391,45 @@ msgstr ""
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:50
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:137
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:207
-#: includes/brikpanel-enqueue.php:2824
-#: includes/brikpanel-enqueue.php:3696
+#: includes/brikpanel-enqueue.php:2835
+#: includes/brikpanel-enqueue.php:3707
 #: includes/brikpanel-module-pages.php:181
 msgid "Stock history"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2699
-#: includes/brikpanel-enqueue.php:3722
+#: includes/brikpanel-enqueue.php:3733
 msgid "Allow backorders?"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2701
-#: includes/brikpanel-enqueue.php:3723
+#: includes/brikpanel-enqueue.php:3734
 msgid "Do not allow"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2705
-#: includes/brikpanel-enqueue.php:3725
+#: includes/brikpanel-enqueue.php:3736
 msgid "Allow, but notify customer"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2707
-#: includes/brikpanel-enqueue.php:3724
+#: includes/brikpanel-enqueue.php:3735
 msgid "Allow"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2713
 #: front-end/products/brikpanel-products-list.php:2030
 #: front-end/products/brikpanel-products-list.php:2492
-#: includes/brikpanel-enqueue.php:2825
-#: includes/brikpanel-enqueue.php:3624
+#: includes/brikpanel-enqueue.php:2836
+#: includes/brikpanel-enqueue.php:3635
 #: includes/brikpanel-store-summary.php:2867
 msgid "In stock"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2715
 #: front-end/products/brikpanel-products-list.php:2036
-#: includes/brikpanel-enqueue.php:2827
-#: includes/brikpanel-enqueue.php:3626
+#: includes/brikpanel-enqueue.php:2838
+#: includes/brikpanel-enqueue.php:3637
 #: includes/brikpanel-store-summary.php:2869
 msgid "On backorder"
 msgstr ""
@@ -13483,7 +13487,7 @@ msgid "Shipping only"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2788
-#: includes/brikpanel-enqueue.php:3731
+#: includes/brikpanel-enqueue.php:3742
 msgid "Tax class"
 msgstr ""
 
@@ -13500,7 +13504,7 @@ msgid "Limit purchases to one of this product per order."
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2819
-#: includes/brikpanel-enqueue.php:3867
+#: includes/brikpanel-enqueue.php:3878
 msgid "Upsells"
 msgstr ""
 
@@ -13509,7 +13513,7 @@ msgid "Products promoted on the product page as a higher-value alternative."
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2830
-#: includes/brikpanel-enqueue.php:3868
+#: includes/brikpanel-enqueue.php:3879
 msgid "Cross-sells"
 msgstr ""
 
@@ -13544,7 +13548,7 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:2869
 #: front-end/products/brikpanel-products-list.php:2985
 #: front-end/products/brikpanel-section-order.php:205
-#: includes/brikpanel-enqueue.php:2910
+#: includes/brikpanel-enqueue.php:2921
 #: includes/brikpanel-store-summary.php:2475
 #: includes/brikpanel-store-summary.php:3347
 msgid "Category"
@@ -13583,7 +13587,7 @@ msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:2927
 #: front-end/products/brikpanel-section-order.php:206
-#: includes/brikpanel-enqueue.php:2911
+#: includes/brikpanel-enqueue.php:2922
 msgid "Brand"
 msgstr ""
 
@@ -13659,7 +13663,7 @@ msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:3140
 #: front-end/products/brikpanel-product-editor.php:3169
-#: includes/brikpanel-enqueue.php:3615
+#: includes/brikpanel-enqueue.php:3626
 msgid "Product title"
 msgstr ""
 
@@ -13718,7 +13722,7 @@ msgid "SEO analysis"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:3220
-#: includes/brikpanel-enqueue.php:3747
+#: includes/brikpanel-enqueue.php:3758
 msgid "Re-analyze"
 msgstr ""
 
@@ -13972,7 +13976,7 @@ msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:7432
 #: front-end/products/brikpanel-products-list.php:3019
-#: includes/brikpanel-enqueue.php:2496
+#: includes/brikpanel-enqueue.php:2507
 msgid "Attributes"
 msgstr ""
 
@@ -14032,7 +14036,7 @@ msgid "The product was saved, but its video changes could not be stored. Try sav
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:11106
-#: includes/brikpanel-enqueue.php:3518
+#: includes/brikpanel-enqueue.php:3529
 msgid "Product saved!"
 msgstr ""
 
@@ -14074,7 +14078,7 @@ msgid "Copy"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:13322
-#: includes/brikpanel-enqueue.php:2755
+#: includes/brikpanel-enqueue.php:2766
 msgid "Product duplicated!"
 msgstr ""
 
@@ -14091,7 +14095,7 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:13428
 #: front-end/products/brikpanel-products-list.php:89
 #: front-end/products/brikpanel-products-list.php:2647
-#: includes/brikpanel-enqueue.php:3730
+#: includes/brikpanel-enqueue.php:3741
 msgid "GTIN"
 msgstr ""
 
@@ -14118,7 +14122,7 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:1446
 #: front-end/products/brikpanel-products-list.php:2652
 #: front-end/vendors/class-brikpanel-vendors.php:507
-#: includes/brikpanel-enqueue.php:2822
+#: includes/brikpanel-enqueue.php:2833
 #: includes/brikpanel-store-summary.php:3334
 msgid "Cost"
 msgstr ""
@@ -14271,7 +14275,7 @@ msgid "Or type new %s, separated by commas"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2027
-#: includes/brikpanel-enqueue.php:2823
+#: includes/brikpanel-enqueue.php:2834
 msgid "Availability"
 msgstr ""
 
@@ -14300,8 +14304,8 @@ msgid "Bulk update"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2435
-#: includes/brikpanel-enqueue.php:2419
-#: includes/brikpanel-enqueue.php:2862
+#: includes/brikpanel-enqueue.php:2430
+#: includes/brikpanel-enqueue.php:2873
 msgid "Search and filter (F)"
 msgstr ""
 
@@ -14337,13 +14341,13 @@ msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2461
 #: front-end/products/brikpanel-products-list.php:2534
-#: includes/brikpanel-enqueue.php:2897
+#: includes/brikpanel-enqueue.php:2908
 msgid "Custom order"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2471
-#: includes/brikpanel-enqueue.php:2885
-#: includes/brikpanel-enqueue.php:3565
+#: includes/brikpanel-enqueue.php:2896
+#: includes/brikpanel-enqueue.php:3576
 msgid "Select"
 msgstr ""
 
@@ -14377,7 +14381,7 @@ msgid "Not featured"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2523
-#: includes/brikpanel-enqueue.php:2422
+#: includes/brikpanel-enqueue.php:2433
 msgid "Clear filters"
 msgstr ""
 
@@ -14386,26 +14390,26 @@ msgid "Drag products to reorder them in the storefront"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2572
-#: includes/brikpanel-enqueue.php:2870
+#: includes/brikpanel-enqueue.php:2881
 msgid "Plugin columns"
 msgstr ""
 
 #. translators: 1: taxonomy label (e.g. Brand), 2: term name (e.g. Aurora)
 #. translators: 1: a field's name (Upsells), 2: its value.
 #: front-end/products/brikpanel-products-list.php:2594
-#: includes/brikpanel-enqueue.php:2866
-#: includes/brikpanel-enqueue.php:3870
+#: includes/brikpanel-enqueue.php:2877
+#: includes/brikpanel-enqueue.php:3881
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2596
-#: includes/brikpanel-enqueue.php:2867
+#: includes/brikpanel-enqueue.php:2878
 msgid "Remove filter"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2616
-#: includes/brikpanel-enqueue.php:2900
+#: includes/brikpanel-enqueue.php:2911
 msgid "Drag the handle on the left of each row to set the order products appear in your storefront. Changes are saved automatically."
 msgstr ""
 
@@ -14430,7 +14434,7 @@ msgid "Start custom order"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2631
-#: includes/brikpanel-enqueue.php:2892
+#: includes/brikpanel-enqueue.php:2903
 msgid "Done sorting"
 msgstr ""
 
@@ -14443,8 +14447,8 @@ msgid "Position on the storefront when Custom ordering is active. Click a value 
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2710
-#: includes/brikpanel-enqueue.php:2430
-#: includes/brikpanel-enqueue.php:2532
+#: includes/brikpanel-enqueue.php:2441
+#: includes/brikpanel-enqueue.php:2543
 msgid "Bulk actions"
 msgstr ""
 
@@ -14458,13 +14462,13 @@ msgid "Export selected"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2769
-#: includes/brikpanel-enqueue.php:2873
+#: includes/brikpanel-enqueue.php:2884
 msgid "Plugin actions"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2791
 #: front-end/welcome/brikpanel-welcome.php:183
-#: includes/brikpanel-enqueue.php:2752
+#: includes/brikpanel-enqueue.php:2763
 msgid "Quick edit"
 msgstr ""
 
@@ -14504,12 +14508,12 @@ msgid "Variation filter (optional)"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2901
-#: includes/brikpanel-enqueue.php:2802
+#: includes/brikpanel-enqueue.php:2813
 msgid "All products / variations"
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:2906
-#: includes/brikpanel-enqueue.php:2803
+#: includes/brikpanel-enqueue.php:2814
 msgid "Select attribute first"
 msgstr ""
 
@@ -14638,7 +14642,7 @@ msgid "Processing..."
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:3077
-#: includes/brikpanel-enqueue.php:2847
+#: includes/brikpanel-enqueue.php:2858
 #: includes/cron/class-brikpanel-cron-page.php:122
 #: includes/cron/class-brikpanel-cron.php:1231
 msgid "Done"
@@ -14667,7 +14671,7 @@ msgid "Products are numbered newest first, but your theme or another plugin stil
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:3989
-#: includes/brikpanel-enqueue.php:2902
+#: includes/brikpanel-enqueue.php:2913
 msgid "Custom order started. Your store still lists the newest products first until you move one."
 msgstr ""
 
@@ -14688,7 +14692,7 @@ msgid "%d products updated."
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:4484
-#: includes/brikpanel-enqueue.php:2760
+#: includes/brikpanel-enqueue.php:2771
 msgid "Product permanently deleted."
 msgstr ""
 
@@ -14720,7 +14724,7 @@ msgid "No products selected."
 msgstr ""
 
 #: front-end/products/brikpanel-products-list.php:4796
-#: includes/brikpanel-enqueue.php:2793
+#: includes/brikpanel-enqueue.php:2804
 msgid "Please select a category."
 msgstr ""
 
@@ -14732,8 +14736,8 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:4864
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:144
 #: front-end/vendors/class-brikpanel-stock-orders.php:467
-#: includes/brikpanel-enqueue.php:1273
-#: includes/brikpanel-enqueue.php:2734
+#: includes/brikpanel-enqueue.php:1284
+#: includes/brikpanel-enqueue.php:2745
 msgid "No products found."
 msgstr ""
 
@@ -14894,33 +14898,33 @@ msgstr ""
 
 #: front-end/products/video/brikpanel-product-video.php:301
 #: front-end/welcome/brikpanel-welcome-source.php:82
-#: includes/brikpanel-enqueue.php:3762
+#: includes/brikpanel-enqueue.php:3773
 msgid "YouTube"
 msgstr ""
 
 #: front-end/products/video/brikpanel-product-video.php:305
-#: includes/brikpanel-enqueue.php:3763
+#: includes/brikpanel-enqueue.php:3774
 msgid "Vimeo"
 msgstr ""
 
 #: front-end/products/video/brikpanel-product-video.php:309
-#: includes/brikpanel-enqueue.php:3764
+#: includes/brikpanel-enqueue.php:3775
 msgid "Media library"
 msgstr ""
 
 #: front-end/products/video/brikpanel-product-video.php:313
-#: includes/brikpanel-enqueue.php:3765
+#: includes/brikpanel-enqueue.php:3776
 msgid "Video link"
 msgstr ""
 
 #: front-end/products/video/brikpanel-product-video.php:317
-#: includes/brikpanel-enqueue.php:3775
+#: includes/brikpanel-enqueue.php:3786
 msgid "Current video"
 msgstr ""
 
 #. translators: 1: video source (YouTube, Vimeo…), 2: the video link or file name
 #: front-end/products/video/brikpanel-product-video.php:322
-#: includes/brikpanel-enqueue.php:3793
+#: includes/brikpanel-enqueue.php:3804
 #, php-format
 msgctxt "product video source and link"
 msgid "%1$s · %2$s"
@@ -15345,8 +15349,8 @@ msgid "Turn them back on"
 msgstr ""
 
 #: front-end/push/brikpanel-push-admin.php:1035
-#: includes/brikpanel-enqueue.php:3519
-#: includes/brikpanel-enqueue.php:4022
+#: includes/brikpanel-enqueue.php:3530
+#: includes/brikpanel-enqueue.php:4033
 msgid "Turning on…"
 msgstr ""
 
@@ -15460,76 +15464,76 @@ msgstr ""
 msgid "Firefox holds them back until the phone wakes up, and no setting on the phone changes that. For instant order notifications, open BrikPanel in Chrome and turn them on there."
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:339
+#: front-end/push/brikpanel-push.php:344
 msgid "Phone notification"
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:340
+#: front-end/push/brikpanel-push.php:345
 msgid "Sends a new order to the devices that turned on order notifications."
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:347
+#: front-end/push/brikpanel-push.php:352
 msgid "Phone notification, second try"
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:348
+#: front-end/push/brikpanel-push.php:353
 msgid "Sends a notification again after a push service was busy."
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:355
+#: front-end/push/brikpanel-push.php:360
 msgid "Phone notification summary"
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:356
+#: front-end/push/brikpanel-push.php:361
 msgid "After a rush of orders, sends one message with the number of orders that were not announced one by one."
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:363
+#: front-end/push/brikpanel-push.php:368
 msgid "Phone notification check"
 msgstr ""
 
-#: front-end/push/brikpanel-push.php:364
+#: front-end/push/brikpanel-push.php:369
 msgid "Emails a person when their phone stops confirming order notifications."
 msgstr ""
 
 #. translators: %s: the store's name
-#: front-end/push/brikpanel-pwa-entry.php:221
+#: front-end/push/brikpanel-pwa-entry.php:252
 #, php-format
 msgid "Log in: %s"
 msgstr ""
 
-#: front-end/push/brikpanel-pwa-entry.php:232
+#: front-end/push/brikpanel-pwa-entry.php:263
 msgid "Log in to continue"
 msgstr ""
 
-#: front-end/push/brikpanel-pwa-entry.php:233
+#: front-end/push/brikpanel-pwa-entry.php:264
 msgid "The login on this phone has ended. Log in again to open your store panel."
 msgstr ""
 
-#: front-end/push/brikpanel-pwa-entry.php:234
+#: front-end/push/brikpanel-pwa-entry.php:265
 #: front-end/returns/brikpanel-returns-account.php:675
 msgid "Log in"
 msgstr ""
 
-#: front-end/push/brikpanel-pwa-entry.php:236
+#: front-end/push/brikpanel-pwa-entry.php:268
 msgid "My site has its own login address"
 msgstr ""
 
-#: front-end/push/brikpanel-pwa-entry.php:238
+#: front-end/push/brikpanel-pwa-entry.php:270
 msgid "Login page address"
 msgstr ""
 
-#: front-end/push/brikpanel-pwa-entry.php:240
+#: front-end/push/brikpanel-pwa-entry.php:272
 msgid "The address you open to log in, also when a security plugin hides the usual one. This phone remembers it."
 msgstr ""
 
 #. translators: %s: the site's domain, e.g. shop.example.com
-#: front-end/push/brikpanel-pwa-entry.php:241
+#: front-end/push/brikpanel-pwa-entry.php:273
 #, php-format
 msgid "Use an address on %s."
 msgstr ""
 
-#: front-end/push/brikpanel-pwa.php:234
+#: front-end/push/brikpanel-pwa.php:289
 #: front-end/sound/brikpanel-sound.php:191
 msgid "New order!"
 msgstr ""
@@ -15538,7 +15542,7 @@ msgstr ""
 #. translators: %s: number of new orders.
 #: front-end/push/class-brikpanel-push-sender.php:963
 #: front-end/sound/brikpanel-sound.php:207
-#: includes/brikpanel-enqueue.php:2398
+#: includes/brikpanel-enqueue.php:2409
 #, php-format
 msgid "%s new order"
 msgid_plural "%s new orders"
@@ -16791,7 +16795,7 @@ msgid "Results"
 msgstr ""
 
 #: front-end/segments/views/body.php:172
-#: includes/brikpanel-enqueue.php:1275
+#: includes/brikpanel-enqueue.php:1286
 #: includes/brikpanel-store-summary.php:3893
 msgid "Total revenue"
 msgstr ""
@@ -17430,7 +17434,7 @@ msgid "d"
 msgstr ""
 
 #: front-end/vendors/class-brikpanel-vendors.php:327
-#: includes/brikpanel-enqueue.php:2831
+#: includes/brikpanel-enqueue.php:2842
 msgid "View"
 msgstr ""
 
@@ -17779,100 +17783,105 @@ msgstr ""
 msgid "My developer or agency"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:102
-msgid "Social media or a forum"
-msgstr ""
-
+#. translators: an answer to "Where did you first hear about BrikPanel?": the store owner got an email from BrikPanel's developer. "you" is BrikPanel's team.
 #: front-end/welcome/brikpanel-welcome-source.php:104
-msgid "Which site or group? (optional)"
-msgstr ""
-
-#: front-end/welcome/brikpanel-welcome-source.php:107
-msgid "Somewhere else"
+msgid "An email from you"
 msgstr ""
 
 #: front-end/welcome/brikpanel-welcome-source.php:109
+msgid "Social media or a forum"
+msgstr ""
+
+#: front-end/welcome/brikpanel-welcome-source.php:111
+msgid "Which site or group? (optional)"
+msgstr ""
+
+#: front-end/welcome/brikpanel-welcome-source.php:114
+msgid "Somewhere else"
+msgstr ""
+
+#: front-end/welcome/brikpanel-welcome-source.php:116
 msgid "Where? (optional)"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:126
+#: front-end/welcome/brikpanel-welcome-source.php:133
 #: includes/brikpanel-exit-survey.php:110
 msgid "Dashboard and reports"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:130
+#: front-end/welcome/brikpanel-welcome-source.php:137
 #: includes/brikpanel-exit-survey.php:109
 msgid "Abandoned cart recovery"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:134
+#: front-end/welcome/brikpanel-welcome-source.php:141
 msgid "Order export"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:142
+#: front-end/welcome/brikpanel-welcome-source.php:149
 #: includes/brikpanel-exit-survey.php:111
 msgid "Product list and bulk editing"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:146
+#: front-end/welcome/brikpanel-welcome-source.php:153
 #: includes/brikpanel-exit-survey.php:115
 msgid "Stock and suppliers"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:150
+#: front-end/welcome/brikpanel-welcome-source.php:157
 #: includes/brikpanel-exit-survey.php:113
 msgid "Google Sheets sync"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:154
+#: front-end/welcome/brikpanel-welcome-source.php:161
 #: includes/brikpanel-exit-survey.php:114
 msgid "Ad spend and profit"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:166
+#: front-end/welcome/brikpanel-welcome-source.php:173
 #: includes/brikpanel-exit-survey.php:118
 msgctxt "deactivation survey: what BrikPanel was installed for"
 msgid "Something else"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:260
+#: front-end/welcome/brikpanel-welcome-source.php:268
 msgctxt "welcome tour handwritten note"
 msgid "just one tap"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:261
+#: front-end/welcome/brikpanel-welcome-source.php:269
 msgctxt "welcome tour handwritten note"
 msgid "thank you!"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:277
+#: front-end/welcome/brikpanel-welcome-source.php:285
 msgctxt "welcome tour: show the other answers to pick another one"
 msgid "Change"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:282
+#: front-end/welcome/brikpanel-welcome-source.php:290
 msgid "One more, if you like"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:284
+#: front-end/welcome/brikpanel-welcome-source.php:292
 #: front-end/welcome/brikpanel-welcome.php:130
 msgid "Thank you! That helps us a lot."
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:285
+#: front-end/welcome/brikpanel-welcome-source.php:293
 msgid "What will you use BrikPanel for most?"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:298
+#: front-end/welcome/brikpanel-welcome-source.php:306
 msgid "Your note"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:299
+#: front-end/welcome/brikpanel-welcome-source.php:307
 msgctxt "welcome tour note button"
 msgid "Send"
 msgstr ""
 
-#: front-end/welcome/brikpanel-welcome-source.php:303
+#: front-end/welcome/brikpanel-welcome-source.php:311
 msgid "Sent anonymously. No email, no site address."
 msgstr ""
 
@@ -19372,214 +19381,214 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/brikpanel-enqueue.php:845
-#: includes/brikpanel-enqueue.php:4027
-#: includes/brikpanel-enqueue.php:4089
+#: includes/brikpanel-enqueue.php:4038
+#: includes/brikpanel-enqueue.php:4100
 msgid "No matches found."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1250
+#: includes/brikpanel-enqueue.php:1261
 msgid "Save as segment"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1251
+#: includes/brikpanel-enqueue.php:1262
 msgid "Segment name"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1254
+#: includes/brikpanel-enqueue.php:1265
 msgid "Enter a name for the segment."
 msgstr ""
 
 #. translators: %s: name of a saved segment.
-#: includes/brikpanel-enqueue.php:1256
+#: includes/brikpanel-enqueue.php:1267
 #, php-format
 msgid "A saved segment named “%s” already exists. Replace it?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1257
+#: includes/brikpanel-enqueue.php:1268
 msgid "Could not save the segment. Please try again."
 msgstr ""
 
 #. translators: %d: how many saved segments a tab can keep.
-#: includes/brikpanel-enqueue.php:1259
+#: includes/brikpanel-enqueue.php:1270
 #, php-format
 msgid "You can keep up to %d saved segment on this tab. Delete one to save a new one."
 msgid_plural "You can keep up to %d saved segments on this tab. Delete one to save a new one."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:1260
+#: includes/brikpanel-enqueue.php:1271
 msgid "Segment saved."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1261
+#: includes/brikpanel-enqueue.php:1272
 msgid "Segment deleted."
 msgstr ""
 
 #. translators: %s: name of a saved segment.
-#: includes/brikpanel-enqueue.php:1263
+#: includes/brikpanel-enqueue.php:1274
 #, php-format
 msgid "Delete saved segment %s"
 msgstr ""
 
 #. translators: %s: name of a saved segment.
-#: includes/brikpanel-enqueue.php:1265
+#: includes/brikpanel-enqueue.php:1276
 #, php-format
 msgid "Delete the saved segment “%s”? It is removed for everyone who uses Segments."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1266
+#: includes/brikpanel-enqueue.php:1277
 msgid "Could not delete the segment. Please try again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1268
+#: includes/brikpanel-enqueue.php:1279
 msgid "No orders match these filters."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1269
+#: includes/brikpanel-enqueue.php:1280
 msgid "No customers match these filters."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1298
-#: includes/brikpanel-enqueue.php:2408
+#: includes/brikpanel-enqueue.php:1309
+#: includes/brikpanel-enqueue.php:2419
 msgid "Completed"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1299
+#: includes/brikpanel-enqueue.php:1310
 msgid "Processing"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1306
+#: includes/brikpanel-enqueue.php:1317
 msgid "Paid shipping"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1307
+#: includes/brikpanel-enqueue.php:1318
 msgid "High value"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1308
+#: includes/brikpanel-enqueue.php:1319
 msgid "VIP (5+ orders)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1309
+#: includes/brikpanel-enqueue.php:1320
 msgid "New (30 days)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1310
+#: includes/brikpanel-enqueue.php:1321
 msgid "One-time buyers"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1311
+#: includes/brikpanel-enqueue.php:1322
 msgid "Dormant (90+ days)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1312
+#: includes/brikpanel-enqueue.php:1323
 msgid "Repeat buyers"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1313
+#: includes/brikpanel-enqueue.php:1324
 msgid "New today"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1408
+#: includes/brikpanel-enqueue.php:1419
 msgid "1 day"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1409
+#: includes/brikpanel-enqueue.php:1420
 msgctxt "short for days"
 msgid "d"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1411
+#: includes/brikpanel-enqueue.php:1422
 msgid "Customer metrics recomputed"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1412
+#: includes/brikpanel-enqueue.php:1423
 msgid "rows"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1415
+#: includes/brikpanel-enqueue.php:1426
 #: includes/brikpanel-store-summary.php:1627
 #: includes/brikpanel-store-summary.php:3887
 msgid "Cohort"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1417
+#: includes/brikpanel-enqueue.php:1428
 msgid "Not enough order history to build cohorts yet."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1418
+#: includes/brikpanel-enqueue.php:1429
 msgid "Retention appears after customers come back for a second month."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1419
+#: includes/brikpanel-enqueue.php:1430
 msgid "All customers have zero spend so far."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1420
+#: includes/brikpanel-enqueue.php:1431
 msgid "No customers yet. Segments appear after your first customers."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1421
+#: includes/brikpanel-enqueue.php:1432
 msgid "Customers are not scored yet. Use Recompute now to score them."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1422
+#: includes/brikpanel-enqueue.php:1433
 msgid "Customer segments need MySQL 8.0 or MariaDB 10.2 or newer. Your host can upgrade the database."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1423
+#: includes/brikpanel-enqueue.php:1434
 msgid "No customers in this segment."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1424
+#: includes/brikpanel-enqueue.php:1435
 msgid "Avg retention"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1426
+#: includes/brikpanel-enqueue.php:1437
 msgid "Frequency"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1427
+#: includes/brikpanel-enqueue.php:1438
 msgid "Monetary"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1432
+#: includes/brikpanel-enqueue.php:1443
 msgid "No matching users."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1433
+#: includes/brikpanel-enqueue.php:1444
 msgid "No people excluded yet."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1440
+#: includes/brikpanel-enqueue.php:1451
 msgid "Exclusions saved"
 msgstr ""
 
 #. translators: %d: number of excluded accounts
-#: includes/brikpanel-enqueue.php:1443
+#: includes/brikpanel-enqueue.php:1454
 msgid "members"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:1634
+#: includes/brikpanel-enqueue.php:1645
 msgid "You can search orders by customer name, email, phone, order ID, or product SKUs within an order."
 msgstr ""
 
 #. translators: 1: order number, 2: original status label, 3: new status label
-#: includes/brikpanel-enqueue.php:2152
+#: includes/brikpanel-enqueue.php:2163
 #, php-format
 msgid "Order #%1$s: %2$s → %3$s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2298
+#: includes/brikpanel-enqueue.php:2309
 msgid "Address copied to clipboard"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2301
+#: includes/brikpanel-enqueue.php:2312
 msgid "Downloads"
 msgstr ""
 
 #. translators: %s: how many times the file was downloaded.
-#: includes/brikpanel-enqueue.php:2303
+#: includes/brikpanel-enqueue.php:2314
 #, php-format
 msgid "%s download"
 msgid_plural "%s downloads"
@@ -19587,268 +19596,268 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: downloads the customer has left.
-#: includes/brikpanel-enqueue.php:2305
+#: includes/brikpanel-enqueue.php:2316
 #, php-format
 msgid "%s left"
 msgid_plural "%s left"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2307
+#: includes/brikpanel-enqueue.php:2318
 #, php-format
 msgid "Expires %s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2308
+#: includes/brikpanel-enqueue.php:2319
 msgid "Never expires"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2309
+#: includes/brikpanel-enqueue.php:2320
 msgid "Never downloaded"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2310
+#: includes/brikpanel-enqueue.php:2321
 msgid "Order sections"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2311
+#: includes/brikpanel-enqueue.php:2322
 msgctxt "order page tab"
 msgid "Items"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2312
+#: includes/brikpanel-enqueue.php:2323
 msgctxt "order page tab"
 msgid "Customer"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2313
+#: includes/brikpanel-enqueue.php:2324
 msgctxt "order page tab"
 msgid "Notes"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2314
+#: includes/brikpanel-enqueue.php:2325
 msgctxt "order page tab for boxes from other plugins"
 msgid "More"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2316
+#: includes/brikpanel-enqueue.php:2327
 msgctxt "order payment state"
 msgid "Paid"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2320
+#: includes/brikpanel-enqueue.php:2331
 msgid "No customer yet"
 msgstr ""
 
 #. translators: %d: number of orders the customer has placed.
-#: includes/brikpanel-enqueue.php:2322
+#: includes/brikpanel-enqueue.php:2333
 #, php-format
 msgid "Orders: %d"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2325
+#: includes/brikpanel-enqueue.php:2336
 msgid "Download access granted"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2326
+#: includes/brikpanel-enqueue.php:2337
 msgid "Download access revoked"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2400
+#: includes/brikpanel-enqueue.php:2411
 msgctxt "button: reload the orders list to show the new orders"
 msgid "Show"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2402
+#: includes/brikpanel-enqueue.php:2413
 msgid "Last 24 hours"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2412
+#: includes/brikpanel-enqueue.php:2423
 msgid "Marketplaces"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2413
+#: includes/brikpanel-enqueue.php:2424
 msgid "products"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2414
+#: includes/brikpanel-enqueue.php:2425
 msgid "orders"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2418
+#: includes/brikpanel-enqueue.php:2429
 msgid "Searching by"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2421
+#: includes/brikpanel-enqueue.php:2432
 msgid "Filter by"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2423
+#: includes/brikpanel-enqueue.php:2434
 msgid "order tag"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2424
+#: includes/brikpanel-enqueue.php:2435
 msgid "shipping method"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2426
+#: includes/brikpanel-enqueue.php:2437
 msgid "Show order details"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2427
+#: includes/brikpanel-enqueue.php:2438
 msgid "Hide order details"
 msgstr ""
 
 #. translators: %d: number of selected orders.
 #. translators: %d: number of selected items.
 #. translators: %d: number of selected products.
-#: includes/brikpanel-enqueue.php:2429
-#: includes/brikpanel-enqueue.php:2531
-#: includes/brikpanel-enqueue.php:2869
+#: includes/brikpanel-enqueue.php:2440
+#: includes/brikpanel-enqueue.php:2542
+#: includes/brikpanel-enqueue.php:2880
 #, php-format
 msgid "Selected: %d"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2431
+#: includes/brikpanel-enqueue.php:2442
 msgid "Could not save this choice. Please try again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2527
+#: includes/brikpanel-enqueue.php:2538
 msgid "Clear search"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2528
+#: includes/brikpanel-enqueue.php:2539
 msgid "Added."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2529
+#: includes/brikpanel-enqueue.php:2540
 msgid "Attribute added."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2572
+#: includes/brikpanel-enqueue.php:2583
 msgid "Drag onto another category to make it a sub-category"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2573
+#: includes/brikpanel-enqueue.php:2584
 msgid "Drag onto another item to nest it"
 msgstr ""
 
 #. translators: %1$s: category being moved, %2$s: new parent category
-#: includes/brikpanel-enqueue.php:2576
+#: includes/brikpanel-enqueue.php:2587
 #, php-format
 msgid "Move \"%1$s\" as a sub-category of \"%2$s\"?"
 msgstr ""
 
 #. translators: %1$s: item being moved, %2$s: new parent item
-#: includes/brikpanel-enqueue.php:2578
+#: includes/brikpanel-enqueue.php:2589
 #, php-format
 msgid "Move \"%1$s\" under \"%2$s\"?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2580
+#: includes/brikpanel-enqueue.php:2591
 msgid "Show or hide sub-categories"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2581
+#: includes/brikpanel-enqueue.php:2592
 msgid "Show or hide children"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2583
+#: includes/brikpanel-enqueue.php:2594
 msgid "Sub-categories"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2584
+#: includes/brikpanel-enqueue.php:2595
 msgid "Children"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2586
+#: includes/brikpanel-enqueue.php:2597
 msgid "Filter categories"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2587
+#: includes/brikpanel-enqueue.php:2598
 msgid "Filter list"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2589
+#: includes/brikpanel-enqueue.php:2600
 msgid "No categories match your search."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2590
+#: includes/brikpanel-enqueue.php:2601
 msgid "No items match your search."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2591
+#: includes/brikpanel-enqueue.php:2602
 msgid "Drop here to move to the top level"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2592
+#: includes/brikpanel-enqueue.php:2603
 msgid "Expand all"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2593
+#: includes/brikpanel-enqueue.php:2604
 msgid "Collapse all"
 msgstr ""
 
 #. translators: %1$s: number of rows currently shown, %2$s: total number of rows
-#: includes/brikpanel-enqueue.php:2595
+#: includes/brikpanel-enqueue.php:2606
 #, php-format
 msgid "Showing %1$s of %2$s"
 msgstr ""
 
 #. translators: %s: parent category name
-#: includes/brikpanel-enqueue.php:2597
+#: includes/brikpanel-enqueue.php:2608
 #, php-format
 msgid "Parent set to \"%s\""
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2736
-#: includes/brikpanel-enqueue.php:3988
+#: includes/brikpanel-enqueue.php:2747
+#: includes/brikpanel-enqueue.php:3999
 msgid "Saved!"
 msgstr ""
 
 #. translators: product status: sent in for review, waiting for a store manager to publish it.
-#: includes/brikpanel-enqueue.php:2744
+#: includes/brikpanel-enqueue.php:2755
 #: includes/brikpanel-helpers.php:1822
 msgctxt "product status"
 msgid "Pending review"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2747
-#: includes/brikpanel-enqueue.php:4075
+#: includes/brikpanel-enqueue.php:2758
+#: includes/brikpanel-enqueue.php:4086
 msgid "Variable"
 msgstr ""
 
 #. translators: %s: number of variations saved from the price and stock popup.
-#: includes/brikpanel-enqueue.php:2751
+#: includes/brikpanel-enqueue.php:2762
 #, php-format
 msgid "%s variation saved."
 msgid_plural "%s variations saved."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2754
-#: includes/brikpanel-enqueue.php:3614
-#: includes/brikpanel-enqueue.php:3997
+#: includes/brikpanel-enqueue.php:2765
+#: includes/brikpanel-enqueue.php:3625
+#: includes/brikpanel-enqueue.php:4008
 msgid "Duplicating..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2758
+#: includes/brikpanel-enqueue.php:2769
 msgid "Product restored!"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2761
-#: includes/brikpanel-enqueue.php:4003
+#: includes/brikpanel-enqueue.php:2772
+#: includes/brikpanel-enqueue.php:4014
 #, php-format
 msgid "Are you sure you want to trash \"%s\"?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2762
-#: includes/brikpanel-enqueue.php:4004
+#: includes/brikpanel-enqueue.php:2773
+#: includes/brikpanel-enqueue.php:4015
 msgid "Are you sure? This cannot be undone."
 msgstr ""
 
 #. translators: %s: number of selected products.
-#: includes/brikpanel-enqueue.php:2765
+#: includes/brikpanel-enqueue.php:2776
 #, php-format
 msgid "Are you sure you want to update %s product?"
 msgid_plural "Are you sure you want to update %s products?"
@@ -19856,7 +19865,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of selected products.
-#: includes/brikpanel-enqueue.php:2767
+#: includes/brikpanel-enqueue.php:2778
 #, php-format
 msgid "Are you sure you want to trash %s product?"
 msgid_plural "Are you sure you want to trash %s products?"
@@ -19864,32 +19873,32 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of selected products.
-#: includes/brikpanel-enqueue.php:2769
+#: includes/brikpanel-enqueue.php:2780
 #, php-format
 msgid "Are you sure you want to permanently delete %s product? This cannot be undone."
 msgid_plural "Are you sure you want to permanently delete %s products? This cannot be undone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2770
+#: includes/brikpanel-enqueue.php:2781
 msgid "FINAL WARNING: This will permanently delete the selected products. Are you absolutely sure?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2771
-#: includes/brikpanel-enqueue.php:4012
+#: includes/brikpanel-enqueue.php:2782
+#: includes/brikpanel-enqueue.php:4023
 msgid "Click to toggle status"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2772
+#: includes/brikpanel-enqueue.php:2783
 msgid "Click to publish"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2775
+#: includes/brikpanel-enqueue.php:2786
 msgid "Featured. Click to remove."
 msgstr ""
 
 #. translators: 1: products shown, 2: all matching products.
-#: includes/brikpanel-enqueue.php:2777
+#: includes/brikpanel-enqueue.php:2788
 #, php-format
 msgid "Showing %1$s of %2$s product"
 msgid_plural "Showing %1$s of %2$s products"
@@ -19897,159 +19906,159 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: first product on the page, 2: last product on the page, 3: all matching products.
-#: includes/brikpanel-enqueue.php:2779
+#: includes/brikpanel-enqueue.php:2790
 #, php-format
 msgid "Showing %1$s-%2$s of %3$s product"
 msgid_plural "Showing %1$s-%2$s of %3$s products"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2780
+#: includes/brikpanel-enqueue.php:2791
 msgid "Apply this action to the selected products? This cannot be undone."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2781
+#: includes/brikpanel-enqueue.php:2792
 msgid "Apply this action to all products in the selected category? This cannot be undone."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2782
+#: includes/brikpanel-enqueue.php:2793
 msgid "Apply this action to ALL products in the store? This cannot be undone."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2783
+#: includes/brikpanel-enqueue.php:2794
 msgid "Apply this action to all products matching the current filters? This cannot be undone."
 msgstr ""
 
 #. translators: %s: number of products in the filtered list.
-#: includes/brikpanel-enqueue.php:2785
+#: includes/brikpanel-enqueue.php:2796
 #, php-format
 msgid "All products matching the current filters (%s)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2787
+#: includes/brikpanel-enqueue.php:2798
 msgid "Published and scheduled products become drafts and leave the store. Private products and products pending review are not changed."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2788
+#: includes/brikpanel-enqueue.php:2799
 msgid "Drafts and products pending review go live, including drafts that were never on the store. Private and scheduled products are not changed."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2789
+#: includes/brikpanel-enqueue.php:2800
 msgid "Set these products as draft? Customers will not see them until you publish them again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2790
+#: includes/brikpanel-enqueue.php:2801
 msgid "Set all published and scheduled products in the store as draft? Customers will not see them until you publish them again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2791
+#: includes/brikpanel-enqueue.php:2802
 msgid "Publish these products? Drafts that were never on the store go live too."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2792
+#: includes/brikpanel-enqueue.php:2803
 msgid "Publish every draft and every product pending review in the store? Drafts that were never on the store go live too."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2794
+#: includes/brikpanel-enqueue.php:2805
 msgid "No products selected. Select products from the table first."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2795
+#: includes/brikpanel-enqueue.php:2806
 msgid "Please select at least one item to add."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2796
+#: includes/brikpanel-enqueue.php:2807
 msgid "Please select at least one item to remove."
 msgstr ""
 
 #. translators: %s: number of selected products.
-#: includes/brikpanel-enqueue.php:2798
+#: includes/brikpanel-enqueue.php:2809
 #, php-format
 msgid "%s product selected"
 msgid_plural "%s products selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2799
+#: includes/brikpanel-enqueue.php:2810
 msgid "Applying..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2801
+#: includes/brikpanel-enqueue.php:2812
 msgid "Loading attributes..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2804
+#: includes/brikpanel-enqueue.php:2815
 msgid "Stock by variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2812
+#: includes/brikpanel-enqueue.php:2823
 msgid "Variations running low or out of stock"
 msgstr ""
 
 #. translators: 1: a variation, such as "Black / XL". 2: its stock, such as "1 in stock" or "Out of stock".
-#: includes/brikpanel-enqueue.php:2814
+#: includes/brikpanel-enqueue.php:2825
 #, php-format
 msgctxt "a variation, then its stock"
 msgid "%1$s: %2$s"
 msgstr ""
 
 #. translators: %s: how many more variations are sold out or running low.
-#: includes/brikpanel-enqueue.php:2816
+#: includes/brikpanel-enqueue.php:2827
 #, php-format
 msgid "%s more variation needs stock"
 msgid_plural "%s more variations need stock"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2818
+#: includes/brikpanel-enqueue.php:2829
 msgid "Price by variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2820
-#: includes/brikpanel-enqueue.php:2829
+#: includes/brikpanel-enqueue.php:2831
+#: includes/brikpanel-enqueue.php:2840
 msgid "Sale"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2828
+#: includes/brikpanel-enqueue.php:2839
 msgid "0"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2830
+#: includes/brikpanel-enqueue.php:2841
 msgid "No variations found."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2833
+#: includes/brikpanel-enqueue.php:2844
 msgid "Are you sure you want to delete these products?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2834
+#: includes/brikpanel-enqueue.php:2845
 msgid "Are you sure you want to delete ALL products in the store? This is extremely dangerous!"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2835
+#: includes/brikpanel-enqueue.php:2846
 msgid "PERMANENT DELETE. This cannot be undone. Are you absolutely sure?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2836
+#: includes/brikpanel-enqueue.php:2847
 msgid "Preparing..."
 msgstr ""
 
 #. translators: 1: products processed so far, 2: products in the job.
-#: includes/brikpanel-enqueue.php:2838
+#: includes/brikpanel-enqueue.php:2849
 #, php-format
 msgid "%1$s / %2$s processed"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2839
+#: includes/brikpanel-enqueue.php:2850
 msgid "Bulk update in progress"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2840
+#: includes/brikpanel-enqueue.php:2851
 msgid "Bulk delete in progress"
 msgstr ""
 
 #. translators: %s: number of items the bulk job updated.
-#: includes/brikpanel-enqueue.php:2842
+#: includes/brikpanel-enqueue.php:2853
 #, php-format
 msgid "Update complete: %s item."
 msgid_plural "Update complete: %s items."
@@ -20057,56 +20066,56 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of items the bulk job deleted.
-#: includes/brikpanel-enqueue.php:2844
+#: includes/brikpanel-enqueue.php:2855
 #, php-format
 msgid "Delete complete: %s item."
 msgid_plural "Delete complete: %s items."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2845
+#: includes/brikpanel-enqueue.php:2856
 #: includes/cron/class-brikpanel-cron.php:1156
 msgid "Cancelled."
 msgstr ""
 
 #. translators: %s: number of items that failed in the bulk job.
-#: includes/brikpanel-enqueue.php:2849
+#: includes/brikpanel-enqueue.php:2860
 #, php-format
 msgid "%s error occurred."
 msgid_plural "%s errors occurred."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2850
+#: includes/brikpanel-enqueue.php:2861
 msgid "Network error, retrying..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2851
+#: includes/brikpanel-enqueue.php:2862
 msgid "Bulk job failed."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2852
+#: includes/brikpanel-enqueue.php:2863
 msgid "Cancel the running bulk job? Items processed so far will remain changed."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2853
+#: includes/brikpanel-enqueue.php:2864
 msgid "FAST DELETE. This bypasses all plugin hooks and is IRREVERSIBLE. Image files will remain on disk. SEO/search/cache plugins will show stale data until re-indexed. Continue?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2854
+#: includes/brikpanel-enqueue.php:2865
 msgid "Wipe the selected taxonomies (categories/tags/attributes/brands)? This cannot be undone."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2855
+#: includes/brikpanel-enqueue.php:2866
 msgid "Preparing export..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2856
+#: includes/brikpanel-enqueue.php:2867
 msgid "No products selected for export."
 msgstr ""
 
 #. translators: %s: number of further categories the product is in.
-#: includes/brikpanel-enqueue.php:2858
+#: includes/brikpanel-enqueue.php:2869
 #, php-format
 msgid "%s more category"
 msgid_plural "%s more categories"
@@ -20114,33 +20123,33 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many product list filters are set. The search and filter button's accessible name.
-#: includes/brikpanel-enqueue.php:2861
+#: includes/brikpanel-enqueue.php:2872
 #, php-format
 msgid "Filters, %d active"
 msgstr ""
 
 #. translators: 1: a plugin's name, 2: one of its bulk actions. Example: "Yoast SEO: Bulk edit".
-#: includes/brikpanel-enqueue.php:2875
+#: includes/brikpanel-enqueue.php:2886
 #, php-format
 msgctxt "plugin name, then one of its bulk actions"
 msgid "%1$s: %2$s"
 msgstr ""
 
 #. translators: 1: another plugin's bulk action, such as "Send to Slynk", 2: number of selected products.
-#: includes/brikpanel-enqueue.php:2877
+#: includes/brikpanel-enqueue.php:2888
 #, php-format
 msgid "Run “%1$s” on %2$s product?"
 msgid_plural "Run “%1$s” on %2$s products?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2878
+#: includes/brikpanel-enqueue.php:2889
 msgctxt "button that runs another plugin's bulk action"
 msgid "Run"
 msgstr ""
 
 #. translators: 1: another plugin's bulk action, such as "Send to Slynk", 2: number of products it ran on.
-#: includes/brikpanel-enqueue.php:2880
+#: includes/brikpanel-enqueue.php:2891
 #, php-format
 msgid "“%1$s” ran on %2$s product."
 msgid_plural "“%1$s” ran on %2$s products."
@@ -20148,91 +20157,91 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the most products another plugin's bulk action can take at once.
-#: includes/brikpanel-enqueue.php:2882
+#: includes/brikpanel-enqueue.php:2893
 #, php-format
 msgid "Select up to %s product for this action."
 msgid_plural "Select up to %s products for this action."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2884
-#: includes/brikpanel-enqueue.php:3618
+#: includes/brikpanel-enqueue.php:2895
+#: includes/brikpanel-enqueue.php:3629
 msgid "Select downloadable file"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2886
-#: includes/brikpanel-enqueue.php:3619
+#: includes/brikpanel-enqueue.php:2897
+#: includes/brikpanel-enqueue.php:3630
 msgid "No files added yet."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2887
-#: includes/brikpanel-enqueue.php:3620
+#: includes/brikpanel-enqueue.php:2898
+#: includes/brikpanel-enqueue.php:3631
 msgid "File name"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2888
+#: includes/brikpanel-enqueue.php:2899
 msgid "Choose file"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2893
+#: includes/brikpanel-enqueue.php:2904
 msgid "Saving order..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2894
+#: includes/brikpanel-enqueue.php:2905
 msgid "Order saved"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2895
+#: includes/brikpanel-enqueue.php:2906
 msgid "Could not save order. Please try again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2896
-#: includes/brikpanel-enqueue.php:3632
+#: includes/brikpanel-enqueue.php:2907
+#: includes/brikpanel-enqueue.php:3643
 msgid "Drag to reorder"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2901
+#: includes/brikpanel-enqueue.php:2912
 msgid "Starting custom order..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2903
+#: includes/brikpanel-enqueue.php:2914
 msgid "Could not start the custom order. Please try again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2904
+#: includes/brikpanel-enqueue.php:2915
 msgid "Your products already have a saved order. Starting a custom order replaces it with newest first. Continue?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2908
+#: includes/brikpanel-enqueue.php:2919
 msgctxt "button that leaves select mode"
 msgid "Done"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2914
-#: includes/brikpanel-enqueue.php:3599
+#: includes/brikpanel-enqueue.php:2925
+#: includes/brikpanel-enqueue.php:3610
 msgid "Clear all"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2915
+#: includes/brikpanel-enqueue.php:2926
 msgid "Filters"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2916
+#: includes/brikpanel-enqueue.php:2927
 msgid "Show results"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2917
+#: includes/brikpanel-enqueue.php:2928
 msgid "Select products"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2918
+#: includes/brikpanel-enqueue.php:2929
 msgid "Remove from featured"
 msgstr ""
 
 #. translators: %s: units of the product in stock.
 #. translators: %s: units of the variation in stock.
-#: includes/brikpanel-enqueue.php:2920
-#: includes/brikpanel-enqueue.php:3899
+#: includes/brikpanel-enqueue.php:2931
+#: includes/brikpanel-enqueue.php:3910
 #, php-format
 msgid "%s in stock"
 msgid_plural "%s in stock"
@@ -20240,232 +20249,232 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of selected products.
-#: includes/brikpanel-enqueue.php:2922
+#: includes/brikpanel-enqueue.php:2933
 #, php-format
 msgid "%s selected"
 msgid_plural "%s selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2924
+#: includes/brikpanel-enqueue.php:2935
 #: includes/brikpanel-wpml.php:239
 msgid "This is a translation. Its price comes from the original product."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:2925
+#: includes/brikpanel-enqueue.php:2936
 #: includes/brikpanel-wpml.php:240
 msgid "Edit the original"
 msgstr ""
 
 #. translators: %s: a language name, e.g. Finnish. Read out for the small language code after a product name.
-#: includes/brikpanel-enqueue.php:2927
+#: includes/brikpanel-enqueue.php:2938
 #, php-format
 msgid "Language: %s"
 msgstr ""
 
 #. translators: %s: number of WPML translations a bulk price change did not change.
-#: includes/brikpanel-enqueue.php:2929
+#: includes/brikpanel-enqueue.php:2940
 #, php-format
 msgid "%s translation was left as it is: its price comes from the original product."
 msgid_plural "%s translations were left as they are: their price comes from the original product."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:2936
+#: includes/brikpanel-enqueue.php:2947
 msgid "Checking which images are still in use..."
 msgstr ""
 
 #. translators: %s: number of images of the deleted products that were not deleted.
-#: includes/brikpanel-enqueue.php:2938
+#: includes/brikpanel-enqueue.php:2949
 #, php-format
 msgid "%s image was kept because it is still used elsewhere on the site."
 msgid_plural "%s images were kept because they are still used elsewhere on the site."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3520
-#: includes/brikpanel-enqueue.php:4023
+#: includes/brikpanel-enqueue.php:3531
+#: includes/brikpanel-enqueue.php:4034
 msgid "Hiding…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3521
+#: includes/brikpanel-enqueue.php:3532
 msgid "Please fill in the required fields"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3522
+#: includes/brikpanel-enqueue.php:3533
 msgid "Please fill in the product name"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3523
+#: includes/brikpanel-enqueue.php:3534
 msgid "Please fill in the price field"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3525
+#: includes/brikpanel-enqueue.php:3536
 msgid "Add a price here, or the sale price will not be saved."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3534
+#: includes/brikpanel-enqueue.php:3545
 msgid "Image settings"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3535
+#: includes/brikpanel-enqueue.php:3546
 msgid "Choose image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3536
+#: includes/brikpanel-enqueue.php:3547
 msgid "Replace image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3537
+#: includes/brikpanel-enqueue.php:3548
 msgid "No image selected"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3538
+#: includes/brikpanel-enqueue.php:3549
 msgid "Alt text (description)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3539
+#: includes/brikpanel-enqueue.php:3550
 msgid "Describe the image for SEO and accessibility"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3543
+#: includes/brikpanel-enqueue.php:3554
 msgid "Alt text"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3544
+#: includes/brikpanel-enqueue.php:3555
 msgctxt "short button on a product image that opens its alt text"
 msgid "ALT"
 msgstr ""
 
 #. translators: %s: the image's alt text.
-#: includes/brikpanel-enqueue.php:3546
+#: includes/brikpanel-enqueue.php:3557
 #, php-format
 msgid "Alt text: %s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3547
+#: includes/brikpanel-enqueue.php:3558
 msgid "You cannot change this alt text because the image belongs to another user."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3548
+#: includes/brikpanel-enqueue.php:3559
 msgid "Alignment"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3550
+#: includes/brikpanel-enqueue.php:3561
 msgid "Left"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3551
+#: includes/brikpanel-enqueue.php:3562
 msgid "Center"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3552
+#: includes/brikpanel-enqueue.php:3563
 msgid "Right"
 msgstr ""
 
 #. translators: image dimensions in the editor, not apparel size
-#: includes/brikpanel-enqueue.php:3554
+#: includes/brikpanel-enqueue.php:3565
 msgctxt "image dimensions"
 msgid "Size"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3555
+#: includes/brikpanel-enqueue.php:3566
 msgid "Small"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3556
+#: includes/brikpanel-enqueue.php:3567
 msgid "Medium"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3557
+#: includes/brikpanel-enqueue.php:3568
 msgid "Large"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3558
+#: includes/brikpanel-enqueue.php:3569
 msgid "Full"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3559
+#: includes/brikpanel-enqueue.php:3570
 msgid "Open in a lightbox when clicked"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3561
+#: includes/brikpanel-enqueue.php:3572
 msgid "Update image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3562
+#: includes/brikpanel-enqueue.php:3573
 msgid "Please choose an image first."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3566
+#: includes/brikpanel-enqueue.php:3577
 msgid "Select image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3567
+#: includes/brikpanel-enqueue.php:3578
 msgid "Remove image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3569
+#: includes/brikpanel-enqueue.php:3580
 msgid "Remove all images"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3573
+#: includes/brikpanel-enqueue.php:3584
 msgid "Images of this variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3575
+#: includes/brikpanel-enqueue.php:3586
 msgctxt "mark on the first of a variation's images"
 msgid "Main"
 msgstr ""
 
 #. translators: 1: the image's place, 2: how many images the variation has. Read by screen readers.
-#: includes/brikpanel-enqueue.php:3577
+#: includes/brikpanel-enqueue.php:3588
 #, php-format
 msgid "Image %1$s of %2$s. Enter replaces it, the arrow keys move it."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3578
+#: includes/brikpanel-enqueue.php:3589
 msgid "Move this image earlier"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3579
+#: includes/brikpanel-enqueue.php:3590
 msgid "Move this image later"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3580
+#: includes/brikpanel-enqueue.php:3591
 msgid "Drag to change the order. The first one is the variation's main image. Click an image to replace it."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3581
+#: includes/brikpanel-enqueue.php:3592
 msgid "The first one is the variation's main image; the arrows change the order. Tap an image to replace it."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3582
+#: includes/brikpanel-enqueue.php:3593
 msgid "Type and press Enter..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3583
+#: includes/brikpanel-enqueue.php:3594
 msgid "Press Enter to add, or paste a list separated by | or ,"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3584
+#: includes/brikpanel-enqueue.php:3595
 msgid "Could not save: the server did not reply. The request may have timed out or been blocked by a firewall or security plugin. Please try again."
 msgstr ""
 
 #. translators: 1: HTTP status the server returned, e.g. "500 Internal Server Error". 2: first readable line of the server's reply, may be empty.
-#: includes/brikpanel-enqueue.php:3586
+#: includes/brikpanel-enqueue.php:3597
 #, php-format
 msgid "Could not save. The server replied %1$s. %2$s"
 msgstr ""
 
 #. translators: %s: HTTP status code the firewall answered with, e.g. 403.
-#: includes/brikpanel-enqueue.php:3589
+#: includes/brikpanel-enqueue.php:3600
 #, php-format
 msgid "Could not save: your hosting company's firewall blocked the request (%s). This usually happens when a field contains a video or code (iframe, script, svg). Remove it from that field, or ask your hosting company to allow it."
 msgstr ""
 
 #. translators: %s: how many attribute values were pasted in.
-#: includes/brikpanel-enqueue.php:3592
+#: includes/brikpanel-enqueue.php:3603
 #, php-format
 msgid "%s value added"
 msgid_plural "%s values added"
@@ -20473,7 +20482,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: how many tags were pasted in.
-#: includes/brikpanel-enqueue.php:3594
+#: includes/brikpanel-enqueue.php:3605
 #, php-format
 msgid "%s tag added"
 msgid_plural "%s tags added"
@@ -20481,144 +20490,144 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the value the merchant typed.
-#: includes/brikpanel-enqueue.php:3596
+#: includes/brikpanel-enqueue.php:3607
 #, php-format
 msgid "Add “%s”"
 msgstr ""
 
 #. translators: %s: how many attribute values are not on the product yet.
-#: includes/brikpanel-enqueue.php:3598
+#: includes/brikpanel-enqueue.php:3609
 #, php-format
 msgid "Select all (%s)"
 msgstr ""
 
 #. translators: %s: attribute name, e.g. "Any Color".
 #. translators: %s is the attribute name, a variation slot that matches every value of it, e.g. "Any Color"
-#: includes/brikpanel-enqueue.php:3601
-#: includes/brikpanel-enqueue.php:3673
+#: includes/brikpanel-enqueue.php:3612
+#: includes/brikpanel-enqueue.php:3684
 #, php-format
 msgid "Any %s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3602
+#: includes/brikpanel-enqueue.php:3613
 msgid "Another variation already uses this combination."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3603
+#: includes/brikpanel-enqueue.php:3614
 msgid "Attribute name (e.g.: Material)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3605
+#: includes/brikpanel-enqueue.php:3616
 msgid "Category added"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3606
+#: includes/brikpanel-enqueue.php:3617
 msgid "Brand added"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3607
+#: includes/brikpanel-enqueue.php:3618
 msgid "This field is required"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3611
+#: includes/brikpanel-enqueue.php:3622
 msgid "Select existing attribute..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3616
+#: includes/brikpanel-enqueue.php:3627
 msgid "Select images"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3617
+#: includes/brikpanel-enqueue.php:3628
 msgid "Auto-saved"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3621
+#: includes/brikpanel-enqueue.php:3632
 msgid "Choose from media library"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3623
+#: includes/brikpanel-enqueue.php:3634
 msgid "Type and press Enter to add a tag..."
 msgstr ""
 
 #. translators: date input hint, must stay a 4-2-2 digit mask
-#: includes/brikpanel-enqueue.php:3628
+#: includes/brikpanel-enqueue.php:3639
 msgid "YYYY-MM-DD"
 msgstr ""
 
 #. translators: %s is the maximum number of variations
-#: includes/brikpanel-enqueue.php:3630
+#: includes/brikpanel-enqueue.php:3641
 #, php-format
 msgid "That combination would create more than %s variation. Reduce the number of attribute values, then try again."
 msgid_plural "That combination would create more than %s variations. Reduce the number of attribute values, then try again."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3631
+#: includes/brikpanel-enqueue.php:3642
 msgid "Could not load extra variation fields. Saving still works."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3633
+#: includes/brikpanel-enqueue.php:3644
 msgid "Drag to reorder. This is the order shoppers see on the product page."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3634
+#: includes/brikpanel-enqueue.php:3645
 msgid "Value order updated. Save the product to keep it."
 msgstr ""
 
 #. translators: %s is the attribute name, e.g. "Pack Size"
-#: includes/brikpanel-enqueue.php:3636
+#: includes/brikpanel-enqueue.php:3647
 #, php-format
 msgid "“%s” is set to sort its values automatically, so this order will not show on the product page. Change it to “Custom ordering” under Products → Attributes."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3639
+#: includes/brikpanel-enqueue.php:3650
 msgid "(parent)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3640
+#: includes/brikpanel-enqueue.php:3651
 #, php-format
 msgid "(parent: %s)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3649
+#: includes/brikpanel-enqueue.php:3660
 msgid "Schedule start"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3650
+#: includes/brikpanel-enqueue.php:3661
 msgid "Schedule end"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3651
+#: includes/brikpanel-enqueue.php:3662
 msgid "Optional. Leave empty to keep the sale active indefinitely."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3653
+#: includes/brikpanel-enqueue.php:3664
 msgid "Color"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3654
+#: includes/brikpanel-enqueue.php:3665
 msgid "Use for variations"
 msgstr ""
 
 #. translators: per-attribute switch — whether the attribute appears in the storefront's Additional information table
-#: includes/brikpanel-enqueue.php:3656
+#: includes/brikpanel-enqueue.php:3667
 msgid "Show on product page"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3657
+#: includes/brikpanel-enqueue.php:3668
 msgid "Switch on “Use for variations” for at least one attribute, then add its values."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3658
+#: includes/brikpanel-enqueue.php:3669
 msgid "Delete variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3659
+#: includes/brikpanel-enqueue.php:3670
 msgid "Delete this variation? This change is applied when you save the product."
 msgstr ""
 
 #. translators: %s is the number of variations that will be deleted
-#: includes/brikpanel-enqueue.php:3661
+#: includes/brikpanel-enqueue.php:3672
 #, php-format
 msgid "Delete the %s variation? It is removed immediately and this cannot be undone. The product stays a variable product and its attributes are kept."
 msgid_plural "Delete all %s variations? They are removed immediately and this cannot be undone. The product stays a variable product and its attributes are kept."
@@ -20626,19 +20635,19 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s is the number of variations that will be deleted
-#: includes/brikpanel-enqueue.php:3663
+#: includes/brikpanel-enqueue.php:3674
 #, php-format
 msgid "This product has %s variation. Changing it to a simple product deletes it permanently and this cannot be undone."
 msgid_plural "This product has %s variations. Changing it to a simple product deletes them permanently and this cannot be undone."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3664
+#: includes/brikpanel-enqueue.php:3675
 msgid "Deleting…"
 msgstr ""
 
 #. translators: %s is how many variations are still waiting to be deleted
-#: includes/brikpanel-enqueue.php:3666
+#: includes/brikpanel-enqueue.php:3677
 #, php-format
 msgid "Deleting… %s left"
 msgid_plural "Deleting… %s left"
@@ -20646,600 +20655,600 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s is the number of variations that were deleted
-#: includes/brikpanel-enqueue.php:3668
+#: includes/brikpanel-enqueue.php:3679
 #, php-format
 msgid "%s variation deleted."
 msgid_plural "%s variations deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3669
+#: includes/brikpanel-enqueue.php:3680
 msgid "Variation list cleared."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3670
+#: includes/brikpanel-enqueue.php:3681
 msgid "Could not delete the variations. Please try again."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3674
+#: includes/brikpanel-enqueue.php:3685
 msgid "Drag to reorder this variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3675
+#: includes/brikpanel-enqueue.php:3686
 msgid "Order updated. Save the product to keep it."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3676
+#: includes/brikpanel-enqueue.php:3687
 msgid "Choose how to sort the variations first."
 msgstr ""
 
 #. translators: %s is the number of variations just added to the list
-#: includes/brikpanel-enqueue.php:3678
+#: includes/brikpanel-enqueue.php:3689
 #, php-format
 msgid "%s new variation added at the end of the list."
 msgid_plural "%s new variations added at the end of the list."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3679
+#: includes/brikpanel-enqueue.php:3690
 msgid "No new combinations to add. Every variation already exists."
 msgstr ""
 
 #. translators: %s is the number of variations whose combination no longer exists
-#: includes/brikpanel-enqueue.php:3681
+#: includes/brikpanel-enqueue.php:3692
 #, php-format
 msgid "%s variation no longer matches your attribute values. It is marked in the list and kept until you delete it."
 msgid_plural "%s variations no longer match your attribute values. They are marked in the list and kept until you delete them."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3682
+#: includes/brikpanel-enqueue.php:3693
 msgid "Not in your attributes"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3683
+#: includes/brikpanel-enqueue.php:3694
 msgid "This combination is no longer among your attribute values."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3685
+#: includes/brikpanel-enqueue.php:3696
 msgid "More fields"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3690
+#: includes/brikpanel-enqueue.php:3701
 msgid "Hide all details"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3697
+#: includes/brikpanel-enqueue.php:3708
 msgid "See the changes"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3700
+#: includes/brikpanel-enqueue.php:3711
 msgid "Track stock quantity for this variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3702
+#: includes/brikpanel-enqueue.php:3713
 msgid "Unlimited stock (do not count)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3707
+#: includes/brikpanel-enqueue.php:3718
 msgid "Use the shared stock"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3710
+#: includes/brikpanel-enqueue.php:3721
 msgid "Pack size"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3711
+#: includes/brikpanel-enqueue.php:3722
 msgid "Units one sale of this variation takes from the shared stock"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3716
+#: includes/brikpanel-enqueue.php:3727
 msgid "Add the product SKU first."
 msgstr ""
 
 #. translators: %s: number of variations that got a SKU.
-#: includes/brikpanel-enqueue.php:3718
+#: includes/brikpanel-enqueue.php:3729
 #, php-format
 msgid "%s variation SKU added"
 msgid_plural "%s variation SKUs added"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3719
+#: includes/brikpanel-enqueue.php:3730
 msgid "Every variation already has a SKU."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3726
+#: includes/brikpanel-enqueue.php:3737
 msgid "Sale start"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3727
+#: includes/brikpanel-enqueue.php:3738
 msgid "Sale end"
 msgstr ""
 
 #. translators: %s: dimension unit, e.g. cm
-#: includes/brikpanel-enqueue.php:3738
+#: includes/brikpanel-enqueue.php:3749
 #, php-format
 msgid "Length (%s)"
 msgstr ""
 
 #. translators: %s: dimension unit, e.g. cm
-#: includes/brikpanel-enqueue.php:3740
+#: includes/brikpanel-enqueue.php:3751
 #, php-format
 msgid "Width (%s)"
 msgstr ""
 
 #. translators: %s: dimension unit, e.g. cm
-#: includes/brikpanel-enqueue.php:3742
+#: includes/brikpanel-enqueue.php:3753
 #, php-format
 msgid "Height (%s)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3748
+#: includes/brikpanel-enqueue.php:3759
 msgid "Analyzing..."
 msgstr ""
 
 #. translators: %s is the attribute name, e.g. "No default Color…"
-#: includes/brikpanel-enqueue.php:3752
+#: includes/brikpanel-enqueue.php:3763
 #, php-format
 msgid "No default %s…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3754
+#: includes/brikpanel-enqueue.php:3765
 msgid "Video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3756
+#: includes/brikpanel-enqueue.php:3767
 msgid "Video for this image"
 msgstr ""
 
 #. translators: %s: theme or plugin name, e.g. WoodMart
-#: includes/brikpanel-enqueue.php:3758
+#: includes/brikpanel-enqueue.php:3769
 #, php-format
 msgid "Plays in the product gallery. Shown by %s."
 msgstr ""
 
 #. translators: %s: theme or plugin name, e.g. Flatsome
-#: includes/brikpanel-enqueue.php:3760
+#: includes/brikpanel-enqueue.php:3771
 #, php-format
 msgid "Plays on the product page. Shown by %s."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3761
+#: includes/brikpanel-enqueue.php:3772
 msgid "Video source"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3766
+#: includes/brikpanel-enqueue.php:3777
 msgid "Link to the video file"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3767
+#: includes/brikpanel-enqueue.php:3778
 msgid "https://example.com/video.mp4"
 msgstr ""
 
 #. translators: %s: list of file types, e.g. "mp4, webm"
-#: includes/brikpanel-enqueue.php:3769
+#: includes/brikpanel-enqueue.php:3780
 #, php-format
 msgid "Supported files: %s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3770
+#: includes/brikpanel-enqueue.php:3781
 msgid "This is not a YouTube video link."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3771
+#: includes/brikpanel-enqueue.php:3782
 msgid "This is not a Vimeo video link, like https://vimeo.com/123456789."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3772
+#: includes/brikpanel-enqueue.php:3783
 msgid "This link does not point to a supported video file."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3773
+#: includes/brikpanel-enqueue.php:3784
 msgid "Choose a video file in a supported format."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3774
+#: includes/brikpanel-enqueue.php:3785
 msgid "Enter the size as width x height, for example 900x900."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3776
+#: includes/brikpanel-enqueue.php:3787
 msgid "This video was set up outside BrikPanel. It stays as it is unless you choose a new source."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3777
+#: includes/brikpanel-enqueue.php:3788
 msgid "Add a video to this image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3778
+#: includes/brikpanel-enqueue.php:3789
 msgid "Edit the video of this image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3779
+#: includes/brikpanel-enqueue.php:3790
 msgid "Add a video to this variation image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3780
+#: includes/brikpanel-enqueue.php:3791
 msgid "Edit the video of this variation image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3781
+#: includes/brikpanel-enqueue.php:3792
 msgid "The video is saved on the image itself, so it also plays wherever this image is used."
 msgstr ""
 
 #. translators: %s: theme or plugin name, e.g. CommerceKit
-#: includes/brikpanel-enqueue.php:3783
+#: includes/brikpanel-enqueue.php:3794
 #, php-format
 msgid "%s plays videos on gallery images only. You can remove this one."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3784
+#: includes/brikpanel-enqueue.php:3795
 msgid "On the product page this plays when the variation also has its own gallery."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3785
+#: includes/brikpanel-enqueue.php:3796
 msgid "You cannot change this video because the image belongs to another user."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3786
+#: includes/brikpanel-enqueue.php:3797
 msgid "This image shows a 360° view. Adding a video replaces it on the product page."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3787
+#: includes/brikpanel-enqueue.php:3798
 msgid "Product video set"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3788
+#: includes/brikpanel-enqueue.php:3799
 msgid "Product video removed"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3794
+#: includes/brikpanel-enqueue.php:3805
 msgid "Play automatically (muted)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3795
+#: includes/brikpanel-enqueue.php:3806
 msgctxt "video player style"
 msgid "Player"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3796
+#: includes/brikpanel-enqueue.php:3807
 msgctxt "video player style"
 msgid "Simple"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3797
+#: includes/brikpanel-enqueue.php:3808
 msgctxt "video player style"
 msgid "Standard"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3798
+#: includes/brikpanel-enqueue.php:3809
 msgid "Video size"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3799
+#: includes/brikpanel-enqueue.php:3810
 msgctxt "video size"
 msgid "Fit"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3800
+#: includes/brikpanel-enqueue.php:3811
 msgctxt "video size"
 msgid "Fill"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3801
+#: includes/brikpanel-enqueue.php:3812
 msgid "Show the player instead of the image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3802
+#: includes/brikpanel-enqueue.php:3813
 msgctxt "video sound"
 msgid "Sound"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3803
+#: includes/brikpanel-enqueue.php:3814
 msgctxt "video sound"
 msgid "On"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3804
+#: includes/brikpanel-enqueue.php:3815
 msgctxt "video sound"
 msgid "Muted"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3805
+#: includes/brikpanel-enqueue.php:3816
 msgid "Hide labels and buttons while the video plays"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3806
+#: includes/brikpanel-enqueue.php:3817
 msgid "Show the image again when the pointer leaves"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3807
+#: includes/brikpanel-enqueue.php:3818
 msgid "Where to show it"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3808
+#: includes/brikpanel-enqueue.php:3819
 msgid "Button (lightbox)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3809
+#: includes/brikpanel-enqueue.php:3820
 msgid "Product tab"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3810
+#: includes/brikpanel-enqueue.php:3821
 msgid "Lightbox size"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3811
+#: includes/brikpanel-enqueue.php:3822
 msgctxt "product video display"
 msgid "Display"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3812
+#: includes/brikpanel-enqueue.php:3823
 msgctxt "product video display"
 msgid "Popup"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3813
+#: includes/brikpanel-enqueue.php:3824
 msgid "Gallery slide"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3814
+#: includes/brikpanel-enqueue.php:3825
 msgid "Position in the gallery"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3815
+#: includes/brikpanel-enqueue.php:3826
 msgctxt "position in the gallery"
 msgid "Last"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3816
+#: includes/brikpanel-enqueue.php:3827
 msgid "YouTube URL"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3817
+#: includes/brikpanel-enqueue.php:3828
 msgid "Vimeo URL"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3818
+#: includes/brikpanel-enqueue.php:3829
 msgid "https://www.youtube.com/watch?v=…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3819
+#: includes/brikpanel-enqueue.php:3830
 msgid "https://vimeo.com/…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3820
+#: includes/brikpanel-enqueue.php:3831
 msgid "Choose video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3821
+#: includes/brikpanel-enqueue.php:3832
 msgid "Replace video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3822
+#: includes/brikpanel-enqueue.php:3833
 msgid "No video selected"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3823
+#: includes/brikpanel-enqueue.php:3834
 msgid "Playback"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3824
+#: includes/brikpanel-enqueue.php:3835
 msgid "Play on click"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3825
+#: includes/brikpanel-enqueue.php:3836
 msgid "Autoplay (muted)"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3826
+#: includes/brikpanel-enqueue.php:3837
 msgid "Play on hover"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3827
+#: includes/brikpanel-enqueue.php:3838
 msgid "Loop the video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3828
+#: includes/brikpanel-enqueue.php:3839
 msgid "Hide player controls"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3829
+#: includes/brikpanel-enqueue.php:3840
 msgid "Remove video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3830
+#: includes/brikpanel-enqueue.php:3841
 msgid "Save video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3832
+#: includes/brikpanel-enqueue.php:3843
 msgid "Video added to image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3833
+#: includes/brikpanel-enqueue.php:3844
 msgid "Video removed from image"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3834
+#: includes/brikpanel-enqueue.php:3845
 msgid "Please enter a video URL first."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3835
+#: includes/brikpanel-enqueue.php:3846
 msgid "Please choose a video file first."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3836
+#: includes/brikpanel-enqueue.php:3847
 msgid "Use this video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3837
+#: includes/brikpanel-enqueue.php:3848
 msgid "Has video"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3846
+#: includes/brikpanel-enqueue.php:3857
 msgid "Back"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3847
+#: includes/brikpanel-enqueue.php:3858
 msgid "Status and visibility"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3848
+#: includes/brikpanel-enqueue.php:3859
 msgid "Password"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3852
+#: includes/brikpanel-enqueue.php:3863
 msgctxt "button that closes a sheet"
 msgid "Done"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3853
+#: includes/brikpanel-enqueue.php:3864
 msgid "Set as featured"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3856
+#: includes/brikpanel-enqueue.php:3867
 msgid "From other plugins"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3857
+#: includes/brikpanel-enqueue.php:3868
 msgctxt "phone product editor page with the category, brand and tags"
 msgid "Organization"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3860
+#: includes/brikpanel-enqueue.php:3871
 msgid "Linked products"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3861
+#: includes/brikpanel-enqueue.php:3872
 msgid "More options"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3862
+#: includes/brikpanel-enqueue.php:3873
 msgid "No category"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3863
+#: includes/brikpanel-enqueue.php:3874
 msgid "No description yet"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3864
+#: includes/brikpanel-enqueue.php:3875
 msgid "Virtual product"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3865
+#: includes/brikpanel-enqueue.php:3876
 msgid "Not set"
 msgstr ""
 
 #. translators: %s: number of fields in another plugin's card.
-#: includes/brikpanel-enqueue.php:3872
+#: includes/brikpanel-enqueue.php:3883
 #, php-format
 msgid "%s field"
 msgid_plural "%s fields"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3873
+#: includes/brikpanel-enqueue.php:3884
 msgid "Discard changes?"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3874
+#: includes/brikpanel-enqueue.php:3885
 msgid "The changes you made to this product are not saved."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3875
+#: includes/brikpanel-enqueue.php:3886
 msgid "Keep editing"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3878
+#: includes/brikpanel-enqueue.php:3889
 msgid "Untitled product"
 msgstr ""
 
 #. translators: %s: number of photos of a product this phone kept but never saved.
-#: includes/brikpanel-enqueue.php:3880
+#: includes/brikpanel-enqueue.php:3891
 #, php-format
 msgid "%s photo"
 msgid_plural "%s photos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3881
+#: includes/brikpanel-enqueue.php:3892
 msgid "Restoring..."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3882
+#: includes/brikpanel-enqueue.php:3893
 msgid "Product restored as a draft."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3883
+#: includes/brikpanel-enqueue.php:3894
 msgid "Photos added back. Save the product to keep them."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3884
+#: includes/brikpanel-enqueue.php:3895
 msgid "The product could not be restored. Please try again."
 msgstr ""
 
 #. translators: 1: the variation's position, 2: how many variations the product has.
-#: includes/brikpanel-enqueue.php:3886
+#: includes/brikpanel-enqueue.php:3897
 #, php-format
 msgid "Variation %1$s of %2$s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3887
+#: includes/brikpanel-enqueue.php:3898
 msgid "Previous variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3888
+#: includes/brikpanel-enqueue.php:3899
 msgid "Next variation"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3889
+#: includes/brikpanel-enqueue.php:3900
 msgid "Edit prices and stock for all"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3896
+#: includes/brikpanel-enqueue.php:3907
 msgid "Used for variations"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3897
+#: includes/brikpanel-enqueue.php:3908
 msgid "No values yet"
 msgstr ""
 
 #. translators: %s: units one sale of a pack takes from the shared stock, e.g. "Pack of 5".
-#: includes/brikpanel-enqueue.php:3901
+#: includes/brikpanel-enqueue.php:3912
 #, php-format
 msgid "Pack of %s"
 msgid_plural "Pack of %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:3982
+#: includes/brikpanel-enqueue.php:3993
 msgid "Auto"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3983
+#: includes/brikpanel-enqueue.php:3994
 msgid "Added to carts automatically"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3984
-#: includes/brikpanel-enqueue.php:4083
+#: includes/brikpanel-enqueue.php:3995
+#: includes/brikpanel-enqueue.php:4094
 msgid "Link copied to clipboard."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3985
-#: includes/brikpanel-enqueue.php:4084
+#: includes/brikpanel-enqueue.php:3996
+#: includes/brikpanel-enqueue.php:4095
 msgid "Could not copy. The link is selected, press Ctrl/Cmd+C."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:3986
+#: includes/brikpanel-enqueue.php:3997
 msgid "No coupons found."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4001
+#: includes/brikpanel-enqueue.php:4012
 msgid "Coupon restored!"
 msgstr ""
 
 #. translators: %s: number of selected coupons.
-#: includes/brikpanel-enqueue.php:4007
+#: includes/brikpanel-enqueue.php:4018
 #, php-format
 msgid "Are you sure you want to update %s coupon?"
 msgid_plural "Are you sure you want to update %s coupons?"
@@ -21247,23 +21256,23 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of selected coupons.
-#: includes/brikpanel-enqueue.php:4009
+#: includes/brikpanel-enqueue.php:4020
 #, php-format
 msgid "Are you sure you want to trash %s coupon?"
 msgid_plural "Are you sure you want to trash %s coupons?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:4010
+#: includes/brikpanel-enqueue.php:4021
 msgid "Coupons updated!"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4011
+#: includes/brikpanel-enqueue.php:4022
 msgid "Coupons moved to trash!"
 msgstr ""
 
 #. translators: 1: coupons shown, 2: all matching coupons.
-#: includes/brikpanel-enqueue.php:4014
+#: includes/brikpanel-enqueue.php:4025
 #, php-format
 msgid "Showing %1$s of %2$s coupon"
 msgid_plural "Showing %1$s of %2$s coupons"
@@ -21271,82 +21280,82 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: first coupon on the page, 2: last coupon on the page, 3: all matching coupons.
-#: includes/brikpanel-enqueue.php:4016
+#: includes/brikpanel-enqueue.php:4027
 #, php-format
 msgid "Showing %1$s-%2$s of %3$s coupon"
 msgid_plural "Showing %1$s-%2$s of %3$s coupons"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/brikpanel-enqueue.php:4020
+#: includes/brikpanel-enqueue.php:4031
 msgid "Loading the fields your other plugins add…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4021
+#: includes/brikpanel-enqueue.php:4032
 msgid "The fields your other plugins add could not be loaded."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4024
+#: includes/brikpanel-enqueue.php:4035
 msgid "Percentage"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4025
+#: includes/brikpanel-enqueue.php:4036
 msgid "Fixed cart"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4026
+#: includes/brikpanel-enqueue.php:4037
 msgid "Fixed product"
 msgstr ""
 
 #. translators: %s: the text that could not be read as an email address
-#: includes/brikpanel-enqueue.php:4030
+#: includes/brikpanel-enqueue.php:4041
 #, php-format
 msgid "Not a valid email address: %s"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4073
+#: includes/brikpanel-enqueue.php:4084
 msgid "Searching…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4074
+#: includes/brikpanel-enqueue.php:4085
 msgid "No matching products found."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4078
+#: includes/brikpanel-enqueue.php:4089
 msgid "Increase quantity"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4079
+#: includes/brikpanel-enqueue.php:4090
 msgid "Decrease quantity"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4080
+#: includes/brikpanel-enqueue.php:4091
 msgid "Choose a variation…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4081
+#: includes/brikpanel-enqueue.php:4092
 msgid "Loading variations…"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4082
+#: includes/brikpanel-enqueue.php:4093
 msgid "This product has no variation that can be shared."
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4085
+#: includes/brikpanel-enqueue.php:4096
 msgid "Here are the products for your order:"
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4086
+#: includes/brikpanel-enqueue.php:4097
 msgid "Your cart"
 msgstr ""
 
 #. translators: %s: the coupon code typed into the coupon box
-#: includes/brikpanel-enqueue.php:4091
+#: includes/brikpanel-enqueue.php:4102
 #, php-format
 msgid "Create coupon \"%s\""
 msgstr ""
 
-#: includes/brikpanel-enqueue.php:4092
+#: includes/brikpanel-enqueue.php:4103
 msgid "Create a new coupon"
 msgstr ""
 
@@ -21618,15 +21627,15 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
-#: includes/brikpanel-fresh-files.php:127
+#: includes/brikpanel-fresh-files.php:124
 msgid "An old BrikPanel file is stuck in a cache"
 msgstr ""
 
-#: includes/brikpanel-fresh-files.php:128
+#: includes/brikpanel-fresh-files.php:125
 msgid "This page may look broken: a cache on your site, hosting or CDN keeps sending an old file. Clear that cache, then reload the page."
 msgstr ""
 
-#: includes/brikpanel-fresh-files.php:129
+#: includes/brikpanel-fresh-files.php:126
 msgid "The old file is still coming. Clear the cache in your CDN, such as Cloudflare, or ask your hosting company to do it."
 msgstr ""
 

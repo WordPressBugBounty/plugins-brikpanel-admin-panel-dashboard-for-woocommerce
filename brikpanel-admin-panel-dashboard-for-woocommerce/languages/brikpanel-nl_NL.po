@@ -21117,6 +21117,11 @@ msgstr "Een vriend of collega"
 msgid "My developer or agency"
 msgstr "Mijn ontwikkelaar of bureau"
 
+#. translators: an answer to "Where did you first hear about BrikPanel?": the store owner got an email from BrikPanel's developer. "you" is BrikPanel's team.
+#: front-end/welcome/brikpanel-welcome-source.php
+msgid "An email from you"
+msgstr "Een e-mail van u"
+
 #: front-end/welcome/brikpanel-welcome-source.php:102
 msgid "Social media or a forum"
 msgstr "Sociale media of een forum"
@@ -28643,3 +28648,11 @@ msgstr "Deze pagina kan er verkeerd uitzien: een cache op uw site, bij uw hostin
 #: includes/brikpanel-fresh-files.php:129
 msgid "The old file is still coming. Clear the cache in your CDN, such as Cloudflare, or ask your hosting company to do it."
 msgstr "Het oude bestand komt nog steeds binnen. Wis de cache in uw CDN, bijvoorbeeld Cloudflare, of vraag uw hostingbedrijf om dat te doen."
+
+#: front-end/dashboard/brikpanel-topbar-items.php:762
+msgid ""
+"Shows only on phones. Tap it there to add your store as an app and get "
+"order notifications."
+msgstr ""
+"Verschijnt alleen op telefoons. Tik er daar op om uw winkel als app toe te "
+"voegen en bestelmeldingen te ontvangen."

@@ -246,6 +246,11 @@ function brikpanel_push_receipt() {
 	if ( $missed ) {
 		wp_send_json( array( 'missed' => $missed ) );
 	}
+	if ( ! wp_doing_ajax() ) {
+		// From the front of the site (brikpanel_pwa_front_door()): wp_die() would draw a page there.
+		status_header( 204 );
+		exit;
+	}
 	wp_die( '', '', array( 'response' => 204 ) );
 }
 add_action( 'wp_ajax_brikpanel_push_receipt', 'brikpanel_push_receipt' );

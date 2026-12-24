@@ -914,6 +914,11 @@ html.brikpanel-welcome-lock {
     gap: 8px;
 }
 
+/* Nine answers, two a row: the last one takes the whole row (the Change button after it is the grid's last child). */
+.brikpanel-welcome-source:not(.is-collapsed) .brikpanel-welcome-source-opt:nth-last-child(2):nth-child(odd) {
+    grid-column: 1 / -1;
+}
+
 .brikpanel-welcome-source-opt {
     display: flex;
     align-items: center;
@@ -1248,6 +1253,22 @@ html.brikpanel-welcome-lock {
     line-height: 1.4;
     color: #616161;
     animation: brikpanel-welcome-in 0.7s var(--bw-ease) 0.3s both;
+}
+
+/* Five rows of answers since "An email from you": a little closer on a wide screen, so both rows of quick links still show. */
+@media (min-width: 783px) {
+    .brikpanel-welcome-source-grid {
+        row-gap: 6px;
+    }
+
+    .brikpanel-welcome-source-opt {
+        min-height: 42px;
+        padding-block: 5px;
+    }
+
+    .brikpanel-welcome-jump {
+        margin-top: 14px;
+    }
 }
 
 /* Quick links under the question: one flat grey line each, two per row. */

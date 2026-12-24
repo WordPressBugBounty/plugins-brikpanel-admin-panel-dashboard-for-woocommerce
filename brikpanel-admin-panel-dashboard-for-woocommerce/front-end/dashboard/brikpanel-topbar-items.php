@@ -694,7 +694,10 @@ add_action( 'admin_bar_menu', 'brikpanel_topbar_bridge_to_admin_bar', 100 );
  * Developer-registered items are appended so the existing show/hide and
  * audience UI covers them with no extra work on their side.
  *
- * @return array<string,array{label:string,icon:string}>
+ * `desc`, where an entry has one, stands under its name in the settings list:
+ * for a control that is on and still not in the bar the owner is looking at.
+ *
+ * @return array<string,array{label:string,icon:string,desc?:string}>
  */
 function brikpanel_topbar_items_label_map() {
     $map = [
@@ -755,6 +758,8 @@ function brikpanel_topbar_items_label_map() {
             if ( 'notifications' === $key ) {
                 $with['phone_app'] = [
                     'label' => __( 'Phone app button', 'brikpanel' ),
+                    // Asked on a computer, where the switch is on and no button shows (wp.org sizulku, 24 December 2026).
+                    'desc'  => __( 'Shows only on phones. Tap it there to add your store as an app and get order notifications.', 'brikpanel' ),
                     'icon'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7"/><path d="M9 11.5l3 3 3-3"/></svg>',
                 ];
             }
@@ -1133,6 +1138,9 @@ function brikpanel_render_topbar_items_field( $field ) {
                                     <?php if ( ! empty( $item['external'] ) ) : ?>
                                         <span class="brikpanel-topbar-items-tag"><?php esc_html_e( 'Added by a plugin', 'brikpanel' ); ?></span>
                                     <?php endif; ?>
+                                    <?php if ( ! empty( $item['desc'] ) ) : ?>
+                                        <span class="brikpanel-topbar-items-desc" dir="auto"><?php echo esc_html( $item['desc'] ); ?></span>
+                                    <?php endif; ?>
                                 </span>
                                 <label class="brikpanel-topbar-items-switch">
                                     <input type="checkbox" name="brikpanel_topbar_visible_items[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $is_visible ); ?>>
@@ -1251,7 +1259,9 @@ function brikpanel_render_topbar_items_field( $field ) {
                    The container ID here raises specificity to (1,1,0) so every one
                    of ours wins and the select stays compact and on-brand. */
                 #brikpanel-topbar-items .brikpanel-topbar-items-audience {
-                    flex: 0 0 auto;
+                    /* Gives way beside a longer "Visible to" (Turkish at 390px,
+                       Russian at 360px): it was cut off at the list's edge. */
+                    flex: 0 1 11rem;
                     width: 11rem;
                     max-width: 11rem;
                     min-width: 0;
@@ -1332,6 +1342,15 @@ function brikpanel_render_topbar_items_field( $field ) {
                     background: #f1f1f1;
                     border-radius: 10px;
                     vertical-align: middle;
+                }
+                /* Under the name of a control that is on but not in the bar the
+                   owner is looking at (the phone app button on a computer). */
+                .brikpanel-topbar-items-desc {
+                    display: block;
+                    margin-top: 2px;
+                    font-size: .75rem;
+                    line-height: 1.5;
+                    color: #616161;
                 }
                 .brikpanel-topbar-items-row.is-hidden-item .brikpanel-topbar-items-icon {
                     color: #8a8a8a;

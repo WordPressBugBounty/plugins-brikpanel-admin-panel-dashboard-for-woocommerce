@@ -3,7 +3,7 @@
  * BrikPanel: "Where did you first hear about BrikPanel?" on the welcome tour's
  * last screen.
  *
- * Eight answers, one tap each, no Send button. Nothing leaves the site until
+ * Nine answers, one tap each, no Send button. Nothing leaves the site until
  * the owner taps one; then the answer goes to the Brksoft Survey endpoint on
  * brksoft.com with a random token made for this one tour, the BrikPanel version
  * and the admin language. The token lets a changed answer, or a note typed
@@ -96,6 +96,13 @@ function brikpanel_welcome_source_answers() {
 		'agency'    => [
 			'label'  => __( 'My developer or agency', 'brikpanel' ),
 			'icon'   => 'code',
+			'prompt' => '',
+		],
+		// An email Salih wrote to the store (24 December 2026: "Bizi nereden duyduğun kısmına da bunu ekleyebilirsin").
+		'email'     => [
+			/* translators: an answer to "Where did you first hear about BrikPanel?": the store owner got an email from BrikPanel's developer. "you" is BrikPanel's team. */
+			'label'  => __( 'An email from you', 'brikpanel' ),
+			'icon'   => 'mail',
 			'prompt' => '',
 		],
 		'social'    => [
@@ -220,6 +227,7 @@ function brikpanel_welcome_source_icon( $name, $size = 18 ) {
 		'sparkle'   => '<path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
 		'people'    => '<circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0"/><path d="M15.5 5a3.25 3.25 0 0 1 0 6.3M17.5 14.2a6 6 0 0 1 3.5 5.3"/>',
 		'code'      => '<path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14"/>',
+		'mail'      => '<rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M4 7.6l8 5.9 8-5.9"/>',
 		'chat'      => '<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4.4a8 8 0 1 1 15.3-3.9z"/>',
 		'more'      => '<circle cx="12" cy="12" r="8.75"/><path d="M8.2 12h.01M12 12h.01M15.8 12h.01" stroke-width="2.6"/>',
 		'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="4" rx="1"/><rect x="14" y="11" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',

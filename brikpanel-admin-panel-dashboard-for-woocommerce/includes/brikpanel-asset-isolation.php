@@ -36,10 +36,11 @@
  * about 100 KB compressed on a heavy store (15 files, measured 2026-09-25),
  * cached after the first visit, and every other admin screen loads them anyway.
  *
- * Known limit: a foreign notice whose button needs its plugin's script still
- * finds that script missing here. `brikpanel_isolation_keep_handle` keeps one
- * handle (BrikMentor's update notice uses it), and BrikMentor's whole folder is
- * trusted, see brikpanel_isolation_trusted_dirs().
+ * A notice of another plugin is the exception: its button is often nothing but
+ * a call into its plugin's script. The scripts of a plugin whose notice is on
+ * the page, or in the bell, come back, see includes/brikpanel-notice-scripts.php.
+ * For anything else `brikpanel_isolation_keep_handle` keeps one handle, and
+ * BrikMentor's whole folder is trusted, see brikpanel_isolation_trusted_dirs().
  *
  * It is deliberately conservative:
  *
@@ -313,6 +314,10 @@ function brikpanel_isolation_sweep_assets() {
 		}
 
 		wp_dequeue_script( $handle );
+		// A notice of the same plugin may need it back.
+		if ( class_exists( 'Brikpanel_Notice_Scripts' ) ) {
+			Brikpanel_Notice_Scripts::left_out( $handle, $src );
+		}
 	}
 }
 add_action( 'admin_enqueue_scripts', 'brikpanel_isolation_sweep_assets', PHP_INT_MAX );

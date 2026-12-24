@@ -3,7 +3,10 @@
  *
  * Served from admin-ajax.php?action=brikpanel_push_sw (scope: the admin
  * folder), after a line of settings: self.BRIKPANEL_PUSH = { receipt, start,
- * icon, badge, title, shared }.
+ * icon, badge, title, shared }. Where a security plugin moved the admin folder
+ * it is served from the front of the site (/?brikpanel_app=worker) and start is
+ * empty: anyone can read this file, so it does not say where the admin is. The
+ * worker's own scope is that folder.
  *
  * Every message shows a notification, always: iPhones remove every
  * subscription of a site that receives three pushes without showing one.
@@ -40,6 +43,30 @@
 		}
 	}
 
+	/** The admin's address: the server's, or this worker's own folder where the admin was moved. */
+	function home() {
+		return C.start || self.registration.scope;
+	}
+
+	/**
+	 * The page a tap opens. A moved admin (see the top) is known to its pages, not to every background
+	 * job of the store: such a job still writes the usual folder into the link, and the plugin that
+	 * moved the admin answers that one with a 404. The link is moved to this worker's folder too. The
+	 * folder's name is put together here because those plugins rewrite it in what a site sends out.
+	 */
+	function pageFor(url) {
+		if (C.start) return url;
+		try {
+			var to = new URL(url, self.location.href);
+			var usual = self.location.pathname.replace(/[^/]*$/, '') + ['wp', 'admin'].join('-') + '/';
+			if (to.origin !== self.location.origin || to.pathname.indexOf(usual) !== 0) return url;
+			to.pathname = new URL(home()).pathname + to.pathname.slice(usual.length);
+			return to.href;
+		} catch (e) {
+			return url;
+		}
+	}
+
 	/** Notification options from a message's notification part. */
 	function optionsFor(n) {
 		var data = (n.data && typeof n.data === 'object') ? n.data : {};
@@ -48,7 +75,7 @@
 			icon: C.icon || undefined,
 			badge: C.badge || undefined,
 			silent: false,
-			data: { bp: 1, url: typeof n.navigate === 'string' ? n.navigate : C.start },
+			data: { bp: 1, url: typeof n.navigate === 'string' ? pageFor(n.navigate) : home() },
 		};
 		if (typeof n.tag === 'string' && n.tag) options.tag = n.tag;
 		if (typeof n.lang === 'string' && n.lang) options.lang = n.lang;
@@ -180,9 +207,9 @@
 		// Inside the PWA plugin's worker, only BrikPanel's own notifications.
 		if (C.shared && !(nd && nd.bp === 1)) return;
 		event.notification.close();
-		var target = (nd && nd.url) || C.start;
+		var target = (nd && nd.url) || home();
 		// Only the store's own pages: a message can never send the phone elsewhere.
-		var url = sameOrigin(target) ? target : C.start;
+		var url = sameOrigin(target) ? target : home();
 
 		event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
 			for (var i = 0; i < list.length; i++) {
