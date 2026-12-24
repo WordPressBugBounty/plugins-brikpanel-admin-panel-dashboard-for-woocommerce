@@ -28855,3 +28855,15 @@ msgstr "Voir votre retour"
 #: templates/emails/plain/brikpanel-return.php:85
 msgid "Open the return"
 msgstr "Ouvrir le retour"
+
+#: includes/brikpanel-fresh-files.php:127
+msgid "An old BrikPanel file is stuck in a cache"
+msgstr "Un ancien fichier BrikPanel est resté dans un cache"
+
+#: includes/brikpanel-fresh-files.php:128
+msgid "This page may look broken: a cache on your site, hosting or CDN keeps sending an old file. Clear that cache, then reload the page."
+msgstr "Cette page peut s'afficher mal : un cache de votre site, de votre hébergement ou de votre CDN continue d'envoyer un ancien fichier. Videz ce cache, puis rechargez la page."
+
+#: includes/brikpanel-fresh-files.php:129
+msgid "The old file is still coming. Clear the cache in your CDN, such as Cloudflare, or ask your hosting company to do it."
+msgstr "L'ancien fichier arrive toujours. Videz le cache de votre CDN, Cloudflare par exemple, ou demandez à votre hébergeur de le faire."

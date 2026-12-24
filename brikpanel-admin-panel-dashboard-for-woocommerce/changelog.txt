@@ -2,6 +2,9 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.71 (2026-12-24) =
+* Improvement: **Old files replace themselves.** After an update, a browser sometimes keeps an old BrikPanel file, and the new page looks broken. In Chrome, Edge and Firefox, BrikPanel now notices this, gets the new file and reloads the page once. If your server or CDN keeps sending the old file, a small box tells the administrator.
+
 = 3.3.70 (2026-12-23) =
 * Fix: **The page stays still behind every window.** On Windows and Linux computers, the page moved a little sideways when a window opened, such as Quick edit and Bulk update on products, or Export on orders. It now stays in place there, and on the dashboard, Expenses, Coupons and Customers.
 

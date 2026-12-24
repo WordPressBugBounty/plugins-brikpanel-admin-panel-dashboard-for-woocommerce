@@ -28752,3 +28752,15 @@ msgstr "Посмотреть ваш возврат"
 #: templates/emails/plain/brikpanel-return.php:85
 msgid "Open the return"
 msgstr "Открыть возврат"
+
+#: includes/brikpanel-fresh-files.php:127
+msgid "An old BrikPanel file is stuck in a cache"
+msgstr "Старый файл BrikPanel застрял в кэше"
+
+#: includes/brikpanel-fresh-files.php:128
+msgid "This page may look broken: a cache on your site, hosting or CDN keeps sending an old file. Clear that cache, then reload the page."
+msgstr "Эта страница может выглядеть неправильно: кэш вашего сайта, хостинга или CDN продолжает отдавать старый файл. Очистите этот кэш и перезагрузите страницу."
+
+#: includes/brikpanel-fresh-files.php:129
+msgid "The old file is still coming. Clear the cache in your CDN, such as Cloudflare, or ask your hosting company to do it."
+msgstr "Старый файл всё ещё приходит. Очистите кэш в вашем CDN, например в Cloudflare, или попросите об этом ваш хостинг."

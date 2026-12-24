@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.70
+Stable tag: 3.3.71
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,9 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.71 (2026-12-24) =
+* Improvement: **Old files replace themselves.** After an update, a browser sometimes keeps an old BrikPanel file, and the new page looks broken. In Chrome, Edge and Firefox, BrikPanel now notices this, gets the new file and reloads the page once. If your server or CDN keeps sending the old file, a small box tells the administrator.
+
 = 3.3.70 (2026-12-23) =
 * Fix: **The page stays still behind every window.** On Windows and Linux computers, the page moved a little sideways when a window opened, such as Quick edit and Bulk update on products, or Export on orders. It now stays in place there, and on the dashboard, Expenses, Coupons and Customers.
 
@@ -548,6 +551,3 @@ The full release history of every version is in changelog.txt, included with the
 = 3.3.66 (2026-12-18) =
 * New: **Bot protection for the email popup.** Bots that fill the popup with other people's addresses are now stopped by a hidden field and a short time check. A suspicious signup still sees its code on screen, but it is not saved as a signup, so no email goes to that address.
 * Fix: **No "new order" phone notification for a finished order.** A cash on delivery or bank transfer order placed before phone notifications were switched on is no longer announced as a new order when it moves to Completed from a status of your own, such as Shipped.
-
-= 3.3.65 (2026-12-15) =
-* Fix: **Order screen no longer freezes with Envia.** With Envia Shipping and Fulfillment 5.0 on stores that keep orders as WordPress posts (HPOS off), the order screen froze as soon as it opened. Envia's script that moves its box to the top is now left out while "Modern order edit" is on.
