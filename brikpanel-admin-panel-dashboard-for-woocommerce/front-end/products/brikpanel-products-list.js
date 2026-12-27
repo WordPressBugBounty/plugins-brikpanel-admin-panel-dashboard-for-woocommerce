@@ -2579,23 +2579,45 @@
         // Position relative to the clicked cell, using position:fixed so
         // any scroll inside the table/body does not cause drift. Clamp to
         // the viewport on both axes, with a 12px margin.
-        var rect = $el[0].getBoundingClientRect();
-        var popW = $pop.outerWidth();
-        var popH = $pop.outerHeight();
-        var margin = 12;
-        var left = rect.left;
-        if (left + popW + margin > window.innerWidth) {
-            left = window.innerWidth - popW - margin;
+        function place() {
+            var rect = $el[0].getBoundingClientRect();
+            var popW = $pop.outerWidth();
+            var popH = $pop.outerHeight();
+            var margin = 12;
+            var left = rect.left;
+            if (left + popW + margin > window.innerWidth) {
+                left = window.innerWidth - popW - margin;
+            }
+            if (left < margin) left = margin;
+            var top = rect.bottom + 8;
+            if (top + popH + margin > window.innerHeight) {
+                // Flip above the cell if there is no room below.
+                top = rect.top - popH - 8;
+                if (top < margin) top = margin;
+            }
+            $pop.css({position: 'fixed', top: top, left: left});
         }
-        if (left < margin) left = margin;
-        var top = rect.bottom + 8;
-        if (top + popH + margin > window.innerHeight) {
-            // Flip above the cell if there is no room below.
-            top = rect.top - popH - 8;
-            if (top < margin) top = margin;
-        }
-        $pop.css({position: 'fixed', top: top, left: left});
+        place();
         $pop.find('.brikpanel-pl-stock-popover-qty').focus().select();
+
+        // Units sold but still on the shelf (front-end/inventory/). Asked when
+        // the box opens, so the list itself loads nothing more.
+        if (currentStock !== '') {
+            $.ajax({
+                url: PL.ajax_url,
+                type: 'POST',
+                data: { action: 'brikpanel_inv_note', security: PL.nonce, product_id: productId },
+                dataType: 'json',
+                dataFilter: lenientJsonFilter,
+                success: function (res) {
+                    var note = res && res.success && res.data ? soldNoteHtml(res.data.note, res.data.url) : '';
+                    if (note && $pop.parent().length) {
+                        $pop.find('.brikpanel-pl-stock-popover-qty').after(note);
+                        place();
+                    }
+                }
+            });
+        }
 
         // Toggle click
         $pop.on('click', '.brikpanel-pl-toggle-opt', function () {
@@ -4126,6 +4148,7 @@
                     $popup.html('<div class="brikpanel-pl-var-popup-empty">' + escHtml(PL.i18n.no_variations) + '</div>');
                     return;
                 }
+                opts.inventoryUrl = res.data.inventory_url || '';
                 renderVariationPopup($popup, res.data.variations, field, productId, res.data.parent || null, opts);
             },
             error: function () {
@@ -4137,6 +4160,18 @@
     // A size that is sold out or running low (3.3.60), marked in the stock window.
     function varAlertClass(level) {
         return level === 'out' ? ' is-out' : (level === 'low' ? ' is-low' : '');
+    }
+
+    // "12 sold, not shipped yet" next to a stock box: those units are still on
+    // the shelf, so a shelf count is higher than the number in the box. Opens
+    // the Inventory page for this product, for people who may see it.
+    function soldNoteHtml(note, url) {
+        if (!note) {
+            return '';
+        }
+        return url
+            ? '<a class="brikpanel-pl-sold-note" href="' + escAttr(url) + '">' + escHtml(note) + '</a>'
+            : '<span class="brikpanel-pl-sold-note">' + escHtml(note) + '</span>';
     }
 
     function renderVariationPopup($popup, variations, field, productId, parent, opts) {
@@ -4155,7 +4190,7 @@
         if (shared) {
             var sharedVal = (parent.stock === null || parent.stock === undefined) ? '' : String(parseInt(parent.stock, 10));
             html += '<div class="brikpanel-pl-var-popup-row brikpanel-pl-var-popup-shared' + varAlertClass(parent.alert) + '">';
-            html += '<div class="brikpanel-pl-var-popup-name">' + escHtml(PL.i18n.shared_stock) + '</div>';
+            html += '<div class="brikpanel-pl-var-popup-name">' + escHtml(PL.i18n.shared_stock) + soldNoteHtml(parent.note, opts.inventoryUrl) + '</div>';
             html += '<div class="brikpanel-pl-var-popup-fields">';
             html += '<input type="number" class="brikpanel-pl-var-popup-input" data-field="shared_stock" value="' + escAttr(sharedVal) + '" data-original="' + escAttr(sharedVal) + '" min="0" aria-label="' + escAttr(PL.i18n.shared_stock) + '">';
             html += '</div></div>';
@@ -4163,7 +4198,7 @@
         for (var i = 0; i < variations.length; i++) {
             var v = variations[i];
             html += '<div class="brikpanel-pl-var-popup-row' + (field === 'stock' ? varAlertClass(v.alert) : '') + '" data-var-id="' + v.id + '">';
-            html += '<div class="brikpanel-pl-var-popup-name">' + escHtml(v.name) + '</div>';
+            html += '<div class="brikpanel-pl-var-popup-name">' + escHtml(v.name) + (field === 'stock' ? soldNoteHtml(v.note, opts.inventoryUrl) : '') + '</div>';
 
             if (field === 'stock' && v.shared) {
                 html += '<div class="brikpanel-pl-var-popup-fields"><span class="brikpanel-pl-var-shared">' + escHtml(PL.i18n.var_shared) + '</span></div>';

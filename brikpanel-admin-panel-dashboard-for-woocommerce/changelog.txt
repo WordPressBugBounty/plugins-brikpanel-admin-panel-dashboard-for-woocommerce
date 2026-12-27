@@ -2,6 +2,14 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.73 (2026-12-27) =
+* New: **Inventory page.** Products > Inventory lists every product and variation with three numbers: On hand is what is on your shelf, Committed is sold but not shipped yet, and Available is what you can still sell. Type your shelf count under On hand and Available follows. Open the orders behind each Committed number, and sort or search the list.
+* New: **Sold but not shipped, in the stock boxes.** When you open a stock box in the products list, it now says how many units are sold but still on your shelf.
+* New: **"Order statuses still on the shelf".** This setting decides which orders count as Committed. BrikPanel fills in the list, and you can change it under WooCommerce > Settings > BrikPanel > Products.
+* Fix: **Stock history and Returns on WordPress 6.0 and 6.1.** On these versions, Stock history looked empty, and a new return request could not be opened or answered. Both work now.
+* Fix: **Why stock came back.** With WooCommerce 7.6 to 9.0, Stock history left the reason empty when a cancelled order gave its units back.
+* Fix: **Stock history in the menu.** The menu did not mark the page when you opened it from a product's stock box.
+
 = 3.3.72 (2026-12-24) =
 * Improvement: **The "Phone app button" setting says where the button is.** The button shows only on phones, so on a computer the setting looked on while no button was there. A line under its name in "Top bar items" now explains it.
 * Fix: **Phone app on stores with a hidden admin address.** Where a security plugin such as WP Ghost moves wp-admin to another address, the phone app could not be installed and order notifications could not be turned on. Both work now, and the app finds its way back after your login ends.

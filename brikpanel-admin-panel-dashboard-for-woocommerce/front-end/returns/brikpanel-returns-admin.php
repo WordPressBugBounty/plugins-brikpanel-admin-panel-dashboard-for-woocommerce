@@ -1197,7 +1197,7 @@ function brikpanel_returns_open_map() {
 		$map = array();
 		global $wpdb;
 		if ( Brikpanel_Returns_Store::ensure_table() ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, order_id, status, withdrawal FROM %i WHERE open_order_id IS NOT NULL LIMIT 2000', Brikpanel_Returns_Store::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$rows = $wpdb->get_results( "SELECT id, order_id, status, withdrawal FROM {$wpdb->prefix}brikpanel_returns WHERE open_order_id IS NOT NULL LIMIT 2000", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			foreach ( (array) $rows as $row ) {
 				$map[ (int) $row['order_id'] ] = $row;
 			}

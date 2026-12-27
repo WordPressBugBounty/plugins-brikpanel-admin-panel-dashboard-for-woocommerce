@@ -28656,3 +28656,234 @@ msgid ""
 msgstr ""
 "Verschijnt alleen op telefoons. Tik er daar op om uw winkel als app toe te "
 "voegen en bestelmeldingen te ontvangen."
+
+#: front-end/inventory/brikpanel-inventory.php:80
+msgid "Order statuses still on the shelf"
+msgstr "Bestelstatussen met artikelen nog op de plank"
+
+#. translators: 1: name of the Processing status, 2: name of the On hold status, as this store shows them.
+#: front-end/inventory/brikpanel-inventory.php:86
+#, php-format
+msgid "Orders in these statuses count as sold but not shipped yet on the Inventory page and in the stock window. BrikPanel fills in the list: %1$s, %2$s and your own statuses, unless their name says the order has left or is over. Change it when a status is missing or should not count, and clear it to go back to the automatic list."
+msgstr "Bestellingen met deze statussen tellen op de pagina Voorraad en in het voorraadvenster als verkocht maar nog niet verzonden. BrikPanel vult de lijst zelf in: %1$s, %2$s en uw eigen statussen, tenzij de naam zegt dat de bestelling is vertrokken of afgerond. Pas de lijst aan als er een status ontbreekt of niet moet meetellen, en maak hem leeg om terug te gaan naar de automatische lijst."
+
+#: front-end/inventory/brikpanel-inventory.php:92
+msgid "Filled in by BrikPanel"
+msgstr "Ingevuld door BrikPanel"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:171
+msgid "The list could not be loaded. Please try again."
+msgstr "De lijst kon niet worden geladen. Probeer het opnieuw."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:172
+msgid "The changes could not be saved. Please try again."
+msgstr "De wijzigingen konden niet worden opgeslagen. Probeer het opnieuw."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:173
+msgid "None of your products count their stock yet. Turn on stock tracking on a product and it appears here."
+msgstr "Geen van uw producten telt nog voorraad. Zet voorraadbeheer aan bij een product en het verschijnt hier."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:174
+msgid "No products match."
+msgstr "Geen producten gevonden."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:175
+msgid "Nothing is waiting to be shipped."
+msgstr "Er wacht niets op verzending."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:176
+msgid "Nothing is running low."
+msgstr "Niets raakt op."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:177
+msgid "Nothing is out of stock."
+msgstr "Niets is uitverkocht."
+
+#. translators: 1: first row, 2: last row, 3: number of rows.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:179
+#, php-format
+msgid "%1$s-%2$s of %3$s"
+msgstr "%1$s-%2$s van %3$s"
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:181
+#, php-format
+msgid "On hand: %s"
+msgstr "Fysiek: %s"
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:183
+#, php-format
+msgid "Available: %s"
+msgstr "Beschikbaar: %s"
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:185
+#, php-format
+msgid "Orders waiting to be shipped: %s"
+msgstr "Bestellingen die op verzending wachten: %s"
+
+#. translators: %s: number of products.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:188
+#, php-format
+msgid "%s unsaved change"
+msgid_plural "%s unsaved changes"
+msgstr[0] "%s niet-opgeslagen wijziging"
+msgstr[1] "%s niet-opgeslagen wijzigingen"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:192
+msgid "Stock saved."
+msgstr "Voorraad opgeslagen."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:193
+msgid "You have unsaved changes."
+msgstr "U hebt niet-opgeslagen wijzigingen."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:194
+#: front-end/inventory/class-brikpanel-inventory-screen.php:460
+msgid "On hand cannot be below zero."
+msgstr "De fysieke voorraad kan niet onder nul zijn."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:195
+msgid "Waiting to be shipped"
+msgstr "Wacht op verzending"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:196
+msgid "No order is waiting for this product any more. Reload the page to see the new numbers."
+msgstr "Er wacht geen bestelling meer op dit product. Laad de pagina opnieuw om de nieuwe aantallen te zien."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:208
+msgid "Sorry, you are not allowed to see the inventory."
+msgstr "U mag de voorraad helaas niet bekijken."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:213
+#: front-end/inventory/class-brikpanel-inventory-screen.php:221
+msgctxt "inventory: sold but not shipped yet"
+msgid "Committed"
+msgstr "Gereserveerd"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:220
+msgctxt "inventory: units on the shelf"
+msgid "On hand"
+msgstr "Fysiek"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:222
+msgctxt "inventory: units that can still be sold"
+msgid "Available"
+msgstr "Beschikbaar"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:229
+msgid "On hand is what is on your shelves. Committed is sold but not shipped yet. Available is what you can still sell."
+msgstr "Fysiek is wat er op uw planken ligt. Gereserveerd is verkocht maar nog niet verzonden. Beschikbaar is wat u nog kunt verkopen."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:239
+msgid "WooCommerce does not count stock on this store right now, so there is nothing to show here. Turn on stock management in WooCommerce's product settings."
+msgstr "WooCommerce telt in deze winkel nu geen voorraad, dus er is hier niets te tonen. Schakel voorraadbeheer in bij de productinstellingen van WooCommerce."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:240
+msgid "Open the setting"
+msgstr "Instelling openen"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:256
+#: front-end/inventory/class-brikpanel-inventory-screen.php:257
+msgid "Search by name or SKU"
+msgstr "Zoek op naam of SKU"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:262
+msgid "Show all products"
+msgstr "Alle producten tonen"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:291
+msgid "After counting a shelf, type what you counted under On hand: Available follows by itself. Only products that count their stock are listed."
+msgstr "Vul na het tellen van een plank het getelde aantal in bij Fysiek: Beschikbaar verandert vanzelf mee. Alleen producten die hun voorraad tellen staan in de lijst."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:294
+msgid "Unsaved changes"
+msgstr "Niet-opgeslagen wijzigingen"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:297
+msgctxt "button: forget the unsaved changes"
+msgid "Discard"
+msgstr "Annuleren"
+
+#. translators: %s: time of day.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:378
+#, php-format
+msgid "This store has very many open orders, so Committed is counted every five minutes. Last count: %s."
+msgstr "Deze winkel heeft heel veel openstaande bestellingen, daarom wordt Gereserveerd elke vijf minuten geteld. Laatste telling: %s."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:389
+msgid "Nothing to save."
+msgstr "Niets om op te slaan."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:442
+msgid "This product no longer exists."
+msgstr "Dit product bestaat niet meer."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:446
+msgid "WooCommerce does not count stock on this store right now."
+msgstr "WooCommerce telt in deze winkel nu geen voorraad."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:450
+msgid "You are not allowed to change this product."
+msgstr "U mag dit product niet wijzigen."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:453
+msgid "This product no longer counts its own stock. Reload the page."
+msgstr "Dit product telt zijn eigen voorraad niet meer. Laad de pagina opnieuw."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:456
+msgid "This is a translation. Change the stock of the original product."
+msgstr "Dit is een vertaling. Wijzig de voorraad van het oorspronkelijke product."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:464
+msgid "WooCommerce could not change this stock."
+msgstr "WooCommerce kon deze voorraad niet wijzigen."
+
+#. translators: %s: number of units.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:503
+#, php-format
+msgid "%s unit"
+msgid_plural "%s units"
+msgstr[0] "%s stuk"
+msgstr[1] "%s stuks"
+
+#. translators: %s: number of orders.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:511
+#, php-format
+msgid "and %s more order"
+msgid_plural "and %s more orders"
+msgstr[0] "en nog %s bestelling"
+msgstr[1] "en nog %s bestellingen"
+
+#. translators: 1: number of orders, 2: number of days.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:514
+#, php-format
+msgid "%1$s order here is older than %2$s days. If it has left, complete it and it stops counting."
+msgid_plural "%1$s orders here are older than %2$s days. If they have left, complete them and they stop counting."
+msgstr[0] "%1$s bestelling hier is ouder dan %2$s dagen. Is die al verzonden? Rond de bestelling af, dan telt ze niet meer mee."
+msgstr[1] "%1$s bestellingen hier zijn ouder dan %2$s dagen. Zijn ze al verzonden? Rond ze af, dan tellen ze niet meer mee."
+
+#. translators: %s: number of units.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:554
+#, php-format
+msgid "%s sold, not shipped yet"
+msgid_plural "%s sold, not shipped yet"
+msgstr[0] "%s verkocht, nog niet verzonden"
+msgstr[1] "%s verkocht, nog niet verzonden"
+
+#. translators: %s: number of variations.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:866
+#, php-format
+msgid "Shared by %s variation"
+msgid_plural "Shared by %s variations"
+msgstr[0] "Gedeeld door %s variatie"
+msgstr[1] "Gedeeld door %s variaties"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:899
+msgid "Switched off"
+msgstr "Uitgeschakeld"
+
+#: front-end/stock-history/brikpanel-stock-history.php:85
+msgid "Inventory page"
+msgstr "Pagina Voorraad"

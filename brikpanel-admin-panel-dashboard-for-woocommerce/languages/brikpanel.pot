@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: BrikPanel: WooCommerce Admin Dashboard Theme 3.3.72\n"
+"Project-Id-Version: BrikPanel: WooCommerce Admin Dashboard Theme 3.3.73\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/brikpanel\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T11:32:12+00:00\n"
+"POT-Creation-Date: 2026-12-27T09:44:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: brikpanel\n"
@@ -51,18 +51,18 @@ msgid "WooCommerce is not active on this site, so BrikPanel features are disable
 msgstr ""
 
 #. translators: %d: number of hidden third-party admin notices
-#: brikpanel.php:1243
+#: brikpanel.php:1246
 #, php-format
 msgid "%d hidden notice"
 msgid_plural "%d hidden notices"
 msgstr[0] ""
 msgstr[1] ""
 
-#: brikpanel.php:1246
+#: brikpanel.php:1249
 msgid "Other plugins and themes posted these notices. BrikPanel keeps them hidden, click to show."
 msgstr ""
 
-#: brikpanel.php:3753
+#: brikpanel.php:3756
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5154
 #: front-end/navigation/brikpanel-nav-customizer.php:908
 #: front-end/returns/brikpanel-returns-admin.php:375
@@ -88,7 +88,7 @@ msgstr ""
 
 #: front-end/ad-platforms/brikpanel-ad-platforms.php:261
 #: front-end/google-sheets/brikpanel-google-sheets.php:107
-#: front-end/orders/brikpanel-orders.php:1201
+#: front-end/orders/brikpanel-orders.php:1203
 #: front-end/welcome/brikpanel-welcome.php:196
 msgid "Integrations"
 msgstr ""
@@ -167,7 +167,7 @@ msgstr ""
 #: front-end/ad-platforms/class-brikpanel-ads-dashboard.php:437
 #: front-end/orders/brikpanel-order-quick-view.php:78
 #: front-end/orders/brikpanel-order-tracking.php:620
-#: front-end/orders/brikpanel-orders.php:3693
+#: front-end/orders/brikpanel-orders.php:3697
 #: includes/class-brikpanel-proxy-errors.php:326
 msgid "Your session expired. Reload the page and try again."
 msgstr ""
@@ -205,10 +205,12 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-oauth.php:68
 #: front-end/google-sheets/class-brikpanel-sheets-oauth.php:145
 #: front-end/google-sheets/class-brikpanel-sheets-settings.php:349
+#: front-end/inventory/class-brikpanel-inventory-screen.php:313
+#: front-end/inventory/class-brikpanel-inventory-screen.php:531
 #: front-end/orders/brikpanel-order-quick-view.php:81
 #: front-end/orders/brikpanel-order-quick-view.php:84
 #: front-end/orders/brikpanel-order-quick-view.php:98
-#: front-end/orders/brikpanel-orders.php:3563
+#: front-end/orders/brikpanel-orders.php:3567
 #: front-end/products/brikpanel-category-enhancements.php:478
 #: front-end/products/brikpanel-product-editor.php:254
 #: front-end/products/brikpanel-product-editor.php:289
@@ -246,9 +248,9 @@ msgstr ""
 #: front-end/products/brikpanel-products-list.php:5174
 #: front-end/products/brikpanel-products-list.php:6548
 #: front-end/products/brikpanel-products-list.php:6561
-#: front-end/products/brikpanel-products-list.php:6631
-#: front-end/products/brikpanel-products-list.php:6645
-#: front-end/products/brikpanel-products-list.php:6765
+#: front-end/products/brikpanel-products-list.php:6650
+#: front-end/products/brikpanel-products-list.php:6664
+#: front-end/products/brikpanel-products-list.php:6784
 #: front-end/segments/brikpanel-segments.php:187
 #: front-end/segments/brikpanel-segments.php:1170
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:289
@@ -908,9 +910,11 @@ msgstr ""
 #: front-end/google-sheets/views/page.php:588
 #: front-end/google-sheets/views/page.php:627
 #: front-end/google-sheets/views/page.php:711
+#: front-end/inventory/class-brikpanel-inventory-screen.php:191
+#: front-end/inventory/class-brikpanel-inventory-screen.php:298
 #: front-end/navigation/brikpanel-nav-customizer.php:2422
 #: front-end/orders/brikpanel-order-tracking.php:613
-#: front-end/orders/brikpanel-orders.php:3668
+#: front-end/orders/brikpanel-orders.php:3672
 #: front-end/products/brikpanel-product-editor.php:1763
 #: front-end/products/brikpanel-product-editor.php:1790
 #: front-end/products/brikpanel-product-editor.php:1797
@@ -941,7 +945,7 @@ msgid "Enter your Google Ads customer ID manually if it is not listed above. Dig
 msgstr ""
 
 #: front-end/ad-platforms/views/page.php:325
-#: front-end/orders/brikpanel-orders.php:3685
+#: front-end/orders/brikpanel-orders.php:3689
 #: front-end/products/brikpanel-product-editor.php:2338
 #: front-end/products/brikpanel-product-editor.php:2917
 #: front-end/products/brikpanel-product-editor.php:2946
@@ -1594,7 +1598,7 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:1308
 #: front-end/expenses/brikpanel-expenses.php:912
 #: front-end/expenses/brikpanel-expenses.php:1178
-#: front-end/orders/brikpanel-orders.php:3570
+#: front-end/orders/brikpanel-orders.php:3574
 #: front-end/products/brikpanel-category-enhancements.php:472
 #: front-end/products/brikpanel-products-list.php:4395
 #: front-end/products/brikpanel-products-list.php:4634
@@ -2042,6 +2046,7 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:7896
 #: front-end/dashboard/brikpanel-dashboard.php:7923
 #: front-end/dashboard/brikpanel-dashboard.php:8011
+#: front-end/inventory/class-brikpanel-inventory-screen.php:218
 #: front-end/orders/brikpanel-order-export.php:1287
 #: front-end/orders/brikpanel-order-print.php:1569
 #: front-end/products/brikpanel-product-editor.php:13426
@@ -2434,6 +2439,7 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:102
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:123
 #: front-end/google-sheets/class-brikpanel-sheets-reports-sync.php:367
+#: front-end/inventory/class-brikpanel-inventory-screen.php:219
 #: front-end/orders/brikpanel-order-export.php:1289
 #: front-end/orders/brikpanel-order-print.php:1154
 #: front-end/orders/brikpanel-order-print.php:1571
@@ -2730,7 +2736,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:164
 #: front-end/orders/brikpanel-order-merge.php:1283
 #: front-end/orders/brikpanel-order-tracking.php:615
-#: front-end/orders/brikpanel-orders.php:3651
+#: front-end/orders/brikpanel-orders.php:3655
 #: front-end/products/brikpanel-products-list.php:2443
 #: front-end/products/brikpanel-products-list.php:2837
 #: front-end/products/brikpanel-products-list.php:3052
@@ -2808,8 +2814,9 @@ msgid "Could not restore. Please try again."
 msgstr ""
 
 #: front-end/brikcontrol/class-brikpanel-brikcontrol.php:218
+#: front-end/inventory/class-brikpanel-inventory-screen.php:190
 #: front-end/orders/brikpanel-order-tracking.php:614
-#: front-end/orders/brikpanel-orders.php:3669
+#: front-end/orders/brikpanel-orders.php:3673
 #: includes/brikpanel-enqueue.php:722
 #: includes/brikpanel-enqueue.php:1449
 #: includes/brikpanel-enqueue.php:2166
@@ -2939,12 +2946,12 @@ msgid "If a known crawler is behind it, add it to \"%1$s\" or \"%2$s\" in the an
 msgstr ""
 
 #: front-end/brikcontrol/class-brikpanel-brikcontrol.php:911
-#: front-end/orders/brikpanel-orders.php:794
+#: front-end/orders/brikpanel-orders.php:796
 msgid "Excluded user agents"
 msgstr ""
 
 #: front-end/brikcontrol/class-brikpanel-brikcontrol.php:912
-#: front-end/orders/brikpanel-orders.php:803
+#: front-end/orders/brikpanel-orders.php:805
 msgid "Excluded IP addresses"
 msgstr ""
 
@@ -3227,11 +3234,12 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:2168
 #: front-end/dashboard/brikpanel-dashboard.php:2282
 #: front-end/expenses/brikpanel-expenses.php:339
+#: front-end/inventory/class-brikpanel-inventory-screen.php:197
 #: front-end/navigation/brikpanel-nav-customizer.php:2385
 #: front-end/orders/brikpanel-order-export.php:163
 #: front-end/orders/brikpanel-order-tracking.php:616
-#: front-end/orders/brikpanel-orders.php:3650
-#: front-end/orders/brikpanel-orders.php:3663
+#: front-end/orders/brikpanel-orders.php:3654
+#: front-end/orders/brikpanel-orders.php:3667
 #: front-end/products/brikpanel-description-lightbox.php:55
 #: front-end/products/brikpanel-product-editor.php:3543
 #: front-end/products/brikpanel-product-editor.php:3544
@@ -3310,7 +3318,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:165
 #: front-end/orders/brikpanel-order-export.php:1135
 #: front-end/orders/brikpanel-order-print.php:1329
-#: front-end/orders/brikpanel-orders.php:1112
+#: front-end/orders/brikpanel-orders.php:1114
 #: front-end/search/brikpanel-search.php:217
 #: front-end/segments/brikpanel-segments.php:1244
 #: front-end/welcome/brikpanel-welcome-intent.php:334
@@ -3349,7 +3357,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:1137
 #: front-end/orders/brikpanel-order-export.php:1266
 #: front-end/orders/brikpanel-orders.php:461
-#: front-end/orders/brikpanel-orders.php:1111
+#: front-end/orders/brikpanel-orders.php:1113
 #: front-end/products/brikpanel-product-editor.php:1524
 #: front-end/products/brikpanel-product-editor.php:1841
 #: front-end/products/brikpanel-products-list.php:505
@@ -3365,8 +3373,8 @@ msgstr ""
 
 #: front-end/brikpanel-site-submenu.php:67
 #: front-end/navigation/brikpanel-nav-customizer.php:901
-#: front-end/orders/brikpanel-orders.php:731
-#: front-end/orders/brikpanel-orders.php:1110
+#: front-end/orders/brikpanel-orders.php:733
+#: front-end/orders/brikpanel-orders.php:1112
 msgid "Analytics"
 msgstr ""
 
@@ -3669,7 +3677,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:1249
 #: front-end/orders/brikpanel-order-export.php:1285
 #: front-end/orders/brikpanel-order-print.php:1480
-#: front-end/orders/brikpanel-orders.php:3666
+#: front-end/orders/brikpanel-orders.php:3670
 #: front-end/products/brikpanel-product-editor.php:13432
 #: front-end/products/brikpanel-products-list.php:98
 #: front-end/products/brikpanel-products-list.php:1484
@@ -3862,7 +3870,7 @@ msgstr ""
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5055
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5065
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5125
-#: includes/brikpanel-module-pages.php:516
+#: includes/brikpanel-module-pages.php:527
 #: includes/brikpanel-one-feature.php:224
 msgid "Abandoned Carts"
 msgstr ""
@@ -4015,7 +4023,9 @@ msgstr ""
 #: front-end/customer-analytics/views/panels.php:114
 #: front-end/customer-analytics/views/panels.php:150
 #: front-end/expenses/brikpanel-expenses.php:323
-#: front-end/orders/brikpanel-orders.php:3689
+#: front-end/inventory/class-brikpanel-inventory-screen.php:170
+#: front-end/inventory/class-brikpanel-inventory-screen.php:279
+#: front-end/orders/brikpanel-orders.php:3693
 #: front-end/segments/views/body.php:186
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:139
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:256
@@ -4035,6 +4045,7 @@ msgstr ""
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5343
 #: front-end/customer-analytics/views/panels.php:95
 #: front-end/expenses/brikpanel-expenses.php:328
+#: front-end/inventory/class-brikpanel-inventory-screen.php:285
 #: front-end/returns/brikpanel-returns-admin.php:442
 #: front-end/segments/views/body.php:192
 #: front-end/vendors/class-brikpanel-stock-orders.php:241
@@ -4046,6 +4057,7 @@ msgstr ""
 #: front-end/cart-abandonment/brikpanel-cart-abandonment.php:5345
 #: front-end/customer-analytics/views/panels.php:97
 #: front-end/expenses/brikpanel-expenses.php:330
+#: front-end/inventory/class-brikpanel-inventory-screen.php:286
 #: front-end/returns/brikpanel-returns-admin.php:445
 #: front-end/segments/views/body.php:194
 #: front-end/vendors/class-brikpanel-stock-orders.php:243
@@ -4172,7 +4184,7 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:7960
 #: front-end/dashboard/brikpanel-dashboard.php:8044
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:98
-#: front-end/orders/brikpanel-orders.php:3186
+#: front-end/orders/brikpanel-orders.php:3190
 #: front-end/returns/brikpanel-returns-account.php:411
 #: front-end/returns/brikpanel-returns-account.php:582
 #: front-end/returns/brikpanel-returns-admin.php:406
@@ -4682,8 +4694,8 @@ msgstr ""
 #: front-end/navigation/brikpanel-nav-customizer.php:903
 #: front-end/navigation/brikpanel-navigation.php:152
 #: front-end/orders/brikpanel-order-export.php:1279
-#: front-end/orders/brikpanel-orders.php:844
-#: front-end/orders/brikpanel-orders.php:1113
+#: front-end/orders/brikpanel-orders.php:846
+#: front-end/orders/brikpanel-orders.php:1115
 #: front-end/welcome/brikpanel-welcome-source.php:165
 #: includes/brikpanel-exit-survey.php:116
 #: includes/brikpanel-module-pages.php:74
@@ -4989,6 +5001,7 @@ msgid "Search coupons..."
 msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:688
+#: front-end/inventory/class-brikpanel-inventory-screen.php:212
 #: front-end/products/brikpanel-products-list.php:2398
 #: front-end/returns/brikpanel-returns-admin.php:287
 #: front-end/vendors/class-brikpanel-stock-orders.php:200
@@ -5147,7 +5160,7 @@ msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:780
 #: front-end/coupons/brikpanel-coupons.php:1652
-#: front-end/orders/brikpanel-orders.php:1107
+#: front-end/orders/brikpanel-orders.php:1109
 #: front-end/products/brikpanel-product-editor.php:7407
 msgid "General"
 msgstr ""
@@ -5302,7 +5315,7 @@ msgid "Usage limit per user"
 msgstr ""
 
 #: front-end/coupons/brikpanel-coupons.php:1001
-#: front-end/orders/brikpanel-orders.php:892
+#: front-end/orders/brikpanel-orders.php:894
 msgid "Limit usage to X items"
 msgstr ""
 
@@ -6119,8 +6132,8 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:498
 #: front-end/dashboard/brikpanel-dashboard.php:1003
 #: front-end/navigation/brikpanel-nav-customizer.php:897
-#: front-end/orders/brikpanel-orders.php:651
-#: front-end/orders/brikpanel-orders.php:1109
+#: front-end/orders/brikpanel-orders.php:653
+#: front-end/orders/brikpanel-orders.php:1111
 #: front-end/welcome/brikpanel-welcome-intent.php:335
 #: front-end/welcome/brikpanel-welcome.php:172
 #: front-end/welcome/brikpanel-welcome.php:223
@@ -6196,7 +6209,7 @@ msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:552
 #: front-end/dashboard/brikpanel-topbar-items.php:731
-#: front-end/orders/brikpanel-orders.php:1013
+#: front-end/orders/brikpanel-orders.php:1015
 msgid "Order notifications"
 msgstr ""
 
@@ -6222,6 +6235,8 @@ msgid "On hold"
 msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard-topbar.php:607
+#: front-end/inventory/class-brikpanel-inventory-screen.php:215
+#: front-end/inventory/class-brikpanel-inventory-screen.php:879
 #: front-end/products/brikpanel-product-editor.php:2714
 #: front-end/products/brikpanel-products-list.php:2033
 #: front-end/products/brikpanel-products-list.php:2493
@@ -6457,6 +6472,8 @@ msgstr ""
 #: front-end/dashboard/brikpanel-dashboard.php:589
 #: front-end/dashboard/brikpanel-dashboard.php:3119
 #: front-end/dashboard/brikpanel-dashboard.php:8120
+#: front-end/inventory/class-brikpanel-inventory-screen.php:214
+#: front-end/inventory/class-brikpanel-inventory-screen.php:879
 #: front-end/products/brikpanel-products-list.php:2494
 msgid "Low stock"
 msgstr ""
@@ -6761,7 +6778,7 @@ msgstr ""
 #: front-end/google-sheets/views/page.php:94
 #: front-end/import-export/brikpanel-import-export.php:713
 #: front-end/navigation/brikpanel-navigation.php:350
-#: includes/brikpanel-module-pages.php:517
+#: includes/brikpanel-module-pages.php:528
 #: includes/brikpanel-store-summary.php:2568
 #: includes/brikpanel-store-summary.php:3374
 msgid "Expenses"
@@ -7285,7 +7302,7 @@ msgstr ""
 
 #: front-end/dashboard/brikpanel-dashboard.php:3819
 #: front-end/expenses/brikpanel-expenses.php:1403
-#: front-end/stock-history/brikpanel-stock-history.php:95
+#: front-end/stock-history/brikpanel-stock-history.php:96
 msgid "Other"
 msgstr ""
 
@@ -7321,7 +7338,7 @@ msgstr ""
 #: front-end/returns/brikpanel-returns-settings.php:59
 #: front-end/returns/brikpanel-returns-settings.php:128
 #: includes/brikpanel-enqueue.php:1315
-#: includes/brikpanel-module-pages.php:518
+#: includes/brikpanel-module-pages.php:529
 msgid "Returns"
 msgstr ""
 
@@ -8374,7 +8391,7 @@ msgid "Subtotal"
 msgstr ""
 
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:59
-#: front-end/orders/brikpanel-orders.php:3187
+#: front-end/orders/brikpanel-orders.php:3191
 msgid "Tax total"
 msgstr ""
 
@@ -8401,14 +8418,14 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:64
 #: front-end/orders/brikpanel-order-export.php:1277
 #: front-end/orders/brikpanel-order-print.php:1478
-#: front-end/orders/brikpanel-orders.php:3185
+#: front-end/orders/brikpanel-orders.php:3189
 #: front-end/segments/views/body.php:130
 #: includes/brikpanel-store-summary.php:3757
 msgid "Payment method"
 msgstr ""
 
 #: front-end/google-sheets/class-brikpanel-sheets-mapping.php:65
-#: front-end/orders/brikpanel-orders.php:3673
+#: front-end/orders/brikpanel-orders.php:3677
 msgid "Transaction ID"
 msgstr ""
 
@@ -8420,7 +8437,7 @@ msgstr ""
 #: front-end/orders/brikpanel-order-export.php:1280
 #: front-end/orders/brikpanel-order-print.php:1641
 #: front-end/orders/brikpanel-orders-compact.php:790
-#: front-end/orders/brikpanel-orders.php:3671
+#: front-end/orders/brikpanel-orders.php:3675
 msgid "Customer note"
 msgstr ""
 
@@ -8787,7 +8804,7 @@ msgstr ""
 #: front-end/google-sheets/class-brikpanel-sheets-settings.php:142
 #: front-end/google-sheets/class-brikpanel-sheets-settings.php:154
 #: front-end/google-sheets/views/page.php:59
-#: front-end/stock-history/brikpanel-stock-history.php:90
+#: front-end/stock-history/brikpanel-stock-history.php:91
 #: front-end/welcome/brikpanel-welcome.php:199
 #: front-end/welcome/brikpanel-welcome.php:250
 #: includes/brikpanel-module-pages.php:130
@@ -9726,6 +9743,286 @@ msgstr ""
 msgid "Tip: export first if you want a quick rollback path."
 msgstr ""
 
+#: front-end/inventory/brikpanel-inventory.php:80
+msgid "Order statuses still on the shelf"
+msgstr ""
+
+#. translators: 1: name of the Processing status, 2: name of the On hold status, as this store shows them.
+#: front-end/inventory/brikpanel-inventory.php:86
+#, php-format
+msgid "Orders in these statuses count as sold but not shipped yet on the Inventory page and in the stock window. BrikPanel fills in the list: %1$s, %2$s and your own statuses, unless their name says the order has left or is over. Change it when a status is missing or should not count, and clear it to go back to the automatic list."
+msgstr ""
+
+#: front-end/inventory/brikpanel-inventory.php:92
+msgid "Filled in by BrikPanel"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:72
+#: front-end/inventory/class-brikpanel-inventory-screen.php:73
+#: front-end/inventory/class-brikpanel-inventory-screen.php:228
+#: front-end/products/brikpanel-product-editor.php:6629
+#: front-end/products/brikpanel-product-editor.php:7415
+#: includes/brikpanel-module-pages.php:181
+msgid "Inventory"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:171
+msgid "The list could not be loaded. Please try again."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:172
+msgid "The changes could not be saved. Please try again."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:173
+msgid "None of your products count their stock yet. Turn on stock tracking on a product and it appears here."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:174
+msgid "No products match."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:175
+msgid "Nothing is waiting to be shipped."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:176
+msgid "Nothing is running low."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:177
+msgid "Nothing is out of stock."
+msgstr ""
+
+#. translators: 1: first row, 2: last row, 3: number of rows.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:179
+#, php-format
+msgid "%1$s-%2$s of %3$s"
+msgstr ""
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:181
+#, php-format
+msgid "On hand: %s"
+msgstr ""
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:183
+#, php-format
+msgid "Available: %s"
+msgstr ""
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:185
+#, php-format
+msgid "Orders waiting to be shipped: %s"
+msgstr ""
+
+#. translators: %s: number of products.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:188
+#, php-format
+msgid "%s unsaved change"
+msgid_plural "%s unsaved changes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:192
+msgid "Stock saved."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:193
+msgid "You have unsaved changes."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:194
+#: front-end/inventory/class-brikpanel-inventory-screen.php:460
+msgid "On hand cannot be below zero."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:195
+msgid "Waiting to be shipped"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:196
+msgid "No order is waiting for this product any more. Reload the page to see the new numbers."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:208
+msgid "Sorry, you are not allowed to see the inventory."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:213
+#: front-end/inventory/class-brikpanel-inventory-screen.php:221
+msgctxt "inventory: sold but not shipped yet"
+msgid "Committed"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:220
+msgctxt "inventory: units on the shelf"
+msgid "On hand"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:222
+msgctxt "inventory: units that can still be sold"
+msgid "Available"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:229
+msgid "On hand is what is on your shelves. Committed is sold but not shipped yet. Available is what you can still sell."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:232
+#: front-end/products/brikpanel-product-editor.php:2695
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:49
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:50
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:137
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:207
+#: includes/brikpanel-enqueue.php:2835
+#: includes/brikpanel-enqueue.php:3707
+#: includes/brikpanel-module-pages.php:192
+msgid "Stock history"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:239
+msgid "WooCommerce does not count stock on this store right now, so there is nothing to show here. Turn on stock management in WooCommerce's product settings."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:240
+msgid "Open the setting"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:256
+#: front-end/inventory/class-brikpanel-inventory-screen.php:257
+msgid "Search by name or SKU"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:262
+msgid "Show all products"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:291
+msgid "After counting a shelf, type what you counted under On hand: Available follows by itself. Only products that count their stock are listed."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:294
+msgid "Unsaved changes"
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:297
+msgctxt "button: forget the unsaved changes"
+msgid "Discard"
+msgstr ""
+
+#. translators: %s: time of day.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:378
+#, php-format
+msgid "This store has very many open orders, so Committed is counted every five minutes. Last count: %s."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:389
+msgid "Nothing to save."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:442
+msgid "This product no longer exists."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:446
+msgid "WooCommerce does not count stock on this store right now."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:450
+msgid "You are not allowed to change this product."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:453
+msgid "This product no longer counts its own stock. Reload the page."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:456
+msgid "This is a translation. Change the stock of the original product."
+msgstr ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:464
+msgid "WooCommerce could not change this stock."
+msgstr ""
+
+#. translators: %s: order number.
+#. translators: %s: order number
+#: front-end/inventory/class-brikpanel-inventory-screen.php:498
+#: front-end/orders/brikpanel-order-tracking.php:603
+#: front-end/orders/brikpanel-orders.php:3669
+#: front-end/returns/brikpanel-returns-account.php:481
+#: front-end/returns/brikpanel-returns-account.php:662
+#: front-end/stock-history/class-brikpanel-stock-history-screen.php:435
+#, php-format
+msgid "Order #%s"
+msgstr ""
+
+#. translators: %s: number of units.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:503
+#, php-format
+msgid "%s unit"
+msgid_plural "%s units"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of orders.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:511
+#, php-format
+msgid "and %s more order"
+msgid_plural "and %s more orders"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of orders, 2: number of days.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:514
+#, php-format
+msgid "%1$s order here is older than %2$s days. If it has left, complete it and it stops counting."
+msgid_plural "%1$s orders here are older than %2$s days. If they have left, complete them and they stop counting."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of units.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:554
+#, php-format
+msgid "%s sold, not shipped yet"
+msgid_plural "%s sold, not shipped yet"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of variations.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:866
+#, php-format
+msgid "Shared by %s variation"
+msgid_plural "Shared by %s variations"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of orders.
+#. translators: %s: number of orders, already formatted (e.g. 3).
+#: front-end/inventory/class-brikpanel-inventory-screen.php:877
+#: front-end/order-statuses/brikpanel-order-statuses.php:897
+#: includes/brikpanel-enqueue.php:631
+#: includes/brikpanel-store-summary.php:3550
+#: includes/brikpanel-store-summary.php:3551
+#: includes/brikpanel-store-summary.php:3670
+#: includes/brikpanel-store-summary.php:3671
+#: includes/brikpanel-store-summary.php:3673
+#: includes/brikpanel-store-summary.php:3675
+#: includes/brikpanel-store-summary.php:3753
+#: includes/brikpanel-store-summary.php:4689
+#: includes/brikpanel-store-summary.php:4695
+#, php-format
+msgid "%s order"
+msgid_plural "%s orders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:899
+msgid "Switched off"
+msgstr ""
+
 #: front-end/login/brikpanel-login.php:135
 msgid "Logging in..."
 msgstr ""
@@ -9735,8 +10032,8 @@ msgid "Log In"
 msgstr ""
 
 #: front-end/login/brikpanel-login.php:137
-#: front-end/orders/brikpanel-orders.php:3692
-#: front-end/orders/brikpanel-orders.php:3781
+#: front-end/orders/brikpanel-orders.php:3696
+#: front-end/orders/brikpanel-orders.php:3785
 #: includes/brikpanel-enqueue.php:2161
 #: includes/brikpanel-enqueue.php:2311
 #: includes/brikpanel-enqueue.php:2609
@@ -9773,7 +10070,7 @@ msgid "Confirm your email address"
 msgstr ""
 
 #: front-end/login/brikpanel-login.php:292
-#: front-end/orders/brikpanel-orders.php:965
+#: front-end/orders/brikpanel-orders.php:967
 msgid "Welcome back"
 msgstr ""
 
@@ -9816,7 +10113,7 @@ msgid "Login successful! Redirecting..."
 msgstr ""
 
 #: front-end/login/brikpanel-login.php:515
-#: front-end/orders/brikpanel-orders.php:970
+#: front-end/orders/brikpanel-orders.php:972
 msgid "Login page logo"
 msgstr ""
 
@@ -9905,7 +10202,7 @@ msgstr ""
 #: front-end/navigation/brikpanel-nav-customizer.php:868
 #: front-end/navigation/brikpanel-nav-customizer.php:2066
 #: front-end/navigation/brikpanel-nav-customizer.php:2375
-#: front-end/navigation/brikpanel-navigation.php:1738
+#: front-end/navigation/brikpanel-navigation.php:1746
 msgid "Site management"
 msgstr ""
 
@@ -9973,7 +10270,7 @@ msgstr ""
 #: front-end/navigation/brikpanel-nav-customizer.php:919
 #: front-end/navigation/brikpanel-navigation.php:242
 #: front-end/navigation/brikpanel-navigation.php:245
-#: front-end/orders/brikpanel-orders.php:1469
+#: front-end/orders/brikpanel-orders.php:1471
 msgid "More"
 msgstr ""
 
@@ -10297,9 +10594,9 @@ msgstr ""
 
 #: front-end/navigation/brikpanel-nav-page-access.php:970
 #: includes/brikpanel-module-pages.php:52
-#: includes/brikpanel-module-pages.php:527
-#: includes/brikpanel-module-pages.php:627
-#: includes/brikpanel-module-pages.php:659
+#: includes/brikpanel-module-pages.php:538
+#: includes/brikpanel-module-pages.php:638
+#: includes/brikpanel-module-pages.php:670
 msgid "Back to the dashboard"
 msgstr ""
 
@@ -10371,25 +10668,6 @@ msgstr ""
 #: front-end/order-statuses/brikpanel-order-statuses.php:1086
 msgid "Import selected"
 msgstr ""
-
-#. translators: %s: number of orders.
-#. translators: %s: number of orders, already formatted (e.g. 3).
-#: front-end/order-statuses/brikpanel-order-statuses.php:897
-#: includes/brikpanel-enqueue.php:631
-#: includes/brikpanel-store-summary.php:3550
-#: includes/brikpanel-store-summary.php:3551
-#: includes/brikpanel-store-summary.php:3670
-#: includes/brikpanel-store-summary.php:3671
-#: includes/brikpanel-store-summary.php:3673
-#: includes/brikpanel-store-summary.php:3675
-#: includes/brikpanel-store-summary.php:3753
-#: includes/brikpanel-store-summary.php:4689
-#: includes/brikpanel-store-summary.php:4695
-#, php-format
-msgid "%s order"
-msgid_plural "%s orders"
-msgstr[0] ""
-msgstr[1] ""
 
 #: front-end/order-statuses/brikpanel-order-statuses.php:902
 msgid "Currently provided by another active plugin."
@@ -11426,7 +11704,7 @@ msgid "%1$s ordered, %2$s refunded"
 msgstr ""
 
 #: front-end/orders/brikpanel-order-quick-view.php:90
-#: front-end/orders/brikpanel-orders.php:3576
+#: front-end/orders/brikpanel-orders.php:3580
 msgid "Order not found."
 msgstr ""
 
@@ -11435,7 +11713,7 @@ msgid "This order is in the Trash."
 msgstr ""
 
 #: front-end/orders/brikpanel-order-quick-view.php:126
-#: front-end/orders/brikpanel-orders.php:3684
+#: front-end/orders/brikpanel-orders.php:3688
 msgid "Write a note first."
 msgstr ""
 
@@ -11465,7 +11743,7 @@ msgid "by %s"
 msgstr ""
 
 #: front-end/orders/brikpanel-order-quick-view.php:369
-#: front-end/orders/brikpanel-orders.php:3667
+#: front-end/orders/brikpanel-orders.php:3671
 #: includes/brikpanel-enqueue.php:2160
 msgid "Change status"
 msgstr ""
@@ -11492,17 +11770,6 @@ msgstr ""
 #: front-end/orders/brikpanel-order-tracking.php:381
 #: front-end/orders/brikpanel-order-tracking.php:600
 msgid "Add tracking number"
-msgstr ""
-
-#. translators: %s: order number.
-#. translators: %s: order number
-#: front-end/orders/brikpanel-order-tracking.php:603
-#: front-end/orders/brikpanel-orders.php:3665
-#: front-end/returns/brikpanel-returns-account.php:481
-#: front-end/returns/brikpanel-returns-account.php:662
-#: front-end/stock-history/class-brikpanel-stock-history-screen.php:435
-#, php-format
-msgid "Order #%s"
 msgstr ""
 
 #: front-end/orders/brikpanel-order-tracking.php:606
@@ -11646,7 +11913,7 @@ msgid "Ticked columns stay in the order row instead of opening under the order."
 msgstr ""
 
 #: front-end/orders/brikpanel-orders-compact.php:406
-#: front-end/orders/brikpanel-orders.php:3261
+#: front-end/orders/brikpanel-orders.php:3265
 #: front-end/products/brikpanel-product-editor.php:2607
 #: front-end/products/brikpanel-product-editor.php:2784
 #: includes/brikpanel-enqueue.php:3560
@@ -11687,7 +11954,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: front-end/orders/brikpanel-orders-compact.php:786
-#: front-end/orders/brikpanel-orders.php:3674
+#: front-end/orders/brikpanel-orders.php:3678
 msgid "No items"
 msgstr ""
 
@@ -11696,9 +11963,9 @@ msgid "Open order"
 msgstr ""
 
 #: front-end/orders/brikpanel-orders-compact.php:808
-#: front-end/orders/brikpanel-orders.php:3660
-#: front-end/orders/brikpanel-orders.php:3724
-#: front-end/orders/brikpanel-orders.php:3759
+#: front-end/orders/brikpanel-orders.php:3664
+#: front-end/orders/brikpanel-orders.php:3728
+#: front-end/orders/brikpanel-orders.php:3763
 msgid "Quick view"
 msgstr ""
 
@@ -11719,7 +11986,7 @@ msgid "No consent plugin was detected on this site. With this on, tracking stays
 msgstr ""
 
 #: front-end/orders/brikpanel-orders.php:374
-#: front-end/orders/brikpanel-orders.php:1108
+#: front-end/orders/brikpanel-orders.php:1110
 msgid "Navigation"
 msgstr ""
 
@@ -11864,7 +12131,7 @@ msgid "Automatically render Advanced Custom Fields field groups whose Location R
 msgstr ""
 
 #: front-end/orders/brikpanel-orders.php:533
-#: front-end/orders/brikpanel-orders.php:899
+#: front-end/orders/brikpanel-orders.php:901
 msgid "Auto-show fields other plugins add"
 msgstr ""
 
@@ -11981,458 +12248,458 @@ msgstr ""
 msgid "When you type a new variation attribute name in the product editor, turn it into a real WooCommerce attribute (Products &rarr; Attributes) instead of keeping it as a product-only custom attribute. Global attributes are what colour and size swatch themes, layered navigation and attribute filters read, so most stores want this on. Attributes are created only when the product is published, so drafts are left alone, and an attribute that already exists is reused instead of duplicated. Turning this off later does not undo attributes that were already created; remove those in Products &rarr; Attributes."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:656
+#: front-end/orders/brikpanel-orders.php:658
 msgid "Modern dashboard"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:659
+#: front-end/orders/brikpanel-orders.php:661
 msgid "Replace the default WordPress dashboard with a modern, Shopify-inspired analytics dashboard"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:663
+#: front-end/orders/brikpanel-orders.php:665
 msgid "Dashboard top bar"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:666
+#: front-end/orders/brikpanel-orders.php:668
 msgid "Hide the WordPress admin bar on the BrikPanel dashboard and replace it with a BrikPanel-styled e-commerce top bar featuring live revenue, live visitors, global search, quick-create actions, and order notifications."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:670
+#: front-end/orders/brikpanel-orders.php:672
 msgid "Top bar items"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:673
+#: front-end/orders/brikpanel-orders.php:675
 msgid "Choose which controls appear in the BrikPanel top bar. Turn a control off to hide it from the bar."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:676
+#: front-end/orders/brikpanel-orders.php:678
 msgid "Include WordPress dashboard widgets"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:680
+#: front-end/orders/brikpanel-orders.php:682
 msgid "Pick which WordPress dashboard widgets (e.g. At a Glance, Activity, Fail2Ban log) should also appear inside the BrikPanel dashboard, styled to match. Widgets are arranged in a responsive 3-column grid."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:686
+#: front-end/orders/brikpanel-orders.php:688
 msgid "Widget access"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:689
+#: front-end/orders/brikpanel-orders.php:691
 msgid "Choose who can see each embedded WordPress dashboard widget. Use this to keep sensitive widgets like \"Site Health Status\" limited to administrators or specific roles. Administrators always see every widget."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:692
+#: front-end/orders/brikpanel-orders.php:694
 msgid "Dashboard sections"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:695
+#: front-end/orders/brikpanel-orders.php:697
 msgid "Tick a box to show it on the dashboard and use the arrows to move it. Boxes joined by a line sit side by side. Best sellers, Most viewed pages and Most added to cart become one box with tabs while they stay together, and so do Customers and Customer segments."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:698
+#: front-end/orders/brikpanel-orders.php:700
 msgid "Profit section fields"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:702
+#: front-end/orders/brikpanel-orders.php:704
 msgid "Choose which fields appear in the Profit section. Revenue and Net profit are always shown. Hiding a field only removes it from view. It is still factored into Net profit where it is a real cost, so the figure stays accurate."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:714
+#: front-end/orders/brikpanel-orders.php:716
 msgid "Tax in the Profit section"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:717
+#: front-end/orders/brikpanel-orders.php:719
 msgid "Where the tax your customers paid appears in the Profit section. Inside Expenses: Revenue includes the tax and the same tax is one of the Expenses. Taken out of Revenue and Expenses: Revenue is shown without tax. Kept in Revenue: Revenue includes the tax, the amount is shown under it, and it is not counted in Expenses. Net profit is exactly the same in all three."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:720
+#: front-end/orders/brikpanel-orders.php:722
 msgid "Inside Expenses"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:721
+#: front-end/orders/brikpanel-orders.php:723
 msgid "Taken out of Revenue and Expenses"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:722
+#: front-end/orders/brikpanel-orders.php:724
 msgid "Kept in Revenue (not in Expenses)"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:737
+#: front-end/orders/brikpanel-orders.php:739
 msgid "Decide which order statuses your analytics count. This drives every figure: Revenue, Orders, Average Order Value, Profit, Customer Lifetime Value and the order-rate breakdown. A shipping status that another plugin adds (for example \"Shipped\" or \"Delivered\") is added below by itself once its orders turn out to be paid. Add any other status that means a sale yourself, so those orders stop being left out of your numbers."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:740
+#: front-end/orders/brikpanel-orders.php:742
 msgid "Statuses counted as valid sales"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:744
+#: front-end/orders/brikpanel-orders.php:746
 msgid "Orders in these statuses are counted as real, completed sales across Revenue, Orders, AOV, Profit and Customer Lifetime Value. Defaults to Processing and Completed, which is what WooCommerce itself treats as paid. Leave empty to keep the default."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:745
+#: front-end/orders/brikpanel-orders.php:747
 msgid "While you have not changed this list, BrikPanel adds a shipping status from another plugin to it by itself once its orders turn out to be paid. A status you remove is never added again."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:751
+#: front-end/orders/brikpanel-orders.php:753
 msgid "Statuses counted as refunds"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:755
+#: front-end/orders/brikpanel-orders.php:757
 msgid "Orders in these statuses are treated as refunds in the returns and refund-rate figures, and still count toward Customer Lifetime Value (the customer did buy). Defaults to the WooCommerce Refunded status. Leave empty to keep the default."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:761
+#: front-end/orders/brikpanel-orders.php:763
 msgid "Subtract shipping cost from Net profit"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:764
+#: front-end/orders/brikpanel-orders.php:766
 msgid "On by default. What you charge for shipping is treated as a cost as well as revenue, so it stops inflating your Net profit. WooCommerce only records what the customer was charged for delivery, never what you paid the courier, so that charge is what gets deducted. When you know the real figure for an order, enter it in the Shipping cost box on that order and it is used instead. For orders you ship free of charge nothing was charged, so nothing is deducted here, so add a \"Cost per order\" expense set to \"Orders shipped free\" to cover the courier on those. Turning this off raises your Net profit in past periods too."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:769
+#: front-end/orders/brikpanel-orders.php:771
 msgid "Visitor tracking"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:772
+#: front-end/orders/brikpanel-orders.php:774
 msgid "Track visitors and the countries they browse from, page views, product views, add-to-carts, checkout visits and live visitors on your storefront. Turn this off if you already use a dedicated analytics tool. BrikPanel will stop adding any tracking scripts or requests to your store pages, and the related dashboard cards will simply stop receiving new data."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:779
+#: front-end/orders/brikpanel-orders.php:781
 msgid "Count visitors when the page opens"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:782
+#: front-end/orders/brikpanel-orders.php:784
 msgid "Off by default: a visitor is counted after they tap, scroll, move the mouse or press a key, which keeps bots out of your numbers. Turn this on to count a visitor as soon as a store page opens on their screen, the way Meta counts landing page views. Known bots, cloud servers, automated browsers and your staff are still left out, but some bots that look like real browsers may be counted. Conversion rate uses the same visitors."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:786
+#: front-end/orders/brikpanel-orders.php:788
 msgid "Wait for cookie consent"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:789
+#: front-end/orders/brikpanel-orders.php:791
 msgid "Hold visitor tracking back until the visitor allows analytics: no tracking cookie, no browser storage and no tracking request is created before then. BrikPanel accepts consent from the WordPress Consent API (the \"statistics\" category), from a cookie banner that calls brikpanel_start_tracking(), or from the brikpanel_frontend_tracking_allowed filter. Consent works without a page reload, and when it is withdrawn tracking stops at once and BrikPanel deletes its own tracking cookies and browser storage for that visitor. This covers analytics only: abandoned-cart email capture is a separate feature with its own switch. It saves no cart for a guest until they enter their email, while a logged-in customer's cart is saved as soon as it has items, using the email on their account. Leave this off if your store does not need a consent banner: your analytics keep working exactly as before."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:797
+#: front-end/orders/brikpanel-orders.php:799
 msgid "BrikPanel already ignores every crawler it recognises, including Googlebot, Google Storebot, Bing, the AI crawlers and any tool that identifies itself as a bot. Add anything else you want left out of your analytics here, one entry per line. A partial name is enough: typing \"shopping\" leaves out every visit whose browser name contains it."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:806
+#: front-end/orders/brikpanel-orders.php:808
 msgid "Visits from these addresses are never counted. Use it for your own office or warehouse, or for a crawler that pretends to be a normal browser. One per line. You can enter a single address, or a whole range in the 203.0.113.0/24 style."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:812
+#: front-end/orders/brikpanel-orders.php:814
 msgid "Live visitor refresh interval"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:815
+#: front-end/orders/brikpanel-orders.php:817
 msgid "seconds"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:816
+#: front-end/orders/brikpanel-orders.php:818
 msgid "How often an open store page reports that its visitor is still there, for the Live view. Higher values mean fewer requests to your server; the Live view reacts a little slower. Default is 60 seconds."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:826
+#: front-end/orders/brikpanel-orders.php:828
 msgid "Customer details in Live view"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:829
+#: front-end/orders/brikpanel-orders.php:831
 msgid "When a logged-in customer browses your store, show their name, email and phone in the Live visitors panel. Turn this off to keep live tracking fully anonymous: no personal details are cached at all. Live visitor data is only ever kept in a short-lived cache (a couple of minutes) and is never written to the database permanently."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:833
+#: front-end/orders/brikpanel-orders.php:835
 msgid "Traffic source in Live view"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:836
+#: front-end/orders/brikpanel-orders.php:838
 msgid "Show where each live visitor came from (for example Organic Search · google.com or Paid · bing.com) under the page they are on. Hover a visitor to see the campaign, search term and landing page from their link. The source is remembered only for the open browser tab and is kept with the rest of the live data for a couple of minutes."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:847
+#: front-end/orders/brikpanel-orders.php:849
 msgid "Modern coupons page settings, plus optional usage restriction fields for power users migrating from the default WooCommerce editor."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:850
+#: front-end/orders/brikpanel-orders.php:852
 msgid "Modern coupons page"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:853
+#: front-end/orders/brikpanel-orders.php:855
 msgid "Replace the default coupons list with a modern, AJAX-powered interface"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:857
+#: front-end/orders/brikpanel-orders.php:859
 msgid "Restrict to specific products"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:860
+#: front-end/orders/brikpanel-orders.php:862
 msgid "Show a \"Products\" picker so you can limit the coupon to a hand-picked product list."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:864
+#: front-end/orders/brikpanel-orders.php:866
 msgid "Exclude specific products"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:867
+#: front-end/orders/brikpanel-orders.php:869
 msgid "Show an \"Exclude products\" picker so you can disallow specific products even when the rest of the cart qualifies."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:871
+#: front-end/orders/brikpanel-orders.php:873
 msgid "Restrict to product categories"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:874
+#: front-end/orders/brikpanel-orders.php:876
 msgid "Show a \"Product categories\" picker so the coupon only applies to items in the selected categories."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:878
+#: front-end/orders/brikpanel-orders.php:880
 msgid "Exclude product categories"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:881
+#: front-end/orders/brikpanel-orders.php:883
 msgid "Show an \"Exclude categories\" picker so the coupon never applies to items in the selected categories."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:885
+#: front-end/orders/brikpanel-orders.php:887
 msgid "Assign to specific customers"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:888
+#: front-end/orders/brikpanel-orders.php:890
 msgid "Show a searchable customer picker so you can assign the coupon to one or more registered users, or to any email address you type."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:895
+#: front-end/orders/brikpanel-orders.php:897
 msgid "Show a \"Limit usage to X items\" field that caps how many matching items the discount applies to per cart."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:902
+#: front-end/orders/brikpanel-orders.php:904
 msgid "Shows the discount types and fields other plugins and your theme add to WooCommerce's coupon screen, open in the coupon window. When off, their fields wait in a folded box at the bottom of the window, and new coupons get only WooCommerce's three discount types."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:906
+#: front-end/orders/brikpanel-orders.php:908
 msgid "Additional coupon data sections"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:911
+#: front-end/orders/brikpanel-orders.php:913
 msgid "Only needed when \"Auto-show fields other plugins add\" is off. Pick the plugins whose discount types and fields always show in the coupon window."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:912
+#: front-end/orders/brikpanel-orders.php:914
 msgid "No other plugin or theme adds anything to coupons on this store."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:921
+#: front-end/orders/brikpanel-orders.php:923
 msgid "Login Page"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:926
+#: front-end/orders/brikpanel-orders.php:928
 msgid "Modern login page"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:929
+#: front-end/orders/brikpanel-orders.php:931
 msgid "Replace the default WordPress login page with a clean, modern design and AJAX-powered authentication"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:933
+#: front-end/orders/brikpanel-orders.php:935
 msgid "Hide \"Powered by WordPress\" credit"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:936
+#: front-end/orders/brikpanel-orders.php:938
 msgid "Remove the \"Powered by WordPress\" text below the login card"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:940
+#: front-end/orders/brikpanel-orders.php:942
 msgid "Force native login submission"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:943
+#: front-end/orders/brikpanel-orders.php:945
 msgid "Recommended. Submits the login form to wp-login.php natively while keeping the modern design, so any 2FA, SSO, or custom authentication plugin (Wordfence Login Security, Two Factor, WP 2FA, miniOrange, Solid Security, Duo, Rublon, etc.) works as expected. Disable only if you rely on the AJAX login endpoint and are certain no authentication plugin alters the login flow."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:947
+#: front-end/orders/brikpanel-orders.php:949
 msgid "Login page heading"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:950
+#: front-end/orders/brikpanel-orders.php:952
 msgid "The line above the login card. Password reset and registration screens always show their own wording instead, so the heading never contradicts the form underneath it."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:953
+#: front-end/orders/brikpanel-orders.php:955
 msgid "Default (\"Welcome back\")"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:954
+#: front-end/orders/brikpanel-orders.php:956
 msgid "Site name"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:955
+#: front-end/orders/brikpanel-orders.php:957
 msgid "Custom text"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:956
+#: front-end/orders/brikpanel-orders.php:958
 msgctxt "login page heading"
 msgid "Hidden"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:961
+#: front-end/orders/brikpanel-orders.php:963
 msgid "Custom heading text"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:964
+#: front-end/orders/brikpanel-orders.php:966
 msgid "Used when the heading above is set to Custom text. Up to 100 characters."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:983
+#: front-end/orders/brikpanel-orders.php:985
 msgid "Admin notices"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:988
+#: front-end/orders/brikpanel-orders.php:990
 msgid "Hide third-party admin notices"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:991
+#: front-end/orders/brikpanel-orders.php:993
 msgid "Suppress admin notices from other plugins and themes. BrikPanel's own notices always remain visible. Turn this off to restore the default WordPress behaviour."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:995
+#: front-end/orders/brikpanel-orders.php:997
 msgid "Also hide error notices"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:998
+#: front-end/orders/brikpanel-orders.php:1000
 msgid "By default red error notices stay on screen, since they usually mean something is broken. Enable this to tuck them into the notifications bell too. Only applies while \"Hide third-party admin notices\" is on."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1002
+#: front-end/orders/brikpanel-orders.php:1004
 msgid "Hide WooCommerce ads"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1005
+#: front-end/orders/brikpanel-orders.php:1007
 msgid "Hide the ads WooCommerce.com shows in your admin: promo cards such as the one above the Orders list, the sale badge on the Extensions menu and extension suggestions. Turn this off to show them again."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1016
+#: front-end/orders/brikpanel-orders.php:1018
 msgid "Real-time alerts when a new order arrives while you have the WordPress admin open."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1019
+#: front-end/orders/brikpanel-orders.php:1021
 msgid "Show new order popup"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1022
+#: front-end/orders/brikpanel-orders.php:1024
 msgid "Display a slide-in card in the corner of the admin whenever a new order arrives."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1026
+#: front-end/orders/brikpanel-orders.php:1028
 msgid "Play notification sound"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1029
+#: front-end/orders/brikpanel-orders.php:1031
 msgid "Play a short chime to alert you of new orders. Some browsers require an interaction with the page before audio can play automatically."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1033
+#: front-end/orders/brikpanel-orders.php:1035
 msgid "Confetti celebration"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1036
+#: front-end/orders/brikpanel-orders.php:1038
 msgid "Briefly burst confetti across the screen to celebrate each new order."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1040
+#: front-end/orders/brikpanel-orders.php:1042
 msgid "Sound volume"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1043
+#: front-end/orders/brikpanel-orders.php:1045
 msgid "Volume of the new-order chime, from 0 (silent) to 100 (loud)."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1053
+#: front-end/orders/brikpanel-orders.php:1055
 msgid "Polling interval (seconds)"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1058
+#: front-end/orders/brikpanel-orders.php:1060
 msgid "How often the admin checks for new orders and refreshes the top bar and the Live visitors box. Lower values feel more instant; higher values reduce server load. Min 10, max 300."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1072
-#: front-end/orders/brikpanel-orders.php:1117
+#: front-end/orders/brikpanel-orders.php:1074
+#: front-end/orders/brikpanel-orders.php:1119
 msgid "Developers"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1075
+#: front-end/orders/brikpanel-orders.php:1077
 msgid "Build on top of BrikPanel with public hooks and filters. The docs below are generated from the plugin source."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1114
+#: front-end/orders/brikpanel-orders.php:1116
 #: front-end/welcome/brikpanel-welcome-source.php:169
 #: includes/brikpanel-exit-survey.php:117
 #: includes/brikpanel-one-feature.php:232
 msgid "Login page"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1115
+#: front-end/orders/brikpanel-orders.php:1117
 msgid "Notifications"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1116
+#: front-end/orders/brikpanel-orders.php:1118
 msgid "Import / Export"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1193
+#: front-end/orders/brikpanel-orders.php:1195
 msgid "Interface"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1197
+#: front-end/orders/brikpanel-orders.php:1199
 msgid "Store"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1205
+#: front-end/orders/brikpanel-orders.php:1207
 #: front-end/stock-history/class-brikpanel-stock-history-screen.php:426
 msgid "System"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1268
+#: front-end/orders/brikpanel-orders.php:1270
 msgid "Choose…"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1397
+#: front-end/orders/brikpanel-orders.php:1399
 msgid "BrikPanel settings sections"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1432
-#: front-end/orders/brikpanel-orders.php:1435
+#: front-end/orders/brikpanel-orders.php:1434
+#: front-end/orders/brikpanel-orders.php:1437
 msgid "Search settings"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:1438
+#: front-end/orders/brikpanel-orders.php:1440
 msgid "No settings found."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:2970
+#: front-end/orders/brikpanel-orders.php:2974
 msgid "BrikPanel settings saved."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3417
+#: front-end/orders/brikpanel-orders.php:3421
 msgid "All shipping methods"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3585
+#: front-end/orders/brikpanel-orders.php:3589
 msgid "Invalid status."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3661
+#: front-end/orders/brikpanel-orders.php:3665
 msgid "Previous order"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3662
+#: front-end/orders/brikpanel-orders.php:3666
 msgid "Next order"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3670
+#: front-end/orders/brikpanel-orders.php:3674
 msgid "Status updated"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3672
+#: front-end/orders/brikpanel-orders.php:3676
 #: front-end/returns/brikpanel-returns-admin.php:845
 #: front-end/segments/brikpanel-segments.php:1211
 #: front-end/sound/brikpanel-sound.php:196
@@ -12440,22 +12707,22 @@ msgstr ""
 msgid "Payment"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3675
+#: front-end/orders/brikpanel-orders.php:3679
 msgid "Add note"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3676
+#: front-end/orders/brikpanel-orders.php:3680
 #: includes/brikpanel-enqueue.php:2426
 msgid "Show all"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3677
+#: front-end/orders/brikpanel-orders.php:3681
 #: includes/brikpanel-enqueue.php:783
 #: includes/brikpanel-enqueue.php:2427
 msgid "Show less"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3678
+#: front-end/orders/brikpanel-orders.php:3682
 #: front-end/vendors/class-brikpanel-stock-orders.php:397
 #: front-end/vendors/class-brikpanel-vendors.php:282
 #: front-end/vendors/class-brikpanel-vendors.php:447
@@ -12463,44 +12730,44 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3679
+#: front-end/orders/brikpanel-orders.php:3683
 msgid "No notes yet."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3680
+#: front-end/orders/brikpanel-orders.php:3684
 msgid "See all notes on the order page"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3681
+#: front-end/orders/brikpanel-orders.php:3685
 msgid "Private note"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3682
+#: front-end/orders/brikpanel-orders.php:3686
 msgid "Note to customer"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3683
+#: front-end/orders/brikpanel-orders.php:3687
 msgid "The customer gets an email with this note."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3686
+#: front-end/orders/brikpanel-orders.php:3690
 msgid "Adding…"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3687
+#: front-end/orders/brikpanel-orders.php:3691
 #: includes/brikpanel-enqueue.php:2310
 msgid "Note added"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3688
+#: front-end/orders/brikpanel-orders.php:3692
 msgid "Sent to customer"
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3690
+#: front-end/orders/brikpanel-orders.php:3694
 msgid "Could not load the order details."
 msgstr ""
 
-#: front-end/orders/brikpanel-orders.php:3691
+#: front-end/orders/brikpanel-orders.php:3695
 msgid "Try again"
 msgstr ""
 
@@ -13386,17 +13653,6 @@ msgstr ""
 msgid "Set how many units each variation takes from the shared stock, like 5 for a 5-pack."
 msgstr ""
 
-#: front-end/products/brikpanel-product-editor.php:2695
-#: front-end/stock-history/class-brikpanel-stock-history-screen.php:49
-#: front-end/stock-history/class-brikpanel-stock-history-screen.php:50
-#: front-end/stock-history/class-brikpanel-stock-history-screen.php:137
-#: front-end/stock-history/class-brikpanel-stock-history-screen.php:207
-#: includes/brikpanel-enqueue.php:2835
-#: includes/brikpanel-enqueue.php:3707
-#: includes/brikpanel-module-pages.php:181
-msgid "Stock history"
-msgstr ""
-
 #: front-end/products/brikpanel-product-editor.php:2699
 #: includes/brikpanel-enqueue.php:3733
 msgid "Allow backorders?"
@@ -13951,11 +14207,6 @@ msgstr ""
 #: front-end/products/brikpanel-product-editor.php:6628
 #: front-end/products/brikpanel-section-order.php:197
 msgid "Pricing"
-msgstr ""
-
-#: front-end/products/brikpanel-product-editor.php:6629
-#: front-end/products/brikpanel-product-editor.php:7415
-msgid "Inventory"
 msgstr ""
 
 #: front-end/products/brikpanel-product-editor.php:6630
@@ -14790,11 +15041,11 @@ msgstr ""
 msgid "Not a variable product."
 msgstr ""
 
-#: front-end/products/brikpanel-products-list.php:6638
+#: front-end/products/brikpanel-products-list.php:6657
 msgid "Variation not found."
 msgstr ""
 
-#: front-end/products/brikpanel-products-list.php:6744
+#: front-end/products/brikpanel-products-list.php:6763
 msgid "Variation updated!"
 msgstr ""
 
@@ -16847,51 +17098,55 @@ msgid "Products list"
 msgstr ""
 
 #: front-end/stock-history/brikpanel-stock-history.php:85
-msgid "Bulk editor"
+msgid "Inventory page"
 msgstr ""
 
 #: front-end/stock-history/brikpanel-stock-history.php:86
-msgid "Product editor"
+msgid "Bulk editor"
 msgstr ""
 
 #: front-end/stock-history/brikpanel-stock-history.php:87
-msgid "WooCommerce product screen"
+msgid "Product editor"
 msgstr ""
 
 #: front-end/stock-history/brikpanel-stock-history.php:88
-msgid "Product created"
+msgid "WooCommerce product screen"
 msgstr ""
 
 #: front-end/stock-history/brikpanel-stock-history.php:89
+msgid "Product created"
+msgstr ""
+
+#: front-end/stock-history/brikpanel-stock-history.php:90
 msgid "Stock order received"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:91
+#: front-end/stock-history/brikpanel-stock-history.php:92
 msgctxt "stock history reason: a product import"
 msgid "Import"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:92
+#: front-end/stock-history/brikpanel-stock-history.php:93
 msgid "API"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:93
+#: front-end/stock-history/brikpanel-stock-history.php:94
 msgid "WP-CLI"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:94
+#: front-end/stock-history/brikpanel-stock-history.php:95
 msgid "Scheduled task"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:96
+#: front-end/stock-history/brikpanel-stock-history.php:97
 msgid "Too many changes today: recording starts again tomorrow"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:119
+#: front-end/stock-history/brikpanel-stock-history.php:120
 msgid "Stock history cleanup"
 msgstr ""
 
-#: front-end/stock-history/brikpanel-stock-history.php:120
+#: front-end/stock-history/brikpanel-stock-history.php:121
 msgid "Every night, removes stock history older than a year and keeps the history within its size limit."
 msgstr ""
 
@@ -21801,6 +22056,7 @@ msgstr ""
 
 #: includes/brikpanel-module-pages.php:71
 #: includes/brikpanel-module-pages.php:187
+#: includes/brikpanel-module-pages.php:198
 msgid "Open the WooCommerce product list"
 msgstr ""
 
@@ -21816,75 +22072,75 @@ msgstr ""
 msgid "Open the WooCommerce customer list"
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:545
+#: includes/brikpanel-module-pages.php:556
 msgid "Turned off"
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:569
+#: includes/brikpanel-module-pages.php:580
 msgid "Part of the full panel"
 msgstr ""
 
 #. translators: %s: screen name, e.g. "Suppliers".
-#: includes/brikpanel-module-pages.php:597
+#: includes/brikpanel-module-pages.php:608
 #, php-format
 msgid "%s is part of the full panel"
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:598
+#: includes/brikpanel-module-pages.php:609
 msgid "This page is part of the full panel"
 msgstr ""
 
 #. translators: %s: the one BrikPanel feature the store uses, e.g. "Abandoned cart recovery".
-#: includes/brikpanel-module-pages.php:602
+#: includes/brikpanel-module-pages.php:613
 #, php-format
 msgid "BrikPanel runs just %s on this store. Turn on the full panel to open this page."
 msgstr ""
 
 #. translators: %s: the one BrikPanel feature the store uses, e.g. "Abandoned cart recovery".
-#: includes/brikpanel-module-pages.php:604
+#: includes/brikpanel-module-pages.php:615
 #, php-format
 msgid "BrikPanel runs just %s on this store. Ask your store administrator to turn on the full panel."
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:611
+#: includes/brikpanel-module-pages.php:622
 msgid "Turn on the full panel"
 msgstr ""
 
 #. translators: %s: screen name, e.g. "Abandoned Carts".
-#: includes/brikpanel-module-pages.php:621
+#: includes/brikpanel-module-pages.php:632
 #, php-format
 msgid "Open %s"
 msgstr ""
 
 #. translators: %s: screen name, e.g. "Suppliers".
-#: includes/brikpanel-module-pages.php:643
+#: includes/brikpanel-module-pages.php:654
 #, php-format
 msgid "%s is not available"
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:644
+#: includes/brikpanel-module-pages.php:655
 msgid "The BrikPanel interface is switched off for your account, so this page is not available."
 msgstr ""
 
 #. translators: %s: screen name, e.g. "Suppliers".
-#: includes/brikpanel-module-pages.php:648
+#: includes/brikpanel-module-pages.php:659
 #, php-format
 msgid "%s is turned off"
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:651
+#: includes/brikpanel-module-pages.php:662
 msgid "This page is turned off in the BrikPanel settings. Turn it on there and this address works again."
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:653
+#: includes/brikpanel-module-pages.php:664
 msgid "This page is turned off on this store."
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:655
+#: includes/brikpanel-module-pages.php:666
 msgid "This page is turned off in the BrikPanel settings. Ask your store administrator to turn it on."
 msgstr ""
 
-#: includes/brikpanel-module-pages.php:664
+#: includes/brikpanel-module-pages.php:675
 msgid "Turn it on in Settings"
 msgstr ""
 

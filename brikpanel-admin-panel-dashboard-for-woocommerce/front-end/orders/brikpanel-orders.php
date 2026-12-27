@@ -643,6 +643,8 @@ function brikpanel_settings_fields() {
             'desc'    => __('When you type a new variation attribute name in the product editor, turn it into a real WooCommerce attribute (Products &rarr; Attributes) instead of keeping it as a product-only custom attribute. Global attributes are what colour and size swatch themes, layered navigation and attribute filters read, so most stores want this on. Attributes are created only when the product is published, so drafts are left alone, and an attribute that already exists is reused instead of duplicated. Turning this off later does not undo attributes that were already created; remove those in Products &rarr; Attributes.', 'brikpanel'),
             'default' => 'yes',
         ],
+        // Which orders hold stock on the Inventory page (front-end/inventory/).
+        ...( function_exists( 'brikpanel_inventory_settings_field' ) ? [ brikpanel_inventory_settings_field() ] : [] ),
         [
             'type' => 'sectionend',
             'id'   => 'brk_products_title',

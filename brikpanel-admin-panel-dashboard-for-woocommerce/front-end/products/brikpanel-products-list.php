@@ -6604,6 +6604,9 @@ class Brikpanel_Products_List {
                 // get_cogs_value() it keeps working when the WC COGS
                 // feature flag is off.
                 'cogs_value'    => brikpanel_product_cogs_raw($v->get_id()),
+                // "12 sold, not shipped yet": units of open orders that are
+                // still on the shelf, or ''.
+                'note'          => $own_count ? $this->stock_note($v->get_id()) : '',
             ];
         }
 
@@ -6616,8 +6619,24 @@ class Brikpanel_Products_List {
                 'stock'  => $product->get_stock_quantity('edit'),
                 // The shared stock itself sold out or running low.
                 'alert'  => ($any_follows && true === $product->get_manage_stock('edit')) ? brikpanel_stock_alert_level($product) : '',
+                'note'   => ($any_follows && true === $product->get_manage_stock('edit')) ? $this->stock_note($product_id) : '',
             ],
+            'inventory_url' => (class_exists('Brikpanel_Inventory_Screen') && Brikpanel_Inventory_Screen::can_view())
+                ? esc_url_raw(Brikpanel_Inventory_Screen::url(['product' => $product_id])) : '',
         ]);
+    }
+
+    /**
+     * The note next to a stock box: units that are sold but not shipped yet.
+     * Someone who counts the shelf finds them there too, and would sell them a
+     * second time by typing the count into the box (front-end/inventory/).
+     *
+     * @param int $owner_id Product or variation that counts the stock.
+     * @return string '' for none.
+     */
+    private function stock_note($owner_id) {
+        return class_exists('Brikpanel_Inventory_Screen')
+            ? Brikpanel_Inventory_Screen::note(Brikpanel_Committed_Stock::units($owner_id)) : '';
     }
 
     // =========================================================================

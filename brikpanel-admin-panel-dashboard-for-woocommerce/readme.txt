@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.72
+Stable tag: 3.3.73
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,14 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.73 (2026-12-27) =
+* New: **Inventory page.** Products > Inventory lists every product and variation with three numbers: On hand is what is on your shelf, Committed is sold but not shipped yet, and Available is what you can still sell. Type your shelf count under On hand and Available follows. Open the orders behind each Committed number, and sort or search the list.
+* New: **Sold but not shipped, in the stock boxes.** When you open a stock box in the products list, it now says how many units are sold but still on your shelf.
+* New: **"Order statuses still on the shelf".** This setting decides which orders count as Committed. BrikPanel fills in the list, and you can change it under WooCommerce > Settings > BrikPanel > Products.
+* Fix: **Stock history and Returns on WordPress 6.0 and 6.1.** On these versions, Stock history looked empty, and a new return request could not be opened or answered. Both work now.
+* Fix: **Why stock came back.** With WooCommerce 7.6 to 9.0, Stock history left the reason empty when a cancelled order gave its units back.
+* Fix: **Stock history in the menu.** The menu did not mark the page when you opened it from a product's stock box.
+
 = 3.3.72 (2026-12-24) =
 * Improvement: **The "Phone app button" setting says where the button is.** The button shows only on phones, so on a computer the setting looked on while no button was there. A line under its name in "Top bar items" now explains it.
 * Fix: **Phone app on stores with a hidden admin address.** Where a security plugin such as WP Ghost moves wp-admin to another address, the phone app could not be installed and order notifications could not be turned on. Both work now, and the app finds its way back after your login ends.
@@ -552,6 +560,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Products without a picture.** They show a plain picture box instead of a broken image when the store's placeholder file is missing, with no failed request for it.
 * Fix: **Variation pictures on the product page.** A variation's pictures now change the way WooCommerce changes its own, so themes with their own slider no longer show them one under the other.
 * Fix: **WordPress widgets on the BrikPanel dashboard.** They load their plugin's own scripts and styles, so boxes such as Yoast SEO's and Nginx Cache Status no longer stay empty.
-
-= 3.3.67 (2026-12-19) =
-* Fix: **Faster nightly cohort job.** "Recompute Cohort Retention" no longer slows down as a store grows: on a store with 31,000 orders it took 18 seconds of database time and now takes 0.3 seconds, with the same results.

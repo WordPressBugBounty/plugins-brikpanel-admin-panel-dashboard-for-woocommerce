@@ -3285,6 +3285,31 @@ body.brikpanel-pl-drawer-open {
     color: #303030;
 }
 
+/* Units sold but not shipped yet, under the stock box they explain
+   (front-end/inventory/): in the simple product's box and, after its name, on a
+   size's row in the stock window. */
+.brikpanel-pl-sold-note {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: #616161;
+    white-space: normal;
+    /* An English sentence on a right-to-left store keeps its number in front. */
+    unicode-bidi: plaintext;
+}
+a.brikpanel-pl-sold-note {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+a.brikpanel-pl-sold-note:hover,
+a.brikpanel-pl-sold-note:focus-visible {
+    color: #303030;
+}
+
 /* Shared toggle-group UI (used in popover + quick-edit drawer) */
 .brikpanel-pl-toggle-group {
     display: inline-flex;

@@ -28368,3 +28368,234 @@ msgid ""
 msgstr ""
 "Yalnızca telefonda görünür. Orada dokunarak mağazanızı uygulama olarak "
 "ekleyebilir ve sipariş bildirimlerini alabilirsiniz."
+
+#: front-end/inventory/brikpanel-inventory.php:80
+msgid "Order statuses still on the shelf"
+msgstr "Malı hâlâ rafta olan sipariş durumları"
+
+#. translators: 1: name of the Processing status, 2: name of the On hold status, as this store shows them.
+#: front-end/inventory/brikpanel-inventory.php:86
+#, php-format
+msgid "Orders in these statuses count as sold but not shipped yet on the Inventory page and in the stock window. BrikPanel fills in the list: %1$s, %2$s and your own statuses, unless their name says the order has left or is over. Change it when a status is missing or should not count, and clear it to go back to the automatic list."
+msgstr "Bu durumlardaki siparişler, Envanter sayfasında ve stok penceresinde satılmış ama henüz gönderilmemiş sayılır. Listeyi BrikPanel kendisi doldurur: %1$s, %2$s ve adı siparişin gittiğini ya da kapandığını söylemeyen kendi durumlarınız. Eksik olan ya da sayılmaması gereken bir durum varsa listeyi değiştirin, otomatik listeye dönmek için boşaltın."
+
+#: front-end/inventory/brikpanel-inventory.php:92
+msgid "Filled in by BrikPanel"
+msgstr "BrikPanel doldurur"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:171
+msgid "The list could not be loaded. Please try again."
+msgstr "Liste yüklenemedi. Lütfen tekrar deneyin."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:172
+msgid "The changes could not be saved. Please try again."
+msgstr "Değişiklikler kaydedilemedi. Lütfen tekrar deneyin."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:173
+msgid "None of your products count their stock yet. Turn on stock tracking on a product and it appears here."
+msgstr "Henüz hiçbir ürününüz stoğunu saymıyor. Bir üründe stok takibini açın, burada görünsün."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:174
+msgid "No products match."
+msgstr "Eşleşen ürün yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:175
+msgid "Nothing is waiting to be shipped."
+msgstr "Gönderilmeyi bekleyen bir şey yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:176
+msgid "Nothing is running low."
+msgstr "Stoğu azalan ürün yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:177
+msgid "Nothing is out of stock."
+msgstr "Stoğu biten ürün yok."
+
+#. translators: 1: first row, 2: last row, 3: number of rows.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:179
+#, php-format
+msgid "%1$s-%2$s of %3$s"
+msgstr "%1$s-%2$s / %3$s"
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:181
+#, php-format
+msgid "On hand: %s"
+msgstr "Rafta: %s"
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:183
+#, php-format
+msgid "Available: %s"
+msgstr "Satılabilir: %s"
+
+#. translators: %s: product name.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:185
+#, php-format
+msgid "Orders waiting to be shipped: %s"
+msgstr "Gönderilmeyi bekleyen siparişler: %s"
+
+#. translators: %s: number of products.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:188
+#, php-format
+msgid "%s unsaved change"
+msgid_plural "%s unsaved changes"
+msgstr[0] "%s kaydedilmemiş değişiklik"
+msgstr[1] "%s kaydedilmemiş değişiklik"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:192
+msgid "Stock saved."
+msgstr "Stok kaydedildi."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:193
+msgid "You have unsaved changes."
+msgstr "Kaydedilmemiş değişiklikleriniz var."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:194
+#: front-end/inventory/class-brikpanel-inventory-screen.php:460
+msgid "On hand cannot be below zero."
+msgstr "Raftaki adet sıfırın altında olamaz."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:195
+msgid "Waiting to be shipped"
+msgstr "Gönderilmeyi bekleyen"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:196
+msgid "No order is waiting for this product any more. Reload the page to see the new numbers."
+msgstr "Bu ürünü bekleyen sipariş kalmadı. Yeni sayıları görmek için sayfayı yenileyin."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:208
+msgid "Sorry, you are not allowed to see the inventory."
+msgstr "Üzgünüz, envanteri görme izniniz yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:213
+#: front-end/inventory/class-brikpanel-inventory-screen.php:221
+msgctxt "inventory: sold but not shipped yet"
+msgid "Committed"
+msgstr "Gönderilmemiş"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:220
+msgctxt "inventory: units on the shelf"
+msgid "On hand"
+msgstr "Rafta"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:222
+msgctxt "inventory: units that can still be sold"
+msgid "Available"
+msgstr "Satılabilir"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:229
+msgid "On hand is what is on your shelves. Committed is sold but not shipped yet. Available is what you can still sell."
+msgstr "Rafta: elinizde duran adet. Gönderilmemiş: satıldı ama henüz gönderilmedi. Satılabilir: hâlâ satabileceğiniz adet."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:239
+msgid "WooCommerce does not count stock on this store right now, so there is nothing to show here. Turn on stock management in WooCommerce's product settings."
+msgstr "WooCommerce bu mağazada şu anda stok saymıyor, bu yüzden burada gösterilecek bir şey yok. WooCommerce'in ürün ayarlarından stok yönetimini açın."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:240
+msgid "Open the setting"
+msgstr "Ayarı aç"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:256
+#: front-end/inventory/class-brikpanel-inventory-screen.php:257
+msgid "Search by name or SKU"
+msgstr "Ad veya SKU ile ara"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:262
+msgid "Show all products"
+msgstr "Tüm ürünleri göster"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:291
+msgid "After counting a shelf, type what you counted under On hand: Available follows by itself. Only products that count their stock are listed."
+msgstr "Rafı saydıktan sonra saydığınız adedi Rafta sütununa yazın, Satılabilir kendiliğinden değişir. Yalnızca stoğunu sayan ürünler listelenir."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:294
+msgid "Unsaved changes"
+msgstr "Kaydedilmemiş değişiklikler"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:297
+msgctxt "button: forget the unsaved changes"
+msgid "Discard"
+msgstr "Vazgeç"
+
+#. translators: %s: time of day.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:378
+#, php-format
+msgid "This store has very many open orders, so Committed is counted every five minutes. Last count: %s."
+msgstr "Bu mağazada çok fazla açık sipariş var, bu yüzden Gönderilmemiş beş dakikada bir sayılır. Son sayım: %s."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:389
+msgid "Nothing to save."
+msgstr "Kaydedilecek bir şey yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:442
+msgid "This product no longer exists."
+msgstr "Bu ürün artık yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:446
+msgid "WooCommerce does not count stock on this store right now."
+msgstr "WooCommerce bu mağazada şu anda stok saymıyor."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:450
+msgid "You are not allowed to change this product."
+msgstr "Bu ürünü değiştirme izniniz yok."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:453
+msgid "This product no longer counts its own stock. Reload the page."
+msgstr "Bu ürün artık kendi stoğunu saymıyor. Sayfayı yenileyin."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:456
+msgid "This is a translation. Change the stock of the original product."
+msgstr "Bu bir çeviri. Stoğu asıl üründen değiştirin."
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:464
+msgid "WooCommerce could not change this stock."
+msgstr "WooCommerce bu stoğu değiştiremedi."
+
+#. translators: %s: number of units.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:503
+#, php-format
+msgid "%s unit"
+msgid_plural "%s units"
+msgstr[0] "%s adet"
+msgstr[1] "%s adet"
+
+#. translators: %s: number of orders.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:511
+#, php-format
+msgid "and %s more order"
+msgid_plural "and %s more orders"
+msgstr[0] "ve %s sipariş daha"
+msgstr[1] "ve %s sipariş daha"
+
+#. translators: 1: number of orders, 2: number of days.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:514
+#, php-format
+msgid "%1$s order here is older than %2$s days. If it has left, complete it and it stops counting."
+msgid_plural "%1$s orders here are older than %2$s days. If they have left, complete them and they stop counting."
+msgstr[0] "Buradaki %1$s sipariş %2$s günden eski. Gittiyse siparişi tamamlandı yapın, artık sayılmaz."
+msgstr[1] "Buradaki %1$s sipariş %2$s günden eski. Gittilerse siparişleri tamamlandı yapın, artık sayılmazlar."
+
+#. translators: %s: number of units.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:554
+#, php-format
+msgid "%s sold, not shipped yet"
+msgid_plural "%s sold, not shipped yet"
+msgstr[0] "%s satıldı, henüz gönderilmedi"
+msgstr[1] "%s satıldı, henüz gönderilmedi"
+
+#. translators: %s: number of variations.
+#: front-end/inventory/class-brikpanel-inventory-screen.php:866
+#, php-format
+msgid "Shared by %s variation"
+msgid_plural "Shared by %s variations"
+msgstr[0] "%s varyasyonun ortak stoğu"
+msgstr[1] "%s varyasyonun ortak stoğu"
+
+#: front-end/inventory/class-brikpanel-inventory-screen.php:899
+msgid "Switched off"
+msgstr "Kapalı"
+
+#: front-end/stock-history/brikpanel-stock-history.php:85
+msgid "Inventory page"
+msgstr "Envanter sayfası"

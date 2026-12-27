@@ -202,7 +202,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			if ( ! $fresh && isset( self::$rows[ $id ] ) ) {
 				return self::$rows[ $id ];
 			}
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', self::table(), $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$out = self::hydrate( $row );
 			if ( $out ) {
 				self::$rows[ $id ] = $out;
@@ -222,7 +222,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			if ( ! $order_id || ! self::ensure_table() ) {
 				return array();
 			}
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE order_id = %d ORDER BY id ASC', self::table(), $order_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE order_id = %d ORDER BY id ASC", $order_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$out  = array();
 			foreach ( (array) $rows as $row ) {
 				$item = self::hydrate( $row );
@@ -247,10 +247,8 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			if ( ! $order_ids || ! self::ensure_table() ) {
 				return array();
 			}
-			$placeholders = implode( ',', array_fill( 0, count( $order_ids ), '%d' ) );
-			$sql          = 'SELECT * FROM %i WHERE order_id IN (' . $placeholders . ') ORDER BY id ASC';
-			$rows         = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table() ), $order_ids ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
-			$out          = array();
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE order_id IN (" . implode( ',', array_fill( 0, count( $order_ids ), '%d' ) ) . ') ORDER BY id ASC', $order_ids ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$out  = array();
 			foreach ( (array) $rows as $row ) {
 				$item = self::hydrate( $row );
 				if ( ! $item ) {
@@ -278,7 +276,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			if ( ! $customer_id || ! self::ensure_table() ) {
 				return array();
 			}
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE customer_id = %d ORDER BY id ASC LIMIT 500', self::table(), $customer_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE customer_id = %d ORDER BY id ASC LIMIT 500", $customer_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$out  = array();
 			foreach ( (array) $rows as $row ) {
 				$item = self::hydrate( $row );
@@ -348,8 +346,9 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			$per_page = min( 100, max( 1, isset( $args['per_page'] ) ? (int) $args['per_page'] : 20 ) );
 			$ids      = isset( $args['order_ids'] ) ? array_filter( array_map( 'absint', (array) $args['order_ids'] ) ) : array();
 
-			$where  = array( '1=1' );
-			$params = array( self::table() );
+			// Always one value: prepare() refuses a query without any.
+			$where  = array( '1 = %d' );
+			$params = array( 1 );
 			$known  = array_keys( brikpanel_returns_status_defs() );
 			if ( 'done' === $status ) {
 				$where[] = "status = 'refunded'";
@@ -374,11 +373,11 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 				$where[] = '(' . implode( ' OR ', $parts ) . ')';
 			}
 			$where_sql = implode( ' AND ', $where );
-			$total     = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where_sql}", $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$total     = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}brikpanel_returns WHERE {$where_sql}", $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 			$params[] = $per_page;
 			$params[] = ( $page - 1 ) * $per_page;
-			$rows     = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where_sql} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows     = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE {$where_sql} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$out      = array();
 			foreach ( (array) $rows as $row ) {
 				$item = self::hydrate( $row );
@@ -409,7 +408,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			}
 			$counts = array_fill_keys( array_keys( brikpanel_returns_status_defs() ), 0 );
 			if ( self::ensure_table() ) {
-				$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS n FROM %i GROUP BY status', self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$rows = $wpdb->get_results( "SELECT status, COUNT(*) AS n FROM {$wpdb->prefix}brikpanel_returns GROUP BY status", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				foreach ( (array) $rows as $row ) {
 					if ( isset( $counts[ $row['status'] ] ) ) {
 						$counts[ $row['status'] ] = (int) $row['n'];
@@ -460,7 +459,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			}
 
 			// The same token again: the first request answers.
-			$existing = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source = %s AND source_id = %s', self::table(), $source, $sid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$existing = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}brikpanel_returns WHERE source = %s AND source_id = %s", $source, $sid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			if ( $existing ) {
 				return $existing;
 			}
@@ -496,7 +495,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			$wpdb->suppress_errors( $suppress );
 			if ( ! $ok ) {
 				// A racing duplicate of the same token, or an open request on this order.
-				$existing = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source = %s AND source_id = %s', self::table(), $source, $sid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$existing = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}brikpanel_returns WHERE source = %s AND source_id = %s", $source, $sid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				if ( $existing ) {
 					return $existing;
 				}
@@ -551,7 +550,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			}
 
 			$assign = array();
-			$params = array( self::table() );
+			$params = array();
 			foreach ( $set as $col => $value ) {
 				$assign[] = '`' . $col . '` = %s';
 				$params[] = is_float( $value ) ? wc_format_decimal( $value ) : (string) $value;
@@ -563,14 +562,14 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			$params[] = (int) $version;
 
 			$suppress = $wpdb->suppress_errors( true );
-			$changed  = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET ' . implode( ', ', $assign ) . ' WHERE id = %d AND version = %d', $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$changed  = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}brikpanel_returns SET " . implode( ', ', $assign ) . ' WHERE id = %d AND version = %d', $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->suppress_errors( $suppress );
 
 			if ( ! $changed && $open ) {
 				// Reopening clashed with another open request on the order: keep
 				// the units reserved without the UNIQUE claim.
 				$assign[ count( $assign ) - 2 ] = 'open_order_id = NULL';
-				$changed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET ' . implode( ', ', $assign ) . ' WHERE id = %d AND version = %d', $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+				$changed = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}brikpanel_returns SET " . implode( ', ', $assign ) . ' WHERE id = %d AND version = %d', $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 			}
 
 			unset( self::$rows[ (int) $id ] );
@@ -594,7 +593,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			global $wpdb;
 			$allowed = array( 'items', 'photos', 'statement', 'email', 'comment', 'reason', 'admin_message', 'customer_id' );
 			$assign  = array();
-			$params  = array( self::table() );
+			$params  = array();
 			foreach ( $changes as $col => $value ) {
 				if ( ! in_array( $col, $allowed, true ) ) {
 					continue;
@@ -613,7 +612,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			$params[] = self::now();
 			$params[] = (int) $id;
 			$params[] = (int) $version;
-			$changed  = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET ' . implode( ', ', $assign ) . ' WHERE id = %d AND version = %d', $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$changed  = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}brikpanel_returns SET " . implode( ', ', $assign ) . ' WHERE id = %d AND version = %d', $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 			unset( self::$rows[ (int) $id ] );
 			return (bool) $changed;
 		}
@@ -628,7 +627,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			global $wpdb;
 			$rows = self::for_order( $order_id );
 			if ( $rows ) {
-				$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE order_id = %d', self::table(), absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}brikpanel_returns WHERE order_id = %d", absint( $order_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				foreach ( $rows as $row ) {
 					unset( self::$rows[ $row['id'] ] );
 				}
@@ -651,7 +650,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			if ( ! self::ensure_table() ) {
 				return array();
 			}
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE email = %s OR ( customer_id > 0 AND customer_id = %d ) ORDER BY id ASC LIMIT %d OFFSET %d', self::table(), (string) $email, (int) $user_id, (int) $per, ( max( 1, (int) $page ) - 1 ) * (int) $per ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE email = %s OR ( customer_id > 0 AND customer_id = %d ) ORDER BY id ASC LIMIT %d OFFSET %d", (string) $email, (int) $user_id, (int) $per, ( max( 1, (int) $page ) - 1 ) * (int) $per ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$out  = array();
 			foreach ( (array) $rows as $row ) {
 				$item = self::hydrate( $row );
@@ -674,7 +673,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 				return array();
 			}
 			$cut  = gmdate( 'Y-m-d H:i:s', (int) apply_filters( 'brikpanel_returns_now', time() ) - (int) $seconds );
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status = 'resolving' AND updated_at < %s LIMIT 20", self::table(), $cut ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE status = 'resolving' AND updated_at < %s LIMIT 20", $cut ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$out  = array();
 			foreach ( (array) $rows as $row ) {
 				$item = self::hydrate( $row );
@@ -697,7 +696,7 @@ if ( ! class_exists( 'Brikpanel_Returns_Store' ) ) {
 			if ( ! $refund_id || ! self::ensure_table() ) {
 				return null;
 			}
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE refund_id = %d LIMIT 1', self::table(), $refund_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}brikpanel_returns WHERE refund_id = %d LIMIT 1", $refund_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			return self::hydrate( $row );
 		}
 	}

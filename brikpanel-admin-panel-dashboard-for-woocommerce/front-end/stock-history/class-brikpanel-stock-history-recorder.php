@@ -23,8 +23,9 @@
  * Why the stock moved (the source):
  *  1. WooCommerce's per-line order hooks tag the row the change has just
  *     written: sold, back from an order, restocked by a refund (a return when
- *     BrikPanel's returns made the refund). WooCommerce before 7.6 has only
- *     order-wide hooks: those tag the rows the order's lines just wrote.
+ *     BrikPanel's returns made the refund). Older WooCommerce (sold: before
+ *     7.6, back from an order: before 9.1) has only order-wide hooks: those
+ *     tag the rows the order's lines just wrote.
  *  2. WooCommerce's own order line edit has no hook after the change: the
  *     filter before it arms a tag for that one stock holder, used by its
  *     next change; the next line's filter (or the end of the save) clears a
@@ -118,7 +119,8 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Recorder' ) ) {
 			add_action( 'woocommerce_reduce_order_item_stock', array( __CLASS__, 'tag_sold' ), 10, 3 );
 			add_action( 'woocommerce_restore_order_item_stock', array( __CLASS__, 'tag_restored' ), 10, 4 );
 			add_action( 'woocommerce_restock_refunded_item', array( __CLASS__, 'tag_refund' ), 10, 5 );
-			// WooCommerce before 7.6 has no per-line hooks: the order-wide ones.
+			// Older WooCommerce has no per-line hooks (sold: 7.6, given back: 9.1):
+			// the order-wide ones.
 			add_action( 'woocommerce_reduce_order_stock', array( __CLASS__, 'tag_order_sold' ), 10, 1 );
 			add_action( 'woocommerce_restore_order_stock', array( __CLASS__, 'tag_order_restored' ), 10, 1 );
 			// After pack sizes (priority 10), which handles its own lines.
@@ -313,7 +315,7 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Recorder' ) ) {
 
 		/**
 		 * An order line gave stock back (wc_increase_stock_levels(): cancelled,
-		 * failed, back to pending; WooCommerce 7.6+).
+		 * failed, back to pending; WooCommerce 9.1+).
 		 *
 		 * @param WC_Order_Item_Product $item      Line.
 		 * @param int|float             $new_stock New stock.
@@ -338,12 +340,12 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Recorder' ) ) {
 		}
 
 		/**
-		 * An order gave stock back, WooCommerce before 7.6.
+		 * An order gave stock back, WooCommerce before 9.1.
 		 *
 		 * @param WC_Order $order Order.
 		 */
 		public static function tag_order_restored( $order ) {
-			if ( self::$last_row && self::wc_older_than( '7.6' ) ) {
+			if ( self::$last_row && self::wc_older_than( '9.1' ) ) {
 				self::tag_order_lines( $order, Brikpanel_Stock_History_Store::SOURCE_RESTORED );
 			}
 		}
@@ -406,7 +408,8 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Recorder' ) ) {
 		}
 
 		/**
-		 * Tags the rows an order's lines just wrote (WooCommerce before 7.6).
+		 * Tags the rows an order's lines just wrote (WooCommerce without the
+		 * per-line hook).
 		 *
 		 * @param WC_Order $order  Order.
 		 * @param int      $source Source.
@@ -628,6 +631,7 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Recorder' ) ) {
 				'wp_ajax_brikpanel_quick_edit_product'       => Brikpanel_Stock_History_Store::SOURCE_LIST,
 				'wp_ajax_brikpanel_save_variation'           => Brikpanel_Stock_History_Store::SOURCE_LIST,
 				'wp_ajax_brikpanel_inline_edit'              => Brikpanel_Stock_History_Store::SOURCE_LIST,
+				'wp_ajax_brikpanel_inv_save'                 => Brikpanel_Stock_History_Store::SOURCE_INVENTORY,
 				'wp_ajax_brikpanel_bulk_job_process'         => Brikpanel_Stock_History_Store::SOURCE_BULK,
 				'wp_ajax_brikpanel_save_product'             => Brikpanel_Stock_History_Store::SOURCE_EDITOR,
 				'wp_ajax_brikpanel_duplicate_product'        => Brikpanel_Stock_History_Store::SOURCE_CREATED,

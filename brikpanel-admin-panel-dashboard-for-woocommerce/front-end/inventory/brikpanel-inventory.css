@@ -1,0 +1,610 @@
+/**
+ * BrikPanel - Products > Inventory (front-end/inventory/).
+ * Width, gutters and top spacing: the wide page shell (`brikpanel-shell__page`,
+ * front-end/shared/brikpanel-ui.css). Boxes and buttons: the shared controls.
+ * Stacked rows on narrow screens: `brikpanel-fit-table`.
+ */
+
+.brikpanel-inv {
+	--inv-text: #303030;
+	--inv-text-secondary: #616161;
+	--inv-border: #e3e3e3;
+	--inv-soft: #f7f7f7;
+	--inv-low: #b04a00;
+	--inv-out: #c62828;
+	padding-bottom: 2rem;
+	color: var(--inv-text);
+	box-sizing: border-box;
+}
+.brikpanel-inv *,
+.brikpanel-inv *::before,
+.brikpanel-inv *::after {
+	box-sizing: border-box;
+}
+
+/* ---- Header ---- */
+.brikpanel-inv-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
+	padding-bottom: 1rem;
+}
+.brikpanel-inv-header__text {
+	flex: 1 1 20rem;
+	min-width: 0;
+}
+.brikpanel-inv-header h1 {
+	margin: 0 0 0.25rem;
+	padding: 0;
+	font-size: var(--brikpanel-title-size, 1.125rem);
+	font-weight: var(--brikpanel-title-weight, 600);
+	line-height: var(--brikpanel-title-line, 1.3);
+	color: var(--inv-text);
+}
+.brikpanel-inv-subtitle {
+	margin: 0;
+	max-width: 46rem;
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: var(--inv-text-secondary);
+}
+
+/* ---- Card, bar ---- */
+.brikpanel-inv-card {
+	margin-bottom: 1rem;
+	overflow: hidden;
+	background: #fff;
+	border: 1px solid var(--inv-border);
+	border-radius: 0.75rem;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.brikpanel-inv-off {
+	padding: 1.25rem 1.5rem;
+}
+.brikpanel-inv-off p {
+	margin: 0 0 1rem;
+	max-width: 40rem;
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+.brikpanel-inv-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	padding: 0.625rem 0.75rem;
+	border-bottom: 1px solid var(--inv-border);
+}
+.brikpanel-inv-tabs {
+	display: flex;
+	flex: 1 1 22rem;
+	min-width: 0;
+	gap: 0.25rem;
+}
+.brikpanel-inv-tab {
+	flex: none;
+	padding: 0.4375rem 0.75rem;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	font-weight: 550;
+	line-height: 1.5;
+	color: var(--inv-text-secondary);
+	white-space: nowrap;
+	background: none;
+	border: 0;
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+.brikpanel-inv-tab:hover {
+	color: var(--inv-text);
+	background: var(--inv-soft);
+}
+.brikpanel-inv-tab[aria-pressed="true"] {
+	color: var(--inv-text);
+	background: #ebebeb;
+}
+.brikpanel-inv-tab:focus-visible,
+.brikpanel-inv-sort:focus-visible,
+.brikpanel-inv-orders:focus-visible {
+	outline: 2px solid var(--inv-text);
+	outline-offset: 1px;
+}
+.brikpanel-inv-count {
+	font-weight: 400;
+	color: var(--inv-text-secondary);
+}
+.brikpanel-inv-count:empty {
+	display: none;
+}
+.brikpanel-inv-search {
+	flex: 0 1 16rem;
+	min-width: 10rem;
+}
+.brikpanel-inv-search .brikpanel-control {
+	width: 100%;
+}
+.brikpanel-inv-only {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	padding: 0.5rem 1rem;
+	font-size: 0.8125rem;
+	background: var(--inv-soft);
+	border-bottom: 1px solid var(--inv-border);
+}
+.brikpanel-inv-only[hidden] {
+	display: none;
+}
+.brikpanel-inv-only__name {
+	font-weight: 600;
+}
+
+/* ---- Table ---- */
+.brikpanel-inv-table {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: auto;
+	font-size: 0.875rem;
+	transition: opacity 0.15s ease;
+}
+.brikpanel-inv-table.is-loading {
+	opacity: 0.55;
+}
+.brikpanel-inv-table th {
+	padding: 0.5rem 1rem;
+	font-size: var(--brikpanel-th-size, 0.75rem);
+	font-weight: var(--brikpanel-th-weight, 600);
+	text-align: start;
+	color: var(--inv-text-secondary);
+	white-space: nowrap;
+	background: var(--inv-soft);
+	border-bottom: 1px solid var(--inv-border);
+}
+.brikpanel-inv-table td {
+	padding: 0.625rem 1rem;
+	vertical-align: middle;
+	border-bottom: 1px solid var(--inv-border);
+}
+.brikpanel-inv-table tbody tr:last-child td {
+	border-bottom: 0;
+}
+.brikpanel-inv-th-on_hand,
+.brikpanel-inv-th-committed,
+.brikpanel-inv-th-available {
+	width: 1%;
+}
+.brikpanel-inv-table .brikpanel-inv-th-on_hand,
+.brikpanel-inv-table .brikpanel-inv-th-committed,
+.brikpanel-inv-table .brikpanel-inv-th-available,
+.brikpanel-inv-num {
+	text-align: end;
+}
+.brikpanel-inv-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin: -0.25rem -0.375rem;
+	padding: 0.25rem 0.375rem;
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	border-radius: 0.375rem;
+	cursor: pointer;
+}
+.brikpanel-inv-sort:hover {
+	color: var(--inv-text);
+}
+/* Numbers end where their boxes end; the arrow sits before the word. */
+.brikpanel-inv-th-on_hand .brikpanel-inv-sort,
+.brikpanel-inv-th-committed .brikpanel-inv-sort,
+.brikpanel-inv-th-available .brikpanel-inv-sort {
+	flex-direction: row-reverse;
+}
+.brikpanel-inv-sort__mark {
+	width: 0;
+	height: 0;
+	border-inline: 4px solid transparent;
+	border-top: 5px solid currentColor;
+	opacity: 0;
+}
+.brikpanel-inv-sort:hover .brikpanel-inv-sort__mark {
+	opacity: 0.4;
+}
+th[aria-sort="ascending"] .brikpanel-inv-sort,
+th[aria-sort="descending"] .brikpanel-inv-sort {
+	color: var(--inv-text);
+}
+th[aria-sort="ascending"] .brikpanel-inv-sort__mark,
+th[aria-sort="descending"] .brikpanel-inv-sort__mark {
+	opacity: 1;
+}
+th[aria-sort="ascending"] .brikpanel-inv-sort__mark {
+	transform: rotate(180deg);
+}
+
+/* ---- Cells ---- */
+.brikpanel-inv-product {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-width: 12rem;
+}
+.brikpanel-inv-thumb {
+	flex: none;
+	width: 36px;
+	height: 36px;
+	overflow: hidden;
+	background: var(--inv-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b5b5b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-5-5L5 21'/%3E%3C/svg%3E") center / 16px no-repeat;
+	border: 1px solid var(--inv-border);
+	border-radius: 0.5rem;
+}
+.brikpanel-inv-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.brikpanel-inv-words {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.125rem 0.5rem;
+	min-width: 0;
+	line-height: 1.4;
+}
+.brikpanel-inv-words a,
+.brikpanel-inv-words b {
+	font-weight: 600;
+	color: var(--inv-text);
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+.brikpanel-inv-words a:hover {
+	text-decoration: underline;
+}
+.brikpanel-inv-chip {
+	padding: 0 0.5625rem;
+	font-size: 0.75rem;
+	font-weight: 550;
+	line-height: 1.6;
+	background: #f1f1f1;
+	border-radius: 999px;
+}
+.brikpanel-inv-chip.is-quiet {
+	font-weight: 400;
+	color: var(--inv-text-secondary);
+	background: none;
+	box-shadow: inset 0 0 0 1px var(--inv-border);
+}
+.brikpanel-inv-shared {
+	flex-basis: 100%;
+	font-size: 0.75rem;
+	color: var(--inv-text-secondary);
+}
+.brikpanel-inv-sku {
+	font-size: 0.8125rem;
+	color: var(--inv-text-secondary);
+	overflow-wrap: anywhere;
+}
+/* (0,3,1) over the shared control's (0,2,1): only width and side. */
+.wp-core-ui .brikpanel-inv-table input.brikpanel-inv-box {
+	width: 6rem;
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+.brikpanel-inv-box::-webkit-outer-spin-button,
+.brikpanel-inv-box::-webkit-inner-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
+}
+.wp-core-ui .brikpanel-inv-table .is-changed input.brikpanel-inv-box {
+	background-color: #fff8e6;
+}
+.wp-core-ui .brikpanel-inv-table input.brikpanel-inv-box.is-wrong {
+	border-color: var(--brikpanel-ui-error, #d72c0d);
+	box-shadow: 0 0 0 1px var(--brikpanel-ui-error, #d72c0d);
+}
+.brikpanel-inv-open b,
+.brikpanel-inv-zero {
+	display: block;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+}
+.brikpanel-inv-zero {
+	color: var(--inv-text-secondary);
+}
+.brikpanel-inv-orders {
+	padding: 0.125rem 0;
+	font-family: inherit;
+	font-size: 0.75rem;
+	line-height: 1.4;
+	color: var(--inv-text-secondary);
+	white-space: nowrap;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	background: none;
+	border: 0;
+	cursor: pointer;
+}
+.brikpanel-inv-orders:hover {
+	color: var(--inv-text);
+}
+.brikpanel-inv-level {
+	display: block;
+	margin-top: 0.125rem;
+	font-size: 0.75rem;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+.brikpanel-inv-level.is-low {
+	color: var(--inv-low);
+}
+.brikpanel-inv-level.is-out {
+	color: var(--inv-out);
+}
+.brikpanel-inv-message td {
+	padding: 2.5rem 1rem;
+	text-align: center;
+	color: var(--inv-text-secondary);
+}
+
+/* In the table everything lines up with the boxes: "Out of stock" under a box
+   makes the row taller, it does not move the two boxes apart. */
+.brikpanel-inv-table:not(.is-stacked) > tbody > tr[data-id] > td {
+	vertical-align: top;
+}
+.brikpanel-inv-table:not(.is-stacked) .brikpanel-inv-product {
+	min-height: var(--brikpanel-control-h, 2.5rem);
+}
+.brikpanel-inv-table:not(.is-stacked) > tbody > tr[data-id] > td.brikpanel-inv-sku {
+	padding-top: calc(0.625rem + (var(--brikpanel-control-h, 2.5rem) - 1.25rem) / 2);
+	line-height: 1.25rem;
+}
+.brikpanel-inv-table:not(.is-stacked) .brikpanel-inv-zero {
+	line-height: var(--brikpanel-control-h, 2.5rem);
+}
+
+/* ---- Pages, notes ---- */
+.brikpanel-inv-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.75rem 1rem;
+	font-size: 0.8125rem;
+	color: var(--inv-text-secondary);
+	border-top: 1px solid var(--inv-border);
+}
+.brikpanel-inv-foot[hidden] {
+	display: none;
+}
+.brikpanel-inv-pager {
+	display: flex;
+	gap: 0.5rem;
+}
+.brikpanel-inv-pager[hidden] {
+	display: none;
+}
+.brikpanel-inv-note {
+	margin: 0 0 0.375rem;
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: var(--inv-text-secondary);
+}
+
+/* ---- Save bar: at the bottom of the screen while something is unsaved ---- */
+.brikpanel-inv-savebar {
+	position: sticky;
+	bottom: 0.75rem;
+	z-index: 30;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin-top: 1rem;
+	padding: 0.75rem 1rem;
+	background: #fff;
+	border: 1px solid #c9c9c9;
+	border-radius: 0.75rem;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+.brikpanel-inv-savebar[hidden] {
+	display: none;
+}
+.brikpanel-inv-savebar__text {
+	font-size: 0.875rem;
+	font-weight: 550;
+}
+.brikpanel-inv-savebar__actions {
+	display: flex;
+	gap: 0.5rem;
+	margin-inline-start: auto;
+}
+html.brikpanel-inv-dirty,
+html.brikpanel-inv-dirty body {
+	scroll-padding-bottom: 6rem;
+}
+html.brikpanel-inv-dirty {
+	--bp-snack-lift: 5rem;
+}
+
+/* Sentences that start with a number ("3 orders", "1-50 of 79") keep it in front
+   on a right-to-left store that reads them in English. */
+.brikpanel-inv-orders,
+.brikpanel-inv-range,
+.brikpanel-inv-savebar__text,
+.brikpanel-inv-feed__units,
+.brikpanel-inv-dialog__old {
+	unicode-bidi: plaintext;
+}
+
+/* ---- Stacked rows (brikpanel-fit-table): the name, its SKU under it, then
+   the three numbers side by side, so a phone shows more than two products. ---- */
+.brikpanel-inv-table.is-stacked > tbody > tr:not([hidden]) {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.brikpanel-inv-table.is-stacked td {
+	text-align: start;
+}
+.brikpanel-inv-table.is-stacked .brikpanel-inv-product {
+	min-width: 0;
+}
+.brikpanel-inv-table.is-stacked > tbody > tr > td.brikpanel-inv-sku {
+	grid-column: 1 / -1;
+	margin-top: -0.375rem;
+	padding-inline-start: 3rem;
+}
+.brikpanel-inv-table.is-stacked > tbody > tr > td.brikpanel-inv-sku::before {
+	display: none;
+}
+.wp-core-ui .brikpanel-inv-table.is-stacked input.brikpanel-inv-box {
+	width: 100%;
+	max-width: 8rem;
+	text-align: start;
+}
+
+@media (max-width: 782px) {
+	.brikpanel-inv-search {
+		flex: 1 1 100%;
+	}
+	.brikpanel-inv-orders {
+		min-height: 2rem;
+	}
+	.brikpanel-inv-savebar {
+		bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+/* ---- The orders behind a Committed number ---- */
+.brikpanel-inv-dialog {
+	width: min(28rem, calc(100vw - 2rem));
+	max-height: min(36rem, calc(100vh - 4rem));
+	padding: 0;
+	overflow: hidden;
+	color: #303030;
+	background: #fff;
+	border: 1px solid #e3e3e3;
+	border-radius: 0.75rem;
+	box-shadow: 0 20px 48px rgba(0, 0, 0, 0.2);
+}
+.brikpanel-inv-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+.brikpanel-inv-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.35);
+}
+.brikpanel-inv-dialog__head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1rem 1.25rem 0.75rem;
+	border-bottom: 1px solid #e3e3e3;
+}
+.brikpanel-inv-dialog__head h2 {
+	margin: 0;
+	font-size: var(--brikpanel-card-title-size, 0.9375rem);
+	font-weight: 600;
+	color: #303030;
+}
+.brikpanel-inv-dialog__sub {
+	margin: 0.125rem 0 0;
+	font-size: 0.8125rem;
+	color: #616161;
+	overflow-wrap: anywhere;
+}
+.brikpanel-inv-dialog__close {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+	font-size: 1.25rem;
+	line-height: 1;
+	color: #616161;
+	background: none;
+	border: 0;
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+.brikpanel-inv-dialog__close:hover,
+.brikpanel-inv-dialog__close:focus-visible {
+	color: #303030;
+	background: #f7f7f7;
+}
+.brikpanel-inv-dialog__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 0 1.25rem 0.5rem;
+	overflow-y: auto;
+}
+.brikpanel-inv-dialog__old {
+	margin: 0.75rem 0 0.25rem;
+	padding: 0.625rem 0.75rem;
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: #6b4400;
+	background: #fff8e6;
+	border-radius: 0.5rem;
+}
+.brikpanel-inv-dialog__old[hidden] {
+	display: none;
+}
+.brikpanel-inv-feed {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.brikpanel-inv-feed__item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 0;
+	padding: 0.625rem 0;
+	border-bottom: 1px solid #ededed;
+}
+.brikpanel-inv-feed__item:last-child {
+	border-bottom: 0;
+}
+.brikpanel-inv-feed__text {
+	display: grid;
+	gap: 0.125rem;
+	min-width: 0;
+}
+.brikpanel-inv-feed__text a {
+	font-size: 0.875rem;
+	font-weight: 550;
+	color: #303030;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+.brikpanel-inv-feed__text small {
+	font-size: 0.75rem;
+	color: #616161;
+}
+.brikpanel-inv-feed__item.is-old .brikpanel-inv-feed__text small {
+	color: #b04a00;
+}
+.brikpanel-inv-feed__units {
+	flex: none;
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+}
+.brikpanel-inv-dialog__status {
+	margin: 0;
+	padding: 0.75rem 0;
+	font-size: 0.8125rem;
+	text-align: center;
+	color: #616161;
+}
+.brikpanel-inv-dialog__status:empty {
+	display: none;
+}

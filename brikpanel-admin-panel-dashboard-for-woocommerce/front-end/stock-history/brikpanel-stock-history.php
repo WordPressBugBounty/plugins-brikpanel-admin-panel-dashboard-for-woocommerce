@@ -82,6 +82,7 @@ function brikpanel_stock_history_source_labels() {
 		Brikpanel_Stock_History_Store::SOURCE_RETURN     => __( 'Return received', 'brikpanel' ),
 		Brikpanel_Stock_History_Store::SOURCE_ORDER_EDIT => __( 'Order edited', 'brikpanel' ),
 		Brikpanel_Stock_History_Store::SOURCE_LIST       => __( 'Products list', 'brikpanel' ),
+		Brikpanel_Stock_History_Store::SOURCE_INVENTORY  => __( 'Inventory page', 'brikpanel' ),
 		Brikpanel_Stock_History_Store::SOURCE_BULK       => __( 'Bulk editor', 'brikpanel' ),
 		Brikpanel_Stock_History_Store::SOURCE_EDITOR     => __( 'Product editor', 'brikpanel' ),
 		Brikpanel_Stock_History_Store::SOURCE_WC_EDITOR  => __( 'WooCommerce product screen', 'brikpanel' ),

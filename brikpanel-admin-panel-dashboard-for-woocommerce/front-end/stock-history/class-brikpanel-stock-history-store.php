@@ -46,6 +46,7 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		const SOURCE_CREATED    = 15;
 		const SOURCE_LIMIT      = 16;
 		const SOURCE_CRON       = 17;
+		const SOURCE_INVENTORY  = 18;
 
 		/** Rows deleted per DELETE while pruning. */
 		const PRUNE_BATCH = 5000;
@@ -257,6 +258,10 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		// =====================================================================
 		// READ
 		// =====================================================================
+		//
+		// The table's name is written into the queries, not passed as %i: that
+		// placeholder came with WordPress 6.2 and BrikPanel runs from 6.0 on,
+		// where such a query fails and the history looks empty.
 
 		/**
 		 * Rows written since a UTC moment (the daily cap's count; the date index
@@ -267,7 +272,7 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		 */
 		public static function count_since( $since_gmt ) {
 			global $wpdb;
-			return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_gmt >= %s', self::table(), $since_gmt ) );
+			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}brikpanel_stock_history WHERE created_gmt >= %s", $since_gmt ) );
 		}
 
 		/**
@@ -279,7 +284,7 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		 */
 		public static function has_source_since( $source, $since_gmt ) {
 			global $wpdb;
-			return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE source = %d AND created_gmt >= %s ORDER BY id DESC LIMIT 1', self::table(), absint( $source ), $since_gmt ) );
+			return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}brikpanel_stock_history WHERE source = %d AND created_gmt >= %s ORDER BY id DESC LIMIT 1", absint( $source ), $since_gmt ) );
 		}
 
 		/**
@@ -300,7 +305,6 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		 */
 		public static function query( array $args ) {
 			global $wpdb;
-			$table = self::table();
 			$limit = max( 1, min( 100, (int) ( $args['limit'] ?? 25 ) ) );
 
 			$holder  = absint( $args['holder_id'] ?? 0 );
@@ -313,14 +317,14 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 			$low  = 0;
 			$high = PHP_INT_MAX;
 			if ( ! empty( $args['from_gmt'] ) ) {
-				$found = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE created_gmt >= %s ORDER BY created_gmt ASC, id ASC LIMIT 1', $table, (string) $args['from_gmt'] ) );
+				$found = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}brikpanel_stock_history WHERE created_gmt >= %s ORDER BY created_gmt ASC, id ASC LIMIT 1", (string) $args['from_gmt'] ) );
 				if ( null === $found ) {
 					return array( 'rows' => array(), 'older' => false, 'newer' => false );
 				}
 				$low = (int) $found;
 			}
 			if ( ! empty( $args['to_gmt'] ) ) {
-				$found = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE created_gmt < %s ORDER BY created_gmt DESC, id DESC LIMIT 1', $table, (string) $args['to_gmt'] ) );
+				$found = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}brikpanel_stock_history WHERE created_gmt < %s ORDER BY created_gmt DESC, id DESC LIMIT 1", (string) $args['to_gmt'] ) );
 				if ( null === $found ) {
 					return array( 'rows' => array(), 'older' => false, 'newer' => false );
 				}
@@ -335,10 +339,10 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 				$low  = max( $low, absint( $args['after_id'] ) + 1 );
 				$rows = $wpdb->get_results(
 					$wpdb->prepare(
-						'SELECT id, holder_id, product_id, variation_id, created_gmt, old_qty, new_qty, user_id, source, ref_id FROM %i
+						"SELECT id, holder_id, product_id, variation_id, created_gmt, old_qty, new_qty, user_id, source, ref_id FROM {$wpdb->prefix}brikpanel_stock_history
 						WHERE ( %d = 0 OR holder_id = %d ) AND ( %d = 0 OR product_id = %d ) AND ( %d < 0 OR user_id = %d ) AND ( %d < 0 OR source = %d )
-						AND id >= %d AND id <= %d ORDER BY id ASC LIMIT %d',
-						$table, $holder, $holder, $product, $product, $user, max( 0, $user ), $source, max( 0, $source ), $low, $high, $limit + 1
+						AND id >= %d AND id <= %d ORDER BY id ASC LIMIT %d",
+						$holder, $holder, $product, $product, $user, max( 0, $user ), $source, max( 0, $source ), $low, $high, $limit + 1
 					),
 					ARRAY_A
 				);
@@ -348,10 +352,10 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 				}
 				$rows = $wpdb->get_results(
 					$wpdb->prepare(
-						'SELECT id, holder_id, product_id, variation_id, created_gmt, old_qty, new_qty, user_id, source, ref_id FROM %i
+						"SELECT id, holder_id, product_id, variation_id, created_gmt, old_qty, new_qty, user_id, source, ref_id FROM {$wpdb->prefix}brikpanel_stock_history
 						WHERE ( %d = 0 OR holder_id = %d ) AND ( %d = 0 OR product_id = %d ) AND ( %d < 0 OR user_id = %d ) AND ( %d < 0 OR source = %d )
-						AND id >= %d AND id <= %d ORDER BY id DESC LIMIT %d',
-						$table, $holder, $holder, $product, $product, $user, max( 0, $user ), $source, max( 0, $source ), $low, $high, $limit + 1
+						AND id >= %d AND id <= %d ORDER BY id DESC LIMIT %d",
+						$holder, $holder, $product, $product, $user, max( 0, $user ), $source, max( 0, $source ), $low, $high, $limit + 1
 					),
 					ARRAY_A
 				);
@@ -379,7 +383,7 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		 */
 		public static function people() {
 			global $wpdb;
-			$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT user_id FROM %i WHERE user_id > 0 LIMIT 200', self::table() ) );
+			$ids = $wpdb->get_col( "SELECT DISTINCT user_id FROM {$wpdb->prefix}brikpanel_stock_history WHERE user_id > 0 LIMIT 200" );
 			return array_map( 'intval', is_array( $ids ) ? $ids : array() );
 		}
 
@@ -399,16 +403,15 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 		 */
 		public static function prune_boundary() {
 			global $wpdb;
-			$table = self::table();
-			$ends  = $wpdb->get_row( $wpdb->prepare( 'SELECT MIN(id) AS low, MAX(id) AS high FROM %i', $table ), ARRAY_A );
-			$low   = is_array( $ends ) ? (int) $ends['low'] : 0;
-			$high  = is_array( $ends ) ? (int) $ends['high'] : 0;
+			$ends = $wpdb->get_row( "SELECT MIN(id) AS low, MAX(id) AS high FROM {$wpdb->prefix}brikpanel_stock_history", ARRAY_A );
+			$low  = is_array( $ends ) ? (int) $ends['low'] : 0;
+			$high = is_array( $ends ) ? (int) $ends['high'] : 0;
 			if ( $high <= 0 ) {
 				return 0;
 			}
 
 			$cutoff     = gmdate( 'Y-m-d H:i:s', self::time() - self::retention_days() * DAY_IN_SECONDS );
-			$first_kept = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE created_gmt >= %s ORDER BY created_gmt ASC, id ASC LIMIT 1', $table, $cutoff ) );
+			$first_kept = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}brikpanel_stock_history WHERE created_gmt >= %s ORDER BY created_gmt ASC, id ASC LIMIT 1", $cutoff ) );
 			// Nothing as new as the cutoff: everything is past the retention.
 			$by_age  = null === $first_kept ? $high : max( 0, (int) $first_kept - 1 );
 			$by_size = max( 0, $high - self::max_rows() );
@@ -437,11 +440,10 @@ if ( ! class_exists( 'Brikpanel_Stock_History_Store' ) ) {
 				if ( $boundary <= 0 ) {
 					return false;
 				}
-				$table = self::table();
 				$batch = max( 100, min( 50000, (int) $batch ) );
 				$start = microtime( true );
 				do {
-					$deleted = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id <= %d ORDER BY id ASC LIMIT %d', $table, $boundary, $batch ) );
+					$deleted = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}brikpanel_stock_history WHERE id <= %d ORDER BY id ASC LIMIT %d", $boundary, $batch ) );
 				} while ( $batch === $deleted && ( microtime( true ) - $start ) < $seconds );
 				return $batch === $deleted;
 			} finally {

@@ -925,6 +925,14 @@ if (isset($submenu_file)) {
     }
 }
 
+// A page opened by its own admin.php address (BrikPanel's links use it) whose
+// row sits under another file, like Products > Inventory: the rule above only
+// knows the row's address (edit.php?post_type=product&page=...).
+if ( ! $class && 'admin.php' === $self && ! isset( $submenu_file ) && isset( $plugin_page ) && $plugin_page === $sub_item_slug && '' === $path ) {
+    $class[] = 'brikpanel-current';
+    $aria_attributes .= ' aria-current="page"';
+}
+
 // Belirli sayfalarda menüyü aktif göster
 if ($sub_item_slug === 'admin.php?page=wc-admin&path=/customers' && $path === '/customers') {
     $class[] = 'brikpanel-current';

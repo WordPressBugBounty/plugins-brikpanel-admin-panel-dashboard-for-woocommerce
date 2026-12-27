@@ -4142,6 +4142,7 @@ function brikpanel_shell_pages() {
         'brikpanel-vendors'            => 'wide',
         'brikpanel-stock-orders'       => 'wide',
         'brikpanel-stock-history'      => 'wide',
+        'brikpanel-inventory'          => 'wide',
         'brikpanel-cron'               => 'wide',
         'brikpanel-google-sheets'      => 'narrow',
         'brikpanel-ad-platforms'       => 'narrow',
