@@ -11,12 +11,11 @@
  *  1. Its entire table pipeline hangs off the `current_screen` action, and
  *     wp-admin/admin-ajax.php never fires it — there is no WP_Screen in an
  *     AJAX request, so none of Admin Columns' hooks are ever registered.
- *  2. It registers its headings on `manage_edit-product_columns` (the screen
- *     id) while BrikPanel replays `manage_product_posts_columns` (the post
- *     type). Replaying the screen-id filter is not an option either: Admin
+ *  2. It registers its headings on `manage_edit-product_columns` from that same
+ *     pipeline, so Brikpanel_ASE_Bridge, which reads this filter too since
+ *     3.3.74, does not find them either. (It takes additions only: Admin
  *     Columns' callback discards the incoming headings wholesale and returns
- *     only its own set, which would wipe BrikPanel's synthetic baseline along
- *     with every other plugin's column.
+ *     only its own set, which must not wipe every other plugin's column.)
  *
  * Values are the one place the two agree: Admin Columns renders cells through
  * `manage_product_posts_custom_column`, which Brikpanel_ASE_Bridge already
@@ -78,6 +77,19 @@ class Brikpanel_Admin_Columns_Bridge {
 	 */
 	public static function init() {
 		add_filter( 'brikpanel_products_columns', [ __CLASS__, 'register_columns' ], 30, 2 );
+	}
+
+	/**
+	 * Whether the merchant arranged the products list in Admin Columns, for the
+	 * current user. Its set of columns is then the merchant's own choice, on
+	 * WooCommerce's own list too.
+	 *
+	 * @since 3.3.74
+	 *
+	 * @return bool
+	 */
+	public static function arranges_products() {
+		return null !== self::list_screen();
 	}
 
 	/**

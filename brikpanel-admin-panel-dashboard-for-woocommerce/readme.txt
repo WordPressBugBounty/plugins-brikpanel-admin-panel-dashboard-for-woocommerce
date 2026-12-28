@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.73
+Stable tag: 3.3.74
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,16 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.74 (2026-12-28) =
+* New: **Columns from other plugins in WooCommerce's own products list.** If you keep "Modern products list" off, open Screen Options on that list and tick the columns you want. They start switched off.
+* Improvement: **Lighter products list.** Plugin columns that are switched off are no longer prepared for every row.
+* Fix: **Columns from more plugins.** Columns that plugins such as WP Views Counter, Dokan and WPC Smart Wishlist add to the products list now appear under Plugin columns in Screen Options. View counts from Post Views Counter no longer stay blank.
+* Fix: **Products in every language with Polylang.** The products list, search and the product boxes of coupons showed one language only. They show all of them now, and each row says its language.
+* Fix: **Bulk update and Bulk delete with Polylang.** When you picked a category that has translations, they could take the products of another language. They now take the category you picked.
+* Fix: **Adding a translation with Polylang.** The "+" in Polylang's columns made a new product in your main language, tied to nothing. It now opens WooCommerce's editor with the right language, and a duplicated product no longer counts as a translation.
+* Fix: **Screen Options on WooCommerce's own screens.** The button could not be reached on its products list, Reviews, product editor and coupons list. It is back.
+* Fix: **WooCommerce's own products list on phones and in Firefox.** On phones it showed the headings of all columns over rows with only a name. Each row now opens to its details. In Firefox, the row checkboxes could not be seen.
+
 = 3.3.73 (2026-12-27) =
 * New: **Inventory page.** Products > Inventory lists every product and variation with three numbers: On hand is what is on your shelf, Committed is sold but not shipped yet, and Available is what you can still sell. Type your shelf count under On hand and Available follows. Open the orders behind each Committed number, and sort or search the list.
 * New: **Sold but not shipped, in the stock boxes.** When you open a stock box in the products list, it now says how many units are sold but still on your shelf.
@@ -547,16 +557,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Extra scrollbar beside the orders list.** Since 3.3.68, the orders list on Windows and Linux computers could show a second scrollbar, and the first turn of the mouse wheel over the list did nothing.
 * Fix: **The page stays still behind Quick view.** On Windows and Linux computers, the orders page moved a little sideways when the order panel opened and closed.
 * Fix: **No files for widgets you do not show.** The BrikPanel dashboard and settings page could load the scripts of WordPress dashboard widgets that are not shown there, such as Site Kit's.
-
-= 3.3.68 (2026-12-21) =
-* New: **Order quick view.** The eye at the end of each row in the orders list opens the order in a panel at the side: products with pictures, totals, addresses, payment and notes. Change the status, add a note, print it, message the customer on WhatsApp or go to the next order without leaving the list. It comes with "Enhanced orders page".
-* New: **A variation's pictures, one by one.** Click a variation's picture in the product editor to add, replace, remove or reorder its pictures, on phones too. They are now kept in WooCommerce's own variation gallery, so WooCommerce and other plugins see them as well.
-* New: **Cache button for Nginx Cache Purge Preload.** The cache button in the top bar can clear the NPP plugin's cache too.
-* Improvement: **Faster orders list.** On a store with 50 orders on the page and 28 plugins, building the list takes 0.1 seconds instead of 0.4.
-* Improvement: **Order buttons side by side.** WhatsApp, Print and Quick view stand together at the end of each order's row.
-* Fix: **Enter in the Trash search.** On the Trash tab of the orders list, pressing Enter in the search box could empty the Trash and delete those orders for good. It now only searches.
-* Fix: **Order search in every language.** The number of results is translated, and the search box stays open after a search in languages other than English.
-* Fix: **Readable Items column.** With "Enhanced orders page" off, the Items column on WooCommerce's order list is no longer squeezed to a few letters on laptops.
-* Fix: **Products without a picture.** They show a plain picture box instead of a broken image when the store's placeholder file is missing, with no failed request for it.
-* Fix: **Variation pictures on the product page.** A variation's pictures now change the way WooCommerce changes its own, so themes with their own slider no longer show them one under the other.
-* Fix: **WordPress widgets on the BrikPanel dashboard.** They load their plugin's own scripts and styles, so boxes such as Yoast SEO's and Nginx Cache Status no longer stay empty.

@@ -42,26 +42,166 @@ body {
 
 .wp-heading-inline {
 	color: rgb(48, 48, 48);
-	font-size: 1rem !important; /* Daha uyumlu bir boyut */
-	font-weight: 600 !important; /* Çok kalın olmasını engelle */
-	margin-bottom: 0.5rem; /* Diğer elemanlarla boşluk dengesi */
-	line-height: 1.4; /* Daha okunaklı hale getirme */
+	font-size: 1.125rem !important;
+	font-weight: 600 !important;
+	line-height: 32px;
 }
 
-.wp-list-table-container {
-	width: 100%;
-	border-radius: 0 0 0.75rem 0.75rem;
+/* ---- Title row ------------------------------------------------------------ */
+
+/* Title on the left; Screen Options and the title buttons on the right, built
+   by brikpanel-wc-list.js. The same look as the orders list and the tags
+   screen. Until the script has run, the row's parts stand in the same place. */
+.wrap > .wp-heading-inline,
+.wrap > .page-title-action {
+	margin-top: 20px !important;
+	margin-bottom: 16px !important;
+}
+
+.brikpanel-wc-list-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	min-height: 32px;
+	margin: 20px 0 16px;
+}
+
+.brikpanel-wc-list-top > .wp-heading-inline {
+	margin: 0;
+}
+
+.brikpanel-wc-list-top > .subtitle {
+	padding: 0;
+	color: #616161;
+	font-size: .8125rem;
+}
+
+.brikpanel-wc-list-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-inline-start: auto;
+}
+
+/* WooCommerce puts Import and Export after "Add new product"; the main button
+   ends the row. */
+.brikpanel-wc-list-actions > .page-title-action:first-of-type {
+	order: 1;
+}
+
+.brikpanel-wc-list-actions > .page-title-action {
+	float: none;
+	margin: 0;
+}
+
+/* Out of sight until the script has moved it into the row. */
+#wpbody-content > #screen-meta-links {
+	position: absolute;
+	visibility: hidden;
+}
+
+.brikpanel-wc-list-actions #screen-meta-links {
+	display: flex;
+	float: none;
+	margin: 0;
+}
+
+/* WooCommerce clips WordPress's button away in favour of the one in its own
+   header, which BrikPanel replaces. */
+.brikpanel-wc-list-actions #screen-meta-links .screen-meta-toggle {
+	position: static;
+	float: none;
+	width: auto;
+	height: auto;
+	margin: 0;
+	overflow: visible;
+	clip: auto;
+	clip-path: none;
+}
+
+.brikpanel-wc-list-actions #screen-meta-links .show-settings {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	min-height: 32px;
+	margin: 0;
+	padding: 0 12px;
+	border: 0;
+	border-radius: .5rem;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px #e3e3e3, 0 1px 0 rgba(0, 0, 0, .05);
+	color: #303030;
+	font-size: .8125rem;
+	font-weight: 550;
+	line-height: 1;
+	white-space: nowrap;
+	transition: background-color .15s ease;
+}
+
+.brikpanel-wc-list-actions #screen-meta-links .show-settings::before {
+	content: "";
+	flex-shrink: 0;
+	width: 16px;
+	height: 16px;
+	background-color: #616161;
+	mask: url(../orders/icons/bp-sliders.svg) center / contain no-repeat;
+	-webkit-mask: url(../orders/icons/bp-sliders.svg) center / contain no-repeat;
+}
+
+.brikpanel-wc-list-actions #screen-meta-links .show-settings::after {
+	content: none;
+}
+
+.brikpanel-wc-list-actions #screen-meta-links .show-settings:hover,
+.brikpanel-wc-list-actions #screen-meta-links .show-settings.screen-meta-active {
+	background: #f7f7f7;
+	color: #303030;
+}
+
+.brikpanel-wc-list-actions #screen-meta-links .show-settings:focus-visible {
+	outline: 2px solid #303030;
+	outline-offset: 2px;
+	box-shadow: inset 0 0 0 1px #e3e3e3;
+}
+
+/* Its panel opens as a card under the row. */
+.wrap > #screen-meta {
+	box-sizing: border-box;
+	margin: 0 0 16px;
+	border: 1px solid #e3e3e3;
+	border-radius: .75rem;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+	color: #303030;
+}
+
+.wrap > #screen-meta input[type="number"],
+.wrap > #screen-meta .button-primary {
+	border-radius: .5rem;
+}
+
+/* The table's own box (brikpanel-wc-list.js): when more columns are ticked than
+   fit, the table scrolls in it instead of the whole page. A box that scrolls
+   does not go under floating parts but squeezes in beside them, and the filters
+   and the item count above it float: clear them. */
+.brikpanel-wc-list-table {
+	clear: both;
 	overflow-x: auto;
-	scroll-behavior: smooth;
-	padding: 0.5rem; /* Kenar boşluğu ekleyerek sıkışıklığı önleme */
 }
 
 .subsubsub {
 	display: flex;
 	align-items: center;
 	margin: 0;
-	overflow-x: auto;
-	width: 100%;
+	/* As wide as its links: the search box takes the rest of the row, and goes
+	   under them when plugins add so many that it does not fit. Links that do
+	   not fit themselves go on a second line, not past the edge. */
+	flex-wrap: wrap;
+	max-width: 100%;
 	gap: 0.25rem;
 	transition: all .3s ease-out;
 	padding-bottom: 0.5rem; /* Alt boşluk eklendi */
@@ -166,13 +306,12 @@ body {
 	padding: 1em !important;
 }
 
+/* A heading takes a second line before the table outgrows the page. */
 .wp-list-table thead th,
 .wp-list-table thead th a {
 	color: #616161 !important;
 	font-weight: 550;
 	font-size: .75rem;
-	white-space: nowrap;
-	width: max-content;
 }
 
 .wp-list-table .sortable .sorting-indicators {
@@ -293,10 +432,6 @@ ul.striped> :nth-child(odd),
 	transition: all .2s;
 }
 
-.wp-list-table-container:not([scroll-x="0"]) .column-order_number {
-	border-right-color: #f5f5f5;
-}
-
 .wp-list-table thead .check-column,
 .wp-list-table thead .column-order_number {
 	background-color: #f7f7f7;
@@ -316,7 +451,8 @@ ul.striped> :nth-child(odd),
 
 .wp-list-table tbody#the-list .check-column input,
 .wp-list-table thead .check-column#cb input {
-	box-shadow: rgb(138, 138, 138) 0px 0px 0px 0.66px inset;
+	/* A whole pixel: Firefox draws nothing for less, and the boxes were gone. */
+	box-shadow: inset 0 0 0 1px #8a8a8a;
 	border: none;
 }
 
@@ -351,27 +487,28 @@ ul.striped> :nth-child(odd),
 	position: relative !important;
 	inset: 0 !important;
 	border: none !important;
+	box-sizing: border-box;
 	font-size: 13px !important;
-	line-height: 13px !important;
-	font-weight: 450 !important;
-	padding: 0.375rem 0.75rem !important;
+	line-height: 1 !important;
+	font-weight: 550 !important;
+	padding: 0 14px !important;
 	border-radius: 8px !important;
-	min-height: 28px !important;
+	height: 32px !important;
+	min-height: 32px !important;
 	cursor: pointer !important;
 	display: flex !important;
 	align-items: center !important;
 	justify-content: center !important;
 	transition: all .2s;
-	/* This is needed for when there are no orders/products/etc. (fresh store) */
+	white-space: nowrap;
+	/* Where the title row's script has not run yet. */
 	float: right;
-}
-
-.page-title-action {
 	margin: 0;
 }
 
 .page-title-action:first-of-type {
 	background: #303030;
+	box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .1);
 	color: white;
 }
 
@@ -398,16 +535,9 @@ ul.striped> :nth-child(odd),
 	background-color: #d4d4d4 !important;
 }
 
-.page-title-action::before {
-	position: absolute;
-	content: '';
-	inset: 0;
-	border-radius: 9px;
-}
-
-.page-title-action:first-of-type::before {
-	background-image: linear-gradient(rgba(255, 255, 255, 0.07) 80%, rgba(255, 255, 255, 0.15));
-	box-shadow: var(--dark-bevel);
+.page-title-action:focus-visible {
+	outline: 2px solid #303030;
+	outline-offset: 2px;
 }
 
 .wp-list-table thead th,
@@ -419,15 +549,17 @@ ul.striped> :nth-child(odd),
 }
 
 @media screen and (max-width: 782px) {
-	.wp-list-table tr:not(.inline-edit-row):not(.no-items) td.column-primary~td:not(.check-column) {
-		padding: .75em 1em !important;
-		margin: auto;
+	/* WordPress folds this table on phones: the name with an arrow that opens
+	   the rest of the row. It used to be undone here for a wide table to scroll
+	   sideways; since WordPress 7 that left the headings of every column, the
+	   hidden ones too, over rows that hold only the name. */
+	.wp-list-table {
+		min-width: 0;
 	}
 
-	.wp-list-table th.column-primary~th,
-	.wp-list-table tr:not(.inline-edit-row):not(.no-items) td.column-primary~td:not(.check-column) {
-		float: none !important;
-		display: revert;
+	/* WordPress's page number box is taller here than the row above allows. */
+	.pagination-links {
+		height: auto;
 	}
 
 	.post-type-shop_order .wp-list-table tr:not(.is-expanded) td.column-order_date,
@@ -438,10 +570,6 @@ ul.striped> :nth-child(odd),
 	.post-type-shop_order .wp-list-table tbody#the-list td.column-order_date,
 	.post-type-shop_order .wp-list-table tbody#the-list td.column-order_status {
 		display: table-cell !important;
-	}
-
-	.wp-list-table tr:not(.inline-edit-row):not(.no-items) td:not(.column-primary)::before {
-		content: none;
 	}
 
 	.wp-list-table tbody#the-list .check-column,
@@ -490,15 +618,13 @@ ul.striped> :nth-child(odd),
 }
 
 p.search-box {
-    display: flex
-;
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     column-gap: 0.5rem;
     position: relative;
     float: right;
-    margin: 11px 0;
-    margin-top: -20px;
+    margin: 0 0 11px;
 }
 
 /* Global Unique ID (GTIN) column — hidden by default, opt-in via Screen Options */

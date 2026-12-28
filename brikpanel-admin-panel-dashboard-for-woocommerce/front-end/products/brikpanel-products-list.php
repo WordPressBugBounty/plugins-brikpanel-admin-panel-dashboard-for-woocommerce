@@ -100,9 +100,11 @@ class Brikpanel_Products_List {
         ];
 
         // Surface columns contributed by SEO / 3rd-party plugins (Yoast, Rank
-        // Math, ASE, etc.) in the Columns dropdown so they can be toggled.
-        // Keys are the original column IDs from the manage_{post_type}_posts_columns
-        // filter; collisions with native keys keep the native definition.
+        // Math, ASE, WP Views Counter, etc.) in the Columns dropdown so they can
+        // be toggled. Keys are the original column IDs from WordPress's own
+        // column filters (manage_{post_type}_posts_columns and
+        // manage_edit-{post_type}_columns); collisions with native keys keep
+        // the native definition.
         //
         // Restricted to AJAX context: many plugins register their column
         // callbacks only during edit.php / wp_doing_ajax(), and replaying
@@ -116,7 +118,7 @@ class Brikpanel_Products_List {
         if (class_exists('Brikpanel_ASE_Bridge') && wp_doing_ajax()) {
             $extras = Brikpanel_ASE_Bridge::get_extra_columns('product');
             foreach ($extras as $col_id => $label) {
-                if (isset($defs[$col_id])) {
+                if (isset($defs[$col_id]) || self::is_own_column_copy($col_id)) {
                     continue;
                 }
                 $defs[$col_id] = [
@@ -137,6 +139,29 @@ class Brikpanel_Products_List {
         $defs = apply_filters('brikpanel_products_columns', $defs, get_current_user_id());
 
         return self::normalize_column_defs($defs);
+    }
+
+    /**
+     * Whether a plugin's column repeats one the list draws itself, from that
+     * plugin's own data: the "Cost" of a cost plugin the Cost column reads, the
+     * code of "Product Code for WooCommerce". Listed as well, the same word
+     * would stand twice in the Columns list.
+     *
+     * @param string $col_id Column id the plugin registered.
+     * @return bool
+     */
+    private static function is_own_column_copy($col_id) {
+        if ('pcw_product_code' === $col_id) {
+            return function_exists('brikpanel_pcfw_active') && brikpanel_pcfw_active();
+        }
+        if ('cost' === $col_id && function_exists('brikpanel_cogs_third_party_sources')) {
+            foreach (brikpanel_cogs_third_party_sources() as $source) {
+                if (!empty($source['active'])) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -3279,6 +3304,8 @@ class Brikpanel_Products_List {
      * whole catalog and stay consistent with the counts. Apply only to the
      * read-only listing / id-resolution paths; never around product saves,
      * where WPML must keep each product's own language. No-op without WPML.
+     * Polylang needs no call here: includes/brikpanel-polylang.php does the
+     * same for every BrikPanel request.
      */
     private static function use_all_languages_for_query() {
         if (defined('ICL_SITEPRESS_VERSION')) {
@@ -3580,13 +3607,19 @@ class Brikpanel_Products_List {
         $products = [];
 
         // Resolve the dynamic columns once per request. get_column_defs()
-        // already replays the third-party manage_{post_type}_posts_columns
-        // filters (AJAX only) and applies `brikpanel_products_columns`, so
+        // already replays WordPress's column filters for the other plugins
+        // (AJAX only) and applies `brikpanel_products_columns`, so
         // this single call is the source of truth for BOTH the replayed
         // plugin columns and any column a filter registered with its own
         // render callback. The header writer, the cell writer and the
         // visibility resolver below all walk the same map, in the same order.
+        //
+        // Only the ones this user has on get cells: a plugin's cell can be dear
+        // (every variation's barcode, a marketplace's commission) and it ran on
+        // every row of every page for a column nobody saw. Switching one on asks
+        // for the list again (sendColumns() in brikpanel-products-list.js).
         $column_defs  = self::get_column_defs();
+        $column_state = self::get_user_columns(0, $column_defs);
         $dynamic_cols = [];
         $has_replayed = false;
         foreach ($column_defs as $col_id => $def) {
@@ -3601,6 +3634,7 @@ class Brikpanel_Products_List {
                 'label'  => (string) $def['label'],
                 'width'  => isset($def['width']) ? (string) $def['width'] : '',
                 'render' => $render,
+                'shown'  => !empty($column_state[$col_id]),
             ];
         }
 
@@ -3636,6 +3670,11 @@ class Brikpanel_Products_List {
             ? brikpanel_wpml_product_languages(wp_list_pluck($query->posts, 'ID'))
             : [];
         $wpml_names = $wpml_rows ? brikpanel_wpml_languages() : [];
+        // Polylang: the same tag. No original here: its translations are
+        // products of their own, each with its own price.
+        $polylang_rows = !$wpml_rows && function_exists('brikpanel_polylang_product_languages')
+            ? brikpanel_polylang_product_languages(wp_list_pluck($query->posts, 'ID'))
+            : [];
 
         try {
             foreach ($query->posts as $post) {
@@ -3685,8 +3724,8 @@ class Brikpanel_Products_List {
                     }
                 }
 
-                // Render the dynamic column cells. Columns registered with a
-                // render callback are called directly with the product;
+                // Render the cells of the dynamic columns that are on. Columns
+                // registered with a render callback are called directly with the product;
                 // everything else is a column replayed from a foreign list
                 // table and goes through the column action.
                 // set_loop_post() mirrors WP_Posts_List_Table::single_row(),
@@ -3699,6 +3738,9 @@ class Brikpanel_Products_List {
                         Brikpanel_ASE_Bridge::set_loop_post($post);
                     }
                     foreach ($dynamic_cols as $col_id => $dyn) {
+                        if (!$dyn['shown']) {
+                            continue;
+                        }
                         $extra_cells[$col_id] = $dyn['render']
                             ? self::render_filter_cell($dyn['render'], $product, $post->ID)
                             : Brikpanel_ASE_Bridge::render_cell('product', $col_id, $post->ID);
@@ -3818,6 +3860,8 @@ class Brikpanel_Products_List {
                     $products[count($products) - 1]['original_edit_url'] = $original
                         ? admin_url('admin.php?page=brikpanel-product-editor&product_id=' . $original)
                         : '';
+                } elseif (isset($polylang_rows[$post->ID])) {
+                    $products[count($products) - 1]['lang'] = $polylang_rows[$post->ID];
                 }
             }
         } finally {
@@ -3842,10 +3886,9 @@ class Brikpanel_Products_List {
         $extra_state  = [];
         $extra_meta   = [];
         if (!empty($dynamic_cols)) {
-            $col_state_now = self::get_user_columns(0, $column_defs);
             foreach ($dynamic_cols as $col_id => $dyn) {
                 $extra_labels[$col_id] = $dyn['label'];
-                $extra_state[$col_id]  = !empty($col_state_now[$col_id]);
+                $extra_state[$col_id]  = $dyn['shown'];
                 $extra_meta[$col_id]   = [
                     'width' => $dyn['width'],
                     // 'plugin' = markup replayed from a foreign list table,

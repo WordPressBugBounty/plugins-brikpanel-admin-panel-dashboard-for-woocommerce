@@ -3994,6 +3994,15 @@ a.brikpanel-pl-term-link:focus {
     vertical-align: middle;
 }
 
+/* The place of a cell that is on its way: a column just switched on. */
+.brikpanel-pl-cell-wait {
+    display: inline-block;
+    width: 1.75rem;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: #e3e3e3;
+}
+
 .brikpanel-pl-cell-ase .last-modified-timestamp {
     font-size: 0.75rem;
     color: #616161;

@@ -69,6 +69,9 @@
         // written for this table by a brikpanel_products_columns callback and
         // are left alone.
         extraMeta: {},
+        // Dynamic columns switched on or off on this page. That pick is newer
+        // than the one a list request already on its way answers with.
+        extraTouched: {},
         // Quick-edit drawer's working copy of the product's downloadable
         // files. Re-seeded from product.downloads on openDrawer; serialized
         // back to JSON on saveDrawer.
@@ -749,6 +752,10 @@
         function applyColumnVisibility(colId, visible) {
             if (isExtraColumn(colId)) {
                 state.extraHidden[colId] = !visible;
+                state.extraTouched[colId] = true;
+                if (visible && extraCellsMissing(colId)) {
+                    $table.find('td[data-ase-col="' + colId + '"]').html(EXTRA_CELL_WAIT);
+                }
                 $table.find(
                     'th[data-ase-col="' + colId + '"], td[data-ase-col="' + colId + '"]'
                 ).toggleClass('bpl-col-hidden', !visible);
@@ -778,13 +785,46 @@
             $colsPopover.find('input[type="checkbox"][data-col]').each(function () {
                 payload.columns[$(this).data('col')] = this.checked ? 1 : 0;
             });
-            $.post(PL.ajax_url, payload).always(function () {
+            $.ajax({
+                url: PL.ajax_url,
+                type: 'POST',
+                data: payload,
+                dataType: 'json',
+                dataFilter: lenientJsonFilter
+            }).always(function (res, status) {
                 colsSaving = false;
                 if (colsSaveAgain) {
                     colsSaveAgain = false;
                     sendColumns();
+                    return;
+                }
+                if (!extraCellsMissing()) {
+                    return;
+                }
+                // The server draws the cells of the plugin columns that are on:
+                // one that was just switched on comes with the list, asked for
+                // again without clearing the rows.
+                if (status === 'success' && res && res.success === true) {
+                    fetchProducts(true);
+                } else {
+                    dropEmptyColumns();
                 }
             });
+        }
+
+        // The choice could not be saved, so no cells will come: the columns
+        // still waiting for them are switched off again, box and all.
+        function dropEmptyColumns() {
+            Object.keys(state.extraColumns || {}).forEach(function (colId) {
+                if (!extraCellsMissing(colId)) {
+                    return;
+                }
+                applyColumnVisibility(colId, false);
+                delete state.extraTouched[colId];
+                $colsPopover.find('input[data-extra="1"][data-col="' + colId + '"]').prop('checked', false);
+            });
+            syncMessageSpans();
+            refitTable();
         }
 
         function saveColumns() {
@@ -1432,6 +1472,25 @@
         return extraColMeta(colId).kind === 'custom' ? ' brikpanel-pl-cell-custom' : '';
     }
 
+    // Holds the place of a cell that is on its way (see hasExtraCell()).
+    var EXTRA_CELL_WAIT = '<span class="brikpanel-pl-cell-wait" aria-hidden="true"></span>';
+
+    // The server sends a dynamic column's cells only while the column is on:
+    // a plugin's cell can be dear, and it ran on every row for nothing.
+    function hasExtraCell(p, colId) {
+        return !!p.extra_cells && typeof p.extra_cells[colId] !== 'undefined';
+    }
+
+    // Whether a column that is on has rows without its cell: this one, or any.
+    function extraCellsMissing(colId) {
+        var ids = colId ? [colId] : Object.keys(state.extraColumns || {});
+        return ids.some(function (id) {
+            return !state.extraHidden[id] && (state.products || []).some(function (p) {
+                return !hasExtraCell(p, id);
+            });
+        });
+    }
+
     function syncAseHeaders() {
         var $headerRow = $('#bpl-table thead tr');
         if (!$headerRow.length) return;
@@ -1637,7 +1696,9 @@
                     // during AJAX, so the source of truth lives here).
                     var extraState = res.data.extra_columns_state || {};
                     Object.keys(state.extraColumns).forEach(function (colId) {
-                        state.extraHidden[colId] = !extraState[colId];
+                        if (!state.extraTouched[colId]) {
+                            state.extraHidden[colId] = !extraState[colId];
+                        }
                     });
 
                     syncExtraColumnsPopover();
@@ -2244,7 +2305,7 @@
             typeLabel = '<span class="brikpanel-pl-type-badge">' + escHtml(PL.i18n.variable) + vBadge + '</span>';
         }
 
-        // WPML: which language the row is in, a small tag after the name (the
+        // WPML, Polylang: which language the row is in, a small tag after the name (the
         // list shows every language, so the same product can appear twice).
         // The code is what shows; the language's name is its tooltip and what
         // a screen reader says.
@@ -2277,8 +2338,9 @@
         if (extraIds.length && p.extra_cells) {
             for (var ci = 0; ci < extraIds.length; ci++) {
                 var aseColId = extraIds[ci];
-                var aseHtml  = (typeof p.extra_cells[aseColId] !== 'undefined') ? p.extra_cells[aseColId] : '';
-                var aseHiddenCls = (state.extraHidden && state.extraHidden[aseColId]) ? ' bpl-col-hidden' : '';
+                var aseHidden = !!(state.extraHidden && state.extraHidden[aseColId]);
+                var aseHtml  = hasExtraCell(p, aseColId) ? p.extra_cells[aseColId] : (aseHidden ? '' : EXTRA_CELL_WAIT);
+                var aseHiddenCls = aseHidden ? ' bpl-col-hidden' : '';
                 aseCellsHtml += '<td class="brikpanel-pl-cell-ase' + extraColKindClass(aseColId) + ' column-' + escAttr(aseColId) + aseHiddenCls + '" data-ase-col="' + escAttr(aseColId) + '"' + extraColStyleAttr(aseColId) + '>' + aseHtml + '</td>';
             }
         }

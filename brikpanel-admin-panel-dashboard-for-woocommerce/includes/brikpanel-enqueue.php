@@ -2455,7 +2455,15 @@ function brikpanel_enqueue_woo_assets($hook) {
             'brikpanel_products_styles',
             BRIKPANEL_URL . 'front-end/products/brikpanel-products.css',
             [],
-            BRIKPANEL_VERSION
+            @filemtime( BRIKPANEL_PATH . 'front-end/products/brikpanel-products.css' ) ?: BRIKPANEL_VERSION
+        );
+        // Title row with Screen Options, and the columns other plugins add.
+        wp_enqueue_script(
+            'brikpanel_wc_list',
+            BRIKPANEL_URL . 'front-end/products/brikpanel-wc-list.js',
+            ['jquery'],
+            @filemtime( BRIKPANEL_PATH . 'front-end/products/brikpanel-wc-list.js' ) ?: BRIKPANEL_VERSION,
+            true
         );
     }
 

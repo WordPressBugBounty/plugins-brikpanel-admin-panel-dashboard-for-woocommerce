@@ -4,6 +4,7 @@
  *
  * BrikPanel ships its own AJAX-rendered Products and Coupons lists, so the
  * standard WP_List_Table column hooks (manage_{type}_posts_columns,
+ * manage_edit-{type}_columns on the products list,
  * manage_{type}_posts_custom_column, post_row_actions) never fire. This
  * bridge replays those hooks against a synthetic baseline column set so
  * any plugin that hooks them — ASE in particular — can contribute extra
@@ -38,6 +39,66 @@ class Brikpanel_ASE_Bridge {
             'title' => 'Title',
             'date'  => 'Date',
         ];
+    }
+
+    /**
+     * The columns WooCommerce's own products list starts with, in its order
+     * (WC_Admin_List_Table_Products::define_columns()). Many plugins place
+     * their column by one of these ("after the SKU", "after the price"), and
+     * some add it only when they find that one.
+     *
+     * None is drawn from here. `title` and `comments` are WordPress's: it fills
+     * both itself, never through the column action, so they stay out as well.
+     */
+    private static function woocommerce_columns() {
+        return [
+            'cb'               => '',
+            'thumb'            => __( 'Image', 'brikpanel' ),
+            'title'            => __( 'Title', 'brikpanel' ),
+            'name'             => __( 'Name', 'brikpanel' ),
+            'sku'              => __( 'SKU', 'brikpanel' ),
+            'global_unique_id' => __( 'GTIN', 'brikpanel' ),
+            'is_in_stock'      => __( 'Stock', 'brikpanel' ),
+            'price'            => __( 'Price', 'brikpanel' ),
+            'cogs_value'       => __( 'Cost', 'brikpanel' ),
+            'product_cat'      => __( 'Categories', 'brikpanel' ),
+            'product_tag'      => __( 'Tags', 'brikpanel' ),
+            'featured'         => __( 'Featured', 'brikpanel' ),
+            'comments'         => '',
+            'date'             => __( 'Date', 'brikpanel' ),
+        ];
+    }
+
+    /**
+     * Which columns of WooCommerce's own products list another plugin or the
+     * theme added: everything WordPress and WooCommerce do not put there.
+     *
+     * Left out are the ids WordPress never lists in Screen Options
+     * (WP_Screen::render_list_table_columns_preferences()): a column nobody can
+     * switch on has no use for a list that starts with it off.
+     *
+     * @since 3.3.74
+     *
+     * @param array $columns Column id => heading, as `manage_edit-product_columns` hands them over.
+     * @return array The added ones, in their order.
+     */
+    public static function added_product_columns( array $columns ) {
+        return array_diff_key(
+            $columns,
+            self::woocommerce_columns(),
+            array_flip( [ '_title', 'comment', 'media', 'username', 'blogname' ] )
+        );
+    }
+
+    /**
+     * A column heading as plain text. Some plugins (Yoast) put icon markup in
+     * their label. Strip tags so the visible label is a clean string;
+     * screen-reader text inside the markup is preserved verbatim, which is the
+     * human-readable column name.
+     */
+    private static function plain_label( $label ) {
+        $plain = wp_strip_all_tags( is_scalar( $label ) ? (string) $label : '' );
+        return trim( html_entity_decode( $plain, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
     }
 
     /**
@@ -106,12 +167,7 @@ class Brikpanel_ASE_Bridge {
             if ( array_key_exists( $key, $baseline ) ) {
                 continue;
             }
-            // Some plugins (Yoast) put icon markup in their label. Strip
-            // tags so the visible label is a clean string; screen-reader
-            // text inside the markup is preserved verbatim, which is the
-            // human-readable column name.
-            $plain = wp_strip_all_tags( (string) $label );
-            $plain = trim( html_entity_decode( $plain, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+            $plain = self::plain_label( $label );
 
             // Fall back to the taxonomy's localised label if a filter
             // callback wiped it (e.g. WC brands when it can't find the
@@ -122,6 +178,22 @@ class Brikpanel_ASE_Bridge {
             }
 
             $extra[ $key ] = $plain;
+        }
+
+        // WordPress runs one more filter over the whole set, named after the
+        // screen, and many plugins (and the snippets store owners paste) use
+        // only that one: WP Views Counter, Dokan, WPC Smart Wishlist, EAN for
+        // WooCommerce. Until 3.3.74 their columns could not be switched on here.
+        //
+        // The columns found above keep their label and their place, the new
+        // ones follow. Products only: a plugin column stays off there until its
+        // user switches it on, while the coupons list draws every column it is
+        // given.
+        if ( 'product' === $post_type && class_exists( 'Brikpanel_Foreign_Hooks' ) ) {
+            $added = Brikpanel_Foreign_Hooks::filter_new_entries( 'manage_edit-product_columns', self::woocommerce_columns() + $extra );
+            foreach ( $added as $key => $label ) {
+                $extra[ $key ] = self::plain_label( $label );
+            }
         }
 
         $cache[ $post_type ] = $extra;
@@ -377,7 +449,35 @@ class Brikpanel_ASE_Bridge {
             ob_end_clean();
             return '';
         }
-        return self::kses_cell( ob_get_clean() );
+        return self::kses_cell( self::keep_linked_numbers( (string) ob_get_clean() ) );
+    }
+
+    /**
+     * A link that goes nowhere (`href="#"`) works through its plugin's own
+     * script, which is not on this page, so the stylesheet hides such links.
+     * One that holds only a number is no button but the column's answer, how
+     * often a product was viewed (Post Views Counter) or how many wishlists
+     * hold it (WPC Smart Wishlist): the number stays, without the link.
+     *
+     * @param string $html Raw cell HTML.
+     * @return string
+     */
+    private static function keep_linked_numbers( $html ) {
+        if ( false === stripos( $html, '<a' ) ) {
+            return $html;
+        }
+        $kept = preg_replace_callback(
+            '@<a\b[^>]*?(?<![\w-])href=(["\'])#?\1[^>]*>(.*?)</a>@is',
+            static function ( $link ) {
+                $text = html_entity_decode( wp_strip_all_tags( $link[2] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+                // Digits of any script, with the separators stores write them with.
+                return preg_match( '/^[\s\p{Nd}.,\'’\x{00A0}\x{202F}]*\p{Nd}[\s\p{Nd}.,\'’\x{00A0}\x{202F}]*$/u', $text )
+                    ? '<span>' . $link[2] . '</span>'
+                    : $link[0];
+            },
+            $html
+        );
+        return is_string( $kept ) ? $kept : $html;
     }
 
     /**
@@ -395,6 +495,12 @@ class Brikpanel_ASE_Bridge {
      */
     public static function kses_cell( $html ) {
         $html = (string) $html;
+
+        // A script or style block goes with what is inside it, as in
+        // wp_strip_all_tags(). The allowlist takes only its tags, so the code
+        // stayed in the cell as text: Dokan prints one after every product cell.
+        $bare = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $html );
+        $html = is_string( $bare ) ? $bare : $html;
 
         if ( '' === trim( $html ) ) {
             return '';

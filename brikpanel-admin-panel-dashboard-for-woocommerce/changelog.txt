@@ -2,6 +2,16 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.74 (2026-12-28) =
+* New: **Columns from other plugins in WooCommerce's own products list.** If you keep "Modern products list" off, open Screen Options on that list and tick the columns you want. They start switched off.
+* Improvement: **Lighter products list.** Plugin columns that are switched off are no longer prepared for every row.
+* Fix: **Columns from more plugins.** Columns that plugins such as WP Views Counter, Dokan and WPC Smart Wishlist add to the products list now appear under Plugin columns in Screen Options. View counts from Post Views Counter no longer stay blank.
+* Fix: **Products in every language with Polylang.** The products list, search and the product boxes of coupons showed one language only. They show all of them now, and each row says its language.
+* Fix: **Bulk update and Bulk delete with Polylang.** When you picked a category that has translations, they could take the products of another language. They now take the category you picked.
+* Fix: **Adding a translation with Polylang.** The "+" in Polylang's columns made a new product in your main language, tied to nothing. It now opens WooCommerce's editor with the right language, and a duplicated product no longer counts as a translation.
+* Fix: **Screen Options on WooCommerce's own screens.** The button could not be reached on its products list, Reviews, product editor and coupons list. It is back.
+* Fix: **WooCommerce's own products list on phones and in Firefox.** On phones it showed the headings of all columns over rows with only a name. Each row now opens to its details. In Firefox, the row checkboxes could not be seen.
+
 = 3.3.73 (2026-12-27) =
 * New: **Inventory page.** Products > Inventory lists every product and variation with three numbers: On hand is what is on your shelf, Committed is sold but not shipped yet, and Available is what you can still sell. Type your shelf count under On hand and Available follows. Open the orders behind each Committed number, and sort or search the list.
 * New: **Sold but not shipped, in the stock boxes.** When you open a stock box in the products list, it now says how many units are sold but still on your shelf.

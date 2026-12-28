@@ -183,6 +183,26 @@ body.wp-admin.brikpanel-chrome {
 .woocommerce-layout__header {
 	display: none !important;
 }
+/* That header carries a Screen Options button of its own in newer WooCommerce
+   versions, which clip WordPress's away on their screens (Reviews, their own
+   product editor and coupons list). With the header gone WordPress's is the only
+   one, so it is back in its place, as on Posts. The screens that move it into
+   their title row style it themselves, with more specific rules. */
+body.woocommerce-admin-page #screen-options-link-wrap {
+	position: relative;
+	width: auto;
+	height: auto;
+	margin: 0;
+	overflow: visible;
+	clip: auto;
+	clip-path: none;
+}
+/* Older versions leave the button where it is, but push it and its panel down by
+   the height of that header. */
+body.woocommerce-embed-page #screen-meta,
+body.woocommerce-embed-page #screen-meta-links {
+	top: 0;
+}
 #wpbody {
 	margin-top: 0 !important;
 }

@@ -194,6 +194,13 @@ class Brikpanel_Product_Editor {
         add_filter('manage_edit-product_columns', [$this, 'set_columns'], 99);
         add_action('manage_product_posts_custom_column', [$this, 'render_column'], 10, 2);
 
+        // The columns other plugins add to that list stay off until the person
+        // ticks them in Screen Options.
+        add_filter('hidden_columns', [$this, 'hide_plugin_columns'], 10, 2);
+        add_action('restrict_manage_posts', [$this, 'skip_hidden_cells'], PHP_INT_MAX);
+        add_action('admin_footer', [$this, 'send_plugin_columns']);
+        add_action('wp_ajax_hidden-columns', [$this, 'remember_plugin_columns'], 0);
+
         // The Global Unique ID (GTIN/UPC/EAN/ISBN) column ships hidden by
         // default; users can reveal it from the "Screen Options" panel and
         // WordPress remembers that choice per user.
@@ -565,6 +572,11 @@ class Brikpanel_Product_Editor {
             return;
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen selection; Polylang checks the link's nonce itself.
+        if ($pagenow === 'post-new.php' && self::is_translation_link($_GET)) {
+            return;
+        }
+
         if ($pagenow === 'post-new.php' && isset($_GET['post_type']) && sanitize_key($_GET['post_type']) === 'product') {
             wp_safe_redirect(admin_url('admin.php?page=brikpanel-product-editor'));
             exit;
@@ -618,6 +630,9 @@ class Brikpanel_Product_Editor {
             return $direct;
         }
         $type = isset($args['post_type']) && is_scalar($args['post_type']) ? sanitize_key((string) $args['post_type']) : '';
+        if ('post-new.php' === $file && self::is_translation_link($args)) {
+            return $direct;
+        }
         if ('post-new.php' === $file && 'product' === $type) {
             return admin_url('admin.php?page=brikpanel-product-editor');
         }
@@ -712,6 +727,21 @@ class Brikpanel_Product_Editor {
             }
         }
         return array_values($out);
+    }
+
+    /**
+     * Whether a "new product" address is Polylang's "Add a translation" link
+     * ("+" in its language columns): it names the original and the language.
+     *
+     * It opens WooCommerce's editor, where Polylang has its language box.
+     * BrikPanel's has none, so up to 3.3.73 the link made one more product in
+     * the store's main language, tied to nothing.
+     *
+     * @param array $args Query arguments of the address.
+     * @return bool
+     */
+    private static function is_translation_link(array $args) {
+        return function_exists('PLL') && !empty($args['from_post']) && !empty($args['new_lang']);
     }
 
     /**
@@ -9209,6 +9239,11 @@ class Brikpanel_Product_Editor {
         if (function_exists('wc_get_attribute_taxonomy_names')) {
             $managed = array_merge($managed, wc_get_attribute_taxonomy_names());
         }
+        // Polylang keeps a product's translations as a term too. The copy has
+        // the original's language, but it is no translation of anything: with
+        // the original's group on it, it passed for the translation of the
+        // products in the other languages.
+        $managed[] = 'post_translations';
         foreach (get_object_taxonomies('product') as $taxonomy) {
             if (in_array($taxonomy, $managed, true)) {
                 continue;
@@ -13419,8 +13454,40 @@ class Brikpanel_Product_Editor {
     // PRODUCT LIST COLUMNS
     // =========================================================================
 
+    /**
+     * User option (per site): ids of the plugin columns a person switched on in
+     * WooCommerce's own products list.
+     */
+    const PLUGIN_COLUMNS_OPTION = 'brikpanel_wc_list_plugin_columns';
+
+    /**
+     * The columns other plugins and the theme added to that list, as this
+     * request found them: id => heading. Filled by set_columns().
+     *
+     * @var array<string, string>
+     */
+    private $plugin_columns = [];
+
+    /**
+     * Columns of that list whose cells this request does not build, see
+     * skip_hidden_cells().
+     *
+     * @var string[]
+     */
+    private $skipped_columns = [];
+
+    /**
+     * The columns of WooCommerce's own products list (the screen of a store
+     * that keeps "Modern products list" off): BrikPanel's short set, then what
+     * other plugins and the theme add. Until 3.3.74 the short set was all there
+     * was, and a plugin's column could not be had at all.
+     *
+     * @param array $columns Column id => heading.
+     * @return array
+     */
     public function set_columns($columns) {
-        return [
+        $columns = is_array($columns) ? $columns : [];
+        $own     = [
             'cb'                    => $columns['cb'] ?? '<input type="checkbox" />',
             'thumb'                 => $columns['thumb'] ?? __('Image', 'brikpanel'),
             'name'                  => $columns['name'] ?? __('Product', 'brikpanel'),
@@ -13431,6 +13498,156 @@ class Brikpanel_Product_Editor {
             'product_cat'           => $columns['product_cat'] ?? __('Category', 'brikpanel'),
             'product_status'        => __('Status', 'brikpanel'),
         ];
+
+        $added = class_exists('Brikpanel_ASE_Bridge')
+            ? array_diff_key(Brikpanel_ASE_Bridge::added_product_columns($columns), $own)
+            : [];
+        foreach ($added as $id => $heading) {
+            // Screen Options lists a column by the words in its heading. One
+            // with only an icon, or none, goes by its id, or its box would have
+            // no name (or not be there).
+            if (!is_scalar($heading) || '' === trim(wp_strip_all_tags((string) $heading))) {
+                $added[$id] = (is_scalar($heading) ? $heading : '') . '<span class="screen-reader-text">' . esc_html($id) . '</span>';
+            }
+        }
+        $this->plugin_columns = $added + $this->plugin_columns;
+
+        return $own + $added;
+    }
+
+    /**
+     * Keep the plugin columns off until the person switches them on: a newly
+     * installed plugin does not widen the table by itself, as in BrikPanel's
+     * own list.
+     *
+     * `default_hidden_columns` reaches only people who never saved a choice on
+     * this screen. This filter runs for everyone, and WordPress has always read
+     * the headings, which tell whose a column is, before it asks for this list.
+     *
+     * @param string[]  $hidden Hidden column ids.
+     * @param WP_Screen $screen Current screen.
+     * @return string[]
+     */
+    public function hide_plugin_columns($hidden, $screen) {
+        if (!$this->plugin_columns || !is_array($hidden) || !is_object($screen) || !isset($screen->id) || 'edit-product' !== $screen->id) {
+            return $hidden;
+        }
+        // Arranged in Admin Columns: that set is what the merchant wants to see.
+        if (class_exists('Brikpanel_Admin_Columns_Bridge') && Brikpanel_Admin_Columns_Bridge::arranges_products()) {
+            return $hidden;
+        }
+        $off = array_diff(array_map('strval', array_keys($this->plugin_columns)), self::plugin_columns_on());
+        return array_values(array_unique(array_merge($hidden, $off)));
+    }
+
+    /**
+     * Ids of the plugin columns this person switched on.
+     *
+     * @return string[]
+     */
+    private static function plugin_columns_on() {
+        $on = get_user_option(self::PLUGIN_COLUMNS_OPTION);
+        return is_array($on) ? array_map('strval', $on) : [];
+    }
+
+    /**
+     * Leave the cells of a plugin column nobody sees empty. WordPress builds the
+     * hidden columns of a list as well, and three of them made 60 products take
+     * 1.1 s instead of 0.65 s on a store with a marketplace plugin. The page's
+     * script fills a column the moment it is ticked (brikpanel-wc-list.js).
+     *
+     * Hooked where the filters over the table print, right before its rows. Only
+     * the page itself: a row Quick Edit sends back is built whole.
+     *
+     * @param string $post_type Post type of the list.
+     * @return void
+     */
+    public function skip_hidden_cells($post_type = '') {
+        global $pagenow, $wp_filter;
+        $screen = 'product' === $post_type && 'edit.php' === $pagenow ? get_current_screen() : null;
+        if (!$screen || 'edit-product' !== $screen->id || $this->skipped_columns) {
+            return;
+        }
+        // BrikPanel's own GTIN column starts off too, and reads every variation.
+        $skippable = array_merge(array_map('strval', array_keys($this->plugin_columns)), ['bpe_global_unique_id']);
+        // The terms of a taxonomy (Brands) WordPress prints itself, without these hooks.
+        $skippable = array_filter($skippable, static function ($id) {
+            return 0 !== strpos($id, 'taxonomy-') && 'categories' !== $id && 'tags' !== $id;
+        });
+        $skip      = array_values(array_intersect($skippable, (array) get_hidden_columns($screen)));
+        if (!$skip || !wp_script_is('brikpanel_wc_list', 'enqueued')) {
+            return;
+        }
+        foreach (['manage_posts_custom_column', 'manage_product_posts_custom_column'] as $hook) {
+            if (empty($wp_filter[$hook]) || !($wp_filter[$hook] instanceof WP_Hook)) {
+                continue;
+            }
+            $callbacks = $wp_filter[$hook];
+            $guard     = new WP_Hook();
+            $guard->add_filter($hook, static function (...$args) use ($callbacks, $skip) {
+                if (!isset($args[0]) || !in_array((string) $args[0], $skip, true)) {
+                    $callbacks->do_action($args);
+                }
+            }, 10, PHP_INT_MAX);
+            $wp_filter[$hook] = $guard;
+        }
+        $this->skipped_columns = $skip;
+    }
+
+    /**
+     * Tell the page's script which plugin columns the list has and which of its
+     * columns came without cells.
+     *
+     * @return void
+     */
+    public function send_plugin_columns() {
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen || 'edit-product' !== $screen->id || !wp_script_is('brikpanel_wc_list', 'enqueued') || (!$this->plugin_columns && !$this->skipped_columns)) {
+            return;
+        }
+        wp_localize_script('brikpanel_wc_list', 'brikpanelWcList', [
+            'offered' => array_map('strval', array_keys($this->plugin_columns)),
+            'empty'   => $this->skipped_columns,
+        ]);
+    }
+
+    /**
+     * Remember which plugin columns are ticked when Screen Options saves the
+     * columns. Runs before WordPress's own handler (wp_ajax_hidden_columns(),
+     * priority 1), which saves its list and ends the request.
+     *
+     * @return void
+     */
+    public function remember_plugin_columns() {
+        // WordPress's handler checks this nonce too and stops the request when it fails.
+        if (!check_ajax_referer('screen-options-nonce', 'screenoptionnonce', false) || !current_user_can('edit_products')) {
+            return;
+        }
+        $page    = isset($_POST['page']) ? sanitize_key(wp_unslash($_POST['page'])) : '';
+        $offered = isset($_POST['brikpanel_plugin_columns']) ? self::column_ids(sanitize_text_field(wp_unslash($_POST['brikpanel_plugin_columns']))) : [];
+        if ('edit-product' !== $page || !$offered) {
+            return;
+        }
+        $hidden = isset($_POST['hidden']) ? self::column_ids(sanitize_text_field(wp_unslash($_POST['hidden']))) : [];
+        // A column of a plugin that is switched off now keeps its tick for when it is back.
+        $on = array_merge(array_diff(self::plugin_columns_on(), $offered), array_diff($offered, $hidden));
+
+        $user_id = get_current_user_id();
+        if ($on) {
+            update_user_option($user_id, self::PLUGIN_COLUMNS_OPTION, array_slice(array_values(array_unique($on)), 0, 200));
+        } else {
+            delete_user_option($user_id, self::PLUGIN_COLUMNS_OPTION);
+        }
+    }
+
+    /**
+     * Column ids out of the comma separated list Screen Options sends.
+     *
+     * @param string $list Sanitised text.
+     * @return string[]
+     */
+    private static function column_ids($list) {
+        return array_slice(array_values(array_filter(array_map('trim', explode(',', $list)), 'strlen')), 0, 200);
     }
 
     /**
@@ -13587,5 +13804,8 @@ new Brikpanel_Product_Editor();
 add_filter('brikpanel_exportable_option_keys', 'brikpanel_pe_register_internal_export_keys');
 function brikpanel_pe_register_internal_export_keys($map) {
     $map[Brikpanel_Product_Editor::TABS_PARKED_OPTION] = ['class' => 'internal'];
+    // One person's ticks in WooCommerce's own list, beside the ones WordPress
+    // keeps for that list itself, which an export does not carry either.
+    $map[Brikpanel_Product_Editor::PLUGIN_COLUMNS_OPTION] = ['class' => 'internal'];
     return $map;
 }

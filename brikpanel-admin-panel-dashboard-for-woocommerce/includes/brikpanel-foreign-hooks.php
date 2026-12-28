@@ -9,6 +9,8 @@
  *  - who a hook callback belongs to (a plugin, the theme, a must-use plugin),
  *  - firing a hook one callback at a time, so one plugin that fails cannot
  *    hide the next one, and the output buffer stack is left as it was found,
+ *  - what the callbacks of a filter add to a list (the coupon types, the
+ *    columns of the products list),
  *  - running a hook for a chosen set of owners only, so a save never reaches a
  *    plugin whose fields were not on the form ("absent means delete" handlers,
  *    B2BKing's coupon role, ShopBuilder Pro's switches).
@@ -81,10 +83,8 @@ final class Brikpanel_Foreign_Hooks {
         }
         $memo[$file] = false;
 
-        foreach (self::own_dirs() as $dir) {
-            if (strpos($file, $dir) === 0) {
-                return null;
-            }
+        if (self::is_own_file($file)) {
+            return null;
         }
 
         foreach (self::dir_variants(defined('WPMU_PLUGIN_DIR') ? WPMU_PLUGIN_DIR : '') as $base) {
@@ -132,15 +132,25 @@ final class Brikpanel_Foreign_Hooks {
             }
         }
 
-        // WordPress itself (wp-includes, wp-admin) is never another plugin.
-        $abspath = wp_normalize_path((string) (realpath(ABSPATH) ?: ABSPATH));
-        $abspath = trailingslashit($abspath);
-        if (strpos($file, $abspath . 'wp-includes/') === 0 || strpos($file, $abspath . 'wp-admin/') === 0) {
-            return null;
-        }
-
         // Code loaded from anywhere else (a drop-in, a custom folder).
         return self::remember($memo, $file, 'other:' . substr(md5(dirname($file)), 0, 10), basename(dirname($file)), trailingslashit(dirname($file)));
+    }
+
+    /**
+     * Whether a file is WordPress', WooCommerce's or BrikPanel's own, which are
+     * never "another plugin".
+     *
+     * @param string $file Real, normalised path.
+     * @return bool
+     */
+    private static function is_own_file($file) {
+        foreach (self::own_dirs() as $dir) {
+            if (strpos($file, $dir) === 0) {
+                return true;
+            }
+        }
+        $abspath = trailingslashit(wp_normalize_path((string) (realpath(ABSPATH) ?: ABSPATH)));
+        return strpos($file, $abspath . 'wp-includes/') === 0 || strpos($file, $abspath . 'wp-admin/') === 0;
     }
 
     /**
@@ -286,6 +296,71 @@ final class Brikpanel_Foreign_Hooks {
             $wp_filter[$filter] = $original;
         }
         return ['added' => $added, 'throwers' => $throwers];
+    }
+
+    /**
+     * What other plugins and the theme add to a list through a filter: the
+     * entries their callbacks answer with that the list does not have yet, in
+     * hook order. Each callback gets the list with what the others added.
+     *
+     * Only additions count, so nobody's entry is lost to another callback: not
+     * to one that answers with a list of its own, takes an entry out, throws,
+     * prints or calls wp_die().
+     *
+     * For a request that runs all day (the products list). filter_additions()
+     * also tells whose each entry is, and an owner's name costs a read of every
+     * plugin's header (get_plugins()).
+     *
+     * @since 3.3.74
+     *
+     * @param string $filter Filter.
+     * @param array  $base   The list the filter starts from.
+     * @return array The new entries, by key.
+     */
+    public static function filter_new_entries($filter, array $base) {
+        global $wp_filter;
+        if (empty($wp_filter[$filter]) || !($wp_filter[$filter] instanceof \WP_Hook)) {
+            return [];
+        }
+        $original = $wp_filter[$filter];
+        $list     = $base;
+        $level    = ob_get_level();
+        ob_start(); // What a callback prints must not reach the answer.
+        try {
+            foreach ($original->callbacks as $priority => $entries) {
+                if (!is_array($entries)) {
+                    continue;
+                }
+                foreach ($entries as $entry) {
+                    if (!isset($entry['function'])) {
+                        continue;
+                    }
+                    $file = self::callback_file($entry['function']);
+                    if ($file !== '' && self::is_own_file($file)) {
+                        continue;
+                    }
+                    $solo = new \WP_Hook();
+                    $solo->add_filter($filter, $entry['function'], $priority, isset($entry['accepted_args']) ? (int) $entry['accepted_args'] : 1);
+                    $wp_filter[$filter] = $solo;
+                    try {
+                        $result = self::die_guard(static function () use ($filter, $list) {
+                            return apply_filters($filter, $list);
+                        });
+                    } catch (\Throwable $e) {
+                        continue;
+                    }
+                    if (is_array($result)) {
+                        $list += $result;
+                    }
+                }
+            }
+        } finally {
+            $wp_filter[$filter] = $original;
+            while (ob_get_level() > $level && ob_end_clean()) {
+                continue;
+            }
+        }
+        return array_diff_key($list, $base);
     }
 
     /**

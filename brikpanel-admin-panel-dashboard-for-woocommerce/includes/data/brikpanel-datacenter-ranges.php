@@ -2,12 +2,12 @@
 /**
  * Cloud and hosting provider address ranges (generated, do not edit).
  *
- * Built 2026-12-27 by tools/build-datacenter-ranges.php from the providers' own
+ * Built 2026-12-28 by tools/build-datacenter-ranges.php from the providers' own
  * published lists and their announced network prefixes. Sorted and merged,
  * one "first last" address pair per range (IPv6 cut to its top 64 bits).
  * Read by brikpanel_ip_is_datacenter().
  *
- * Source prefixes: aws 4524, gcp 1169, oracle 1180, do 1246, linode 5513, vultr 498, hetzner 102, ovh 844, scaleway 30, contabo 613, alibaba 1371, tencent 1198, huawei 666, azure 1408.
+ * Source prefixes: aws 4523, gcp 1169, oracle 1180, do 1246, linode 5513, vultr 498, hetzner 102, ovh 844, scaleway 30, contabo 613, alibaba 1371, tencent 1198, huawei 666, azure 1408.
  *
  * @package BrikPanel
  */
@@ -17,14 +17,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return [
-	'built' => '2026-12-27',
+	'built' => '2026-12-28',
 	'v4'    => [
 		'1.12.0.0 1.12.15.255',
 		'1.12.34.0 1.12.35.255',
 		'1.178.1.0 1.178.1.255',
 		'1.178.4.0 1.178.11.255',
 		'1.178.16.0 1.178.65.255',
-		'1.178.86.0 1.178.86.255',
 		'1.178.88.0 1.178.95.255',
 		'1.178.100.0 1.178.103.255',
 		'1.178.174.0 1.178.174.255',
