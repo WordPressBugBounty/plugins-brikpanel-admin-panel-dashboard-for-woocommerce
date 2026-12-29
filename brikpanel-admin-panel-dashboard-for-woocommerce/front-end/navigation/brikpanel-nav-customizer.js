@@ -8,7 +8,7 @@
  *     ordering, visibility, custom-link metadata, per-submenu visibility,
  *     and per-system-item icon overrides.
  *   - Add / edit / delete custom links via the inline dialog.
- *   - Change the icon of system items (drop-down picker dialog).
+ *   - Change the icon of system items and of headings (drop-down picker dialog).
  *   - Toggle visibility of individual submenu items inside a system row.
  *   - "Reset to defaults" clears the config option (the server side handles
  *     empty config by falling back to natural $menu order).
@@ -172,7 +172,15 @@
 		const svgPreview = root.querySelector('.brikpanel-navc-svg-preview');
 		const dialogElement = root.querySelector('.brikpanel-navc-dialog');
 		const dialogSaveBtn = root.querySelector('[data-navc-action="dialog-save"]');
-		// dialogContext.mode: 'add' | 'edit' | 'change-icon'
+		// The picker's first entry is "Default link" for links and menu items; a
+		// heading shows it as "No icon" while its dialog is open.
+		const defaultIconOption = dialogFields.icon ? dialogFields.icon.querySelector('option[value="default"]') : null;
+		const clearIconBtn = root.querySelector('[data-navc-action="dialog-clear-icon"]');
+		const dialogWords = {
+			defaultIcon: defaultIconOption ? defaultIconOption.textContent : '',
+			clear: clearIconBtn ? clearIconBtn.textContent : '',
+		};
+		// dialogContext.mode: 'add' | 'edit' | 'edit-system' | 'heading-icon'
 		let dialogContext = null;
 
 		// ---------------------------------------------------------------------
@@ -265,6 +273,7 @@
 		// ---------------------------------------------------------------------
 		const spacingSelect = root.querySelector('[data-navc-spacing]');
 		const sitemgmtLabelInput = root.querySelector('[data-navc-sitemgmt-label]');
+		const sitemgmtIconBtn = root.querySelector('[data-navc-sitemgmt-icon]');
 
 		// Visual only: mark every row that follows a heading (up to the next
 		// heading) so the editor shows at a glance which group it belongs to.
@@ -302,12 +311,19 @@
 					}
 					if (type === 'heading') {
 						const labelInput = li.querySelector('[data-navc-heading-label]'); // i18n-ignore: CSS selector
-						items.push({
+						const entry = {
 							type: 'heading',
 							id: li.getAttribute('data-id') || '',
 							label: labelInput ? labelInput.value.trim().slice(0, 60) : '',
 							section: section,
-						});
+						};
+						const chosen = readHeadingIcon(li.querySelector('.brikpanel-navc-headicon'));
+						if (chosen.svg) {
+							entry.icon_svg = chosen.svg;
+						} else if (chosen.icon) {
+							entry.icon = chosen.icon;
+						}
+						items.push(entry);
 						return;
 					}
 					if (type === 'system') {
@@ -370,7 +386,21 @@
 				? spacingSelect.value
 				: 'comfortable';
 			const sitemgmtLabel = sitemgmtLabelInput ? sitemgmtLabelInput.value.trim().slice(0, 60) : '';
-			hiddenInput.value = JSON.stringify({ version: 1, items: items, spacing: spacing, sitemgmt_label: sitemgmtLabel });
+			const config = { version: 1, items: items, spacing: spacing, sitemgmt_label: sitemgmtLabel };
+			const sitemgmtIcon = readHeadingIcon(sitemgmtIconBtn);
+			if (sitemgmtIcon.svg) {
+				config.sitemgmt_icon_svg = sitemgmtIcon.svg;
+			} else if (sitemgmtIcon.icon) {
+				config.sitemgmt_icon = sitemgmtIcon.icon;
+			}
+			hiddenInput.value = JSON.stringify(config);
+		}
+
+		// A button changes no form field, so WooCommerce would keep its Save
+		// button disabled and not warn before leaving. It listens for change on
+		// the form's fields, the hidden JSON one included.
+		function wakeSaveButton() {
+			hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
 		}
 
 		// ---------------------------------------------------------------------
@@ -554,6 +584,11 @@
 				openDialog({ mode: 'edit-system', element: li });
 				return;
 			}
+			if (action === 'heading-icon') {
+				e.preventDefault();
+				openDialog({ mode: 'heading-icon', element: actionEl });
+				return;
+			}
 			if (action === 'role-mode') {
 				e.preventDefault();
 				const panel = actionEl.closest('[data-navc-roles]');
@@ -562,10 +597,7 @@
 				if (panel.getAttribute('data-navc-role-mode') === mode) return;
 				setRoleMode(panel, mode);
 				serialize();
-				// A button changes no form field, so WooCommerce would keep its
-				// Save button disabled and not warn before leaving. It listens
-				// for change on the form's fields, the hidden JSON one included.
-				hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+				wakeSaveButton();
 				return;
 			}
 			if (action === 'toggle-submenus') {
@@ -601,11 +633,18 @@
 			}
 			if (action === 'dialog-clear-icon') {
 				e.preventDefault();
-				if (!dialogContext || dialogContext.mode !== 'edit-system' || !dialogContext.element) return;
-				dialogContext.element.setAttribute('data-icon-override', '');
-				dialogContext.element.setAttribute('data-icon-svg', '');
-				updateSystemRowIcon(dialogContext.element);
+				if (!dialogContext || !dialogContext.element) return;
+				if (dialogContext.mode === 'heading-icon') {
+					setHeadingIcon(dialogContext.element, '', '');
+				} else if (dialogContext.mode === 'edit-system') {
+					dialogContext.element.setAttribute('data-icon-override', '');
+					dialogContext.element.setAttribute('data-icon-svg', '');
+					updateSystemRowIcon(dialogContext.element);
+				} else {
+					return;
+				}
 				serialize();
+				wakeSaveButton();
 				closeDialog();
 				return;
 			}
@@ -620,6 +659,7 @@
 				// submenu visibility.
 				if (spacingSelect) spacingSelect.value = 'comfortable';
 				if (sitemgmtLabelInput) sitemgmtLabelInput.value = '';
+				if (sitemgmtIconBtn) setHeadingIcon(sitemgmtIconBtn, '', '');
 				lists.forEach(function (ul) {
 					// Stale rows go too: a reset that left them in the DOM would see
 					// them re-serialized into the config on the next interaction.
@@ -672,6 +712,9 @@
 				// Every heading was just removed, so no row is inside a group any
 				// more — drop the indent markers with them.
 				markGroupMembers();
+				// WooCommerce notices rows that go, not a renamed item, an order or
+				// an icon put back: without this such a reset could not be saved.
+				wakeSaveButton();
 				return;
 			}
 		});
@@ -700,6 +743,30 @@
 			if (!textEl) return;
 			const override = li.getAttribute('data-label-override') || '';
 			textEl.textContent = override || (li.getAttribute('data-orig-title') || '');
+		}
+
+		// A heading's icon lives on its button ("Site management" at the top, one
+		// in each heading row): a built-in name or a pasted SVG, never both.
+		function readHeadingIcon(btn) {
+			return {
+				icon: btn ? (btn.getAttribute('data-icon') || '') : '',
+				svg: btn ? (btn.getAttribute('data-icon-svg') || '') : '',
+			};
+		}
+
+		// The two states brikpanel_nav_customizer_heading_icon_button() prints:
+		// the icon the heading has, or a plus in a dashed box.
+		function setHeadingIcon(btn, icon, svg) {
+			btn.setAttribute('data-icon', svg ? '' : icon);
+			btn.setAttribute('data-icon-svg', svg);
+			const src = svg || (icon ? iconUrl(icon) : '');
+			const name = src ? i18n.changeIcon : i18n.addIcon;
+			btn.classList.toggle('is-empty', !src);
+			btn.setAttribute('title', name);
+			btn.setAttribute('aria-label', name);
+			btn.innerHTML = src
+				? '<img src="' + escapeAttr(src) + '" alt="" width="16" height="16">'
+				: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 		}
 
 		// Normalize pasted icon input (raw SVG markup or a data URI) into a
@@ -749,9 +816,26 @@
 			const labelField = dialogFields.label && dialogFields.label.closest('.brikpanel-navc-field');
 			const urlField   = dialogFields.url && dialogFields.url.closest('.brikpanel-navc-field');
 			const newTabField = dialogFields.new_tab && dialogFields.new_tab.closest('.brikpanel-navc-field');
-			const clearBtn   = root.querySelector('[data-navc-action="dialog-clear-icon"]');
+			const clearBtn   = clearIconBtn;
+			// Shared words of the dialog; a heading says them its own way below.
+			if (clearBtn) clearBtn.textContent = dialogWords.clear;
+			if (defaultIconOption) defaultIconOption.textContent = dialogWords.defaultIcon;
 
-			if (ctx.mode === 'edit-system' && ctx.element) {
+			if (ctx.mode === 'heading-icon' && ctx.element) {
+				// A heading's name is typed next to its button, so only the icon
+				// is asked here, and having none is a choice of its own.
+				const chosen = readHeadingIcon(ctx.element);
+				dialogTitle.textContent = i18n.headingIcon;
+				if (labelField) labelField.hidden = true;
+				if (urlField) urlField.hidden = true;
+				if (newTabField) newTabField.hidden = true;
+				if (clearBtn) {
+					clearBtn.textContent = i18n.removeIcon;
+					clearBtn.hidden = !(chosen.icon || chosen.svg);
+				}
+				if (defaultIconOption) defaultIconOption.textContent = i18n.noIcon;
+				loadIconFields(chosen.icon, chosen.svg);
+			} else if (ctx.mode === 'edit-system' && ctx.element) {
 				// Rename + icon for a built-in system item. URL / new-tab don't apply.
 				dialogTitle.textContent = i18n.editItem || 'Edit menu item';
 				if (labelField) labelField.hidden = false;
@@ -784,13 +868,16 @@
 			}
 			dialogBackdrop.hidden = false;
 			setTimeout(function () {
-				dialogFields.label.focus();
+				(ctx.mode === 'heading-icon' ? dialogFields.icon : dialogFields.label).focus();
 			}, 30);
 		}
 
 		function closeDialog() {
+			// The heading's button is still there to go back to.
+			const opener = dialogContext && dialogContext.mode === 'heading-icon' ? dialogContext.element : null;
 			dialogBackdrop.hidden = true;
 			dialogContext = null;
+			if (opener) opener.focus();
 		}
 
 		// Resolve the icon picker into { icon, iconSvg }. Returns null (after
@@ -812,6 +899,15 @@
 		}
 
 		function saveDialog() {
+			if (dialogContext && dialogContext.mode === 'heading-icon' && dialogContext.element) {
+				const chosen = resolveDialogIcon();
+				if (!chosen) return;
+				setHeadingIcon(dialogContext.element, chosen.icon === 'default' ? '' : chosen.icon, chosen.iconSvg);
+				serialize();
+				closeDialog();
+				return;
+			}
+
 			// Rename / re-icon a built-in system item.
 			if (dialogContext && dialogContext.mode === 'edit-system' && dialogContext.element) {
 				const li = dialogContext.element;
@@ -972,6 +1068,7 @@
 						'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="13" y2="12"/><line x1="4" y1="18" x2="13" y2="18"/></svg>' +
 						'<span>' + escapeAttr(i18n.heading || 'Heading') + '</span>' +
 					'</span>' +
+					'<button type="button" class="brikpanel-navc-headicon" data-navc-action="heading-icon"></button>' +
 					'<input type="text" class="brikpanel-navc-heading-input" data-navc-heading-label maxlength="60"' +
 						' value="' + escapeAttr(data.label || '') + '"' +
 						' placeholder="' + escapeAttr(i18n.headingExample || 'e.g. Site content') + '"' +
@@ -980,6 +1077,7 @@
 						'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>' +
 					'</button>' +
 				'</div>';
+			setHeadingIcon(li.querySelector('.brikpanel-navc-headicon'), '', '');
 			return li;
 		}
 

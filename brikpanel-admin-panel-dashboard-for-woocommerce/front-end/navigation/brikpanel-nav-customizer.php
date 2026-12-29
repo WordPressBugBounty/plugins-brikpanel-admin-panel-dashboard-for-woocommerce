@@ -666,10 +666,10 @@ function brikpanel_nav_config_save( $config ) {
 
 		if ( $type === 'heading' ) {
 			// User-created group heading. Like a spacer it is decorative — no
-			// link, no icon, no audience rule — but it carries a label and the
-			// rows that follow it (up to the next heading) render inside its
-			// collapsible group. Grouping is positional; nothing is nested in
-			// the stored config.
+			// link, no audience rule — but it carries a label, an icon when the
+			// owner picked one, and the rows that follow it (up to the next
+			// heading) render inside its collapsible group. Grouping is
+			// positional; nothing is nested in the stored config.
 			$id = isset( $item['id'] ) ? preg_replace( '/[^a-zA-Z0-9_]/', '', (string) $item['id'] ) : '';
 			if ( $id === '' ) {
 				$id = 'h' . wp_generate_password( 10, false, false );
@@ -688,7 +688,7 @@ function brikpanel_nav_config_save( $config ) {
 				'id'      => $id,
 				'section' => $section,
 				'label'   => brikpanel_substr( $label, 0, 60 ),
-			];
+			] + brikpanel_nav_sanitize_heading_icon( $item, 'icon', 'icon_svg', $icon_options );
 			continue;
 		}
 
@@ -828,7 +828,7 @@ function brikpanel_nav_config_save( $config ) {
 		'items'          => $cleaned,
 		'spacing'        => $spacing,
 		'sitemgmt_label' => $sitemgmt_label,
-	];
+	] + brikpanel_nav_sanitize_heading_icon( $config, 'sitemgmt_icon', 'sitemgmt_icon_svg', $icon_options );
 	update_option( BRIKPANEL_NAV_CONFIG_OPTION, wp_json_encode( $payload ), false );
 
 	// Drop the memo in brikpanel_nav_config_get() so the rest of this request
@@ -866,6 +866,46 @@ function brikpanel_nav_config_sitemgmt_label() {
 		return $label;
 	}
 	return __( 'Site management', 'brikpanel' );
+}
+
+/**
+ * The icon the owner picked for the "Site management" heading, in the shape
+ * brikpanel_nav_heading_icon_html() reads. Both empty: no icon, the default.
+ *
+ * @return array{icon:string,icon_svg:string}
+ */
+function brikpanel_nav_config_sitemgmt_icon() {
+	$config = brikpanel_nav_config_get();
+	return [
+		'icon'     => isset( $config['sitemgmt_icon'] ) && is_string( $config['sitemgmt_icon'] ) ? $config['sitemgmt_icon'] : '',
+		'icon_svg' => isset( $config['sitemgmt_icon_svg'] ) && is_string( $config['sitemgmt_icon_svg'] ) ? $config['sitemgmt_icon_svg'] : '',
+	];
+}
+
+/**
+ * A heading's icon as it may be stored, under the same keys it came with.
+ *
+ * One of BrikPanel's own icons or a pasted SVG, never both: the SVG wins, as it
+ * does for menu items. An empty array for a heading without an icon, so a
+ * layout that never used one is stored exactly as before.
+ *
+ * @param array  $source       Raw values.
+ * @param string $icon_key     Key of the built-in icon's name.
+ * @param string $svg_key      Key of the pasted SVG.
+ * @param array  $icon_options brikpanel_nav_customizer_icon_options().
+ * @return array<string,string>
+ */
+function brikpanel_nav_sanitize_heading_icon( array $source, $icon_key, $svg_key, array $icon_options ) {
+	$svg = brikpanel_nav_sanitize_icon_svg( isset( $source[ $svg_key ] ) ? $source[ $svg_key ] : '' );
+	if ( '' !== $svg ) {
+		return [ $svg_key => $svg ];
+	}
+	$icon = isset( $source[ $icon_key ] ) && is_string( $source[ $icon_key ] ) ? sanitize_key( $source[ $icon_key ] ) : '';
+	// 'default' is the picker's first entry, which a heading shows as "No icon".
+	if ( '' === $icon || 'default' === $icon || ! isset( $icon_options[ $icon ] ) ) {
+		return [];
+	}
+	return [ $icon_key => $icon ];
 }
 
 /**
@@ -1536,6 +1576,8 @@ function brikpanel_nav_customizer_apply( &$menu, &$submenu = null, &$dropped = n
 					'is_heading' => true,
 					'id'         => $id,
 					'label'      => $label,
+					'icon'       => isset( $cfg['icon'] ) ? $cfg['icon'] : '',
+					'icon_svg'   => isset( $cfg['icon_svg'] ) ? $cfg['icon_svg'] : '',
 				],
 			];
 			continue;
@@ -1836,6 +1878,33 @@ function brikpanel_nav_more_parent( $row ) {
 // =============================================================================
 
 /**
+ * The button that opens the icon picker for a heading. It shows the icon the
+ * heading has, a plus in a dashed box while it has none, and holds the choice
+ * in data-icon / data-icon-svg, which the editor script stores on save
+ * (paintHeadingIcon() there draws the same two states).
+ *
+ * @param string $icon     Built-in icon name, '' for none.
+ * @param string $icon_svg Pasted SVG as a data URI, '' for none.
+ * @param string $attr     Marker attribute telling the script which heading it is, '' for a row's own.
+ */
+function brikpanel_nav_customizer_heading_icon_button( $icon, $icon_svg, $attr = '' ) {
+	$known    = brikpanel_nav_customizer_icon_options();
+	$icon     = ( 'default' !== $icon && isset( $known[ $icon ] ) ) ? $icon : '';
+	$icon_svg = 0 === strpos( $icon_svg, 'data:image/svg+xml' ) ? $icon_svg : '';
+	$src      = '' !== $icon_svg ? $icon_svg : ( '' !== $icon ? brikpanel_nav_icon_file_src( $icon ) : '' );
+	$name     = '' !== $src ? __( 'Change icon', 'brikpanel' ) : __( 'Add icon', 'brikpanel' );
+	?>
+	<button type="button" class="brikpanel-navc-headicon<?php echo '' === $src ? ' is-empty' : ''; ?>" data-navc-action="heading-icon"<?php echo '' !== $attr ? ' ' . esc_attr( $attr ) : ''; ?> data-icon="<?php echo esc_attr( $icon ); ?>" data-icon-svg="<?php echo esc_attr( $icon_svg ); ?>" title="<?php echo esc_attr( $name ); ?>" aria-label="<?php echo esc_attr( $name ); ?>">
+		<?php if ( '' !== $src ) : ?>
+			<img src="<?php echo esc_url( $src, [ 'data', 'http', 'https' ] ); ?>" alt="" width="16" height="16">
+		<?php else : ?>
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+		<?php endif; ?>
+	</button>
+	<?php
+}
+
+/**
  * Render the Sidebar Navigation customizer field. Wired up via
  * `add_action('woocommerce_admin_field_brikpanel_nav_customizer', ...)`.
  */
@@ -1847,6 +1916,7 @@ function brikpanel_render_nav_customizer_field( $value ) {
 	$spacing          = brikpanel_nav_config_spacing();
 	$hide_new         = brikpanel_nav_hide_new_items_enabled();
 	$sitemgmt_label   = isset( $config['sitemgmt_label'] ) ? trim( (string) $config['sitemgmt_label'] ) : '';
+	$sitemgmt_icon    = brikpanel_nav_config_sitemgmt_icon();
 
 	// Build slug → submenu list and slug → title maps from the live snapshot
 	// for quick lookup while constructing rows.
@@ -1929,10 +1999,12 @@ function brikpanel_render_nav_customizer_field( $value ) {
 			];
 		} elseif ( $cfg['type'] === 'heading' ) {
 			$rows[] = [
-				'type'    => 'heading',
-				'id'      => isset( $cfg['id'] ) ? (string) $cfg['id'] : '',
-				'label'   => isset( $cfg['label'] ) ? (string) $cfg['label'] : '',
-				'section' => isset( $cfg['section'] ) ? $cfg['section'] : 'store',
+				'type'     => 'heading',
+				'id'       => isset( $cfg['id'] ) ? (string) $cfg['id'] : '',
+				'label'    => isset( $cfg['label'] ) ? (string) $cfg['label'] : '',
+				'icon'     => isset( $cfg['icon'] ) && is_string( $cfg['icon'] ) ? $cfg['icon'] : '',
+				'icon_svg' => isset( $cfg['icon_svg'] ) && is_string( $cfg['icon_svg'] ) ? $cfg['icon_svg'] : '',
+				'section'  => isset( $cfg['section'] ) ? $cfg['section'] : 'store',
 			];
 		} elseif ( $cfg['type'] === 'custom' ) {
 			$rows[] = [
@@ -2061,11 +2133,13 @@ function brikpanel_render_nav_customizer_field( $value ) {
 					</div>
 
 					<div class="brikpanel-navc-controls">
-						<label class="brikpanel-navc-control">
-							<span class="brikpanel-navc-control-label"><?php esc_html_e( 'Section heading label', 'brikpanel' ); ?></span>
-							<input type="text" class="brikpanel-navc-input" data-navc-sitemgmt-label maxlength="60" value="<?php echo esc_attr( $sitemgmt_label ); ?>" placeholder="<?php esc_attr_e( 'Site management', 'brikpanel' ); ?>" aria-label="<?php esc_attr_e( 'Label for the Site management heading', 'brikpanel' ); ?>">
-						</label>
-						<span class="brikpanel-navc-control-hint"><?php esc_html_e( 'Rename the “Site management” heading that separates your store items from the rest. Leave blank to keep the default.', 'brikpanel' ); ?></span>
+						<?php // Not one <label> around all of it: a press on its words would press the button, the first control inside. ?>
+						<div class="brikpanel-navc-control">
+							<label class="brikpanel-navc-control-label" for="brikpanel-navc-sitemgmt-label"><?php esc_html_e( 'Section heading label', 'brikpanel' ); ?></label>
+							<?php brikpanel_nav_customizer_heading_icon_button( $sitemgmt_icon['icon'], $sitemgmt_icon['icon_svg'], 'data-navc-sitemgmt-icon' ); ?>
+							<input type="text" id="brikpanel-navc-sitemgmt-label" class="brikpanel-navc-input" data-navc-sitemgmt-label maxlength="60" value="<?php echo esc_attr( $sitemgmt_label ); ?>" placeholder="<?php esc_attr_e( 'Site management', 'brikpanel' ); ?>" aria-label="<?php esc_attr_e( 'Label for the Site management heading', 'brikpanel' ); ?>">
+						</div>
+						<span class="brikpanel-navc-control-hint"><?php esc_html_e( 'Rename the “Site management” heading that separates your store items from the rest. Leave blank to keep the default.', 'brikpanel' ); ?> <?php esc_html_e( 'Give it an icon to make it look like the other menu items.', 'brikpanel' ); ?></span>
 					</div>
 
 					<?php
@@ -2207,6 +2281,7 @@ function brikpanel_render_nav_customizer_field( $value ) {
 													<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="13" y2="12"/><line x1="4" y1="18" x2="13" y2="18"/></svg>
 													<span><?php esc_html_e( 'Heading', 'brikpanel' ); ?></span>
 												</span>
+												<?php brikpanel_nav_customizer_heading_icon_button( $row['icon'], $row['icon_svg'] ); ?>
 												<input type="text"
 												       class="brikpanel-navc-heading-input"
 												       data-navc-heading-label
@@ -2542,6 +2617,10 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 			'headingExample'   => __( 'e.g. Site content', 'brikpanel' ),
 			'headingDefault'   => __( 'New section', 'brikpanel' ),
 			'removeHeading'    => __( 'Remove heading', 'brikpanel' ),
+			'headingIcon'      => __( 'Heading icon', 'brikpanel' ),
+			'addIcon'          => __( 'Add icon', 'brikpanel' ),
+			'removeIcon'       => __( 'Remove icon', 'brikpanel' ),
+			'noIcon'           => __( 'No icon', 'brikpanel' ),
 		],
 	] );
 } );

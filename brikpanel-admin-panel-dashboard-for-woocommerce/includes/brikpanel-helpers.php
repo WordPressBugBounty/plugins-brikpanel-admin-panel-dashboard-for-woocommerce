@@ -1461,6 +1461,183 @@ function brikpanel_marketplace_meta( $marketplace_id ) {
 }
 
 /**
+ * Order meta keys the common marketplace connectors leave on the orders they
+ * bring in, besides BrikMarket's own. Read in their code: WP-Lister (Amazon,
+ * eBay) and ExportFeed (Etsy) keep the marketplace's order number, the value
+ * here is that marketplace; ChannelEngine and ShoppingFeed keep the
+ * marketplace's name itself (''). Only keys no other plugin puts on an order
+ * of the store's own checkout: "_amazon_order_id" may be Amazon Pay.
+ *
+ * @since 3.3.76
+ *
+ * @return array<string,string> Meta key => marketplace id, '' when the value is its name.
+ */
+function brikpanel_connector_order_meta_keys() {
+    return [
+        '_wpla_amazon_order_id'        => 'amazon',
+        '_ebay_order_id'               => 'ebay',
+        'etcpf_etsy_receipt_id'        => 'etsy',
+        '_channel_engine_channel_name' => '',
+        'sf_marketplace'               => '',
+    ];
+}
+
+/**
+ * The marketplace an order was sold on, null for an order of the store itself.
+ *
+ * Every connector marks its orders in its own way. BrikMarket has its meta
+ * keys; WP-Lister, Codisto and CedCommerce write the marketplace's name into
+ * WooCommerce's "created via"; the rest have a meta key of their own. The
+ * dashboard's recent orders, its Excel file and the new order card ask here,
+ * so an order carries the same name everywhere.
+ *
+ * @since 3.3.76
+ *
+ * @param mixed $order Order.
+ * @return array{id:string,label:string,color:string}|null
+ */
+function brikpanel_order_marketplace( $order ) {
+    if ( ! $order instanceof WC_Order ) {
+        return null;
+    }
+
+    $found = null;
+
+    // BrikMarket's modules (priority order), then the key all of them share.
+    $brikmarket = [
+        '_amz_order_id'                  => [ 'id' => 'amazon',      'label' => 'Amazon',      'color' => '#ff9900' ],
+        '_brksoft_trendyol_order_number' => [ 'id' => 'trendyol',    'label' => 'Trendyol',    'color' => '#f27a1a' ],
+        '_ty_order_number'               => [ 'id' => 'trendyol',    'label' => 'Trendyol',    'color' => '#f27a1a' ],
+        '_hb_order_number'               => [ 'id' => 'hepsiburada', 'label' => 'Hepsiburada', 'color' => '#ff6000' ],
+        '_n11_order_id'                  => [ 'id' => 'n11',         'label' => 'N11',         'color' => '#00b900' ],
+        '_ozon_posting_number'           => [ 'id' => 'ozon',        'label' => 'Ozon',        'color' => '#005bff' ],
+        '_brkoz_posting_number'          => [ 'id' => 'ozon',        'label' => 'Ozon',        'color' => '#005bff' ],
+    ];
+    foreach ( $brikmarket as $meta_key => $marketplace ) {
+        if ( ! empty( $order->get_meta( $meta_key ) ) ) {
+            $found = $marketplace;
+            break;
+        }
+    }
+    if ( null === $found ) {
+        $id = $order->get_meta( brikpanel_marketplace_meta_key() );
+        if ( is_scalar( $id ) && '' !== (string) $id ) {
+            $label = ucfirst( (string) $id );
+            if ( class_exists( 'BrikMarket_Marketplace_Registry' ) ) {
+                $marketplace = BrikMarket_Marketplace_Registry::get( $id );
+                if ( $marketplace ) {
+                    $label = (string) $marketplace->get_name();
+                }
+            }
+            $found = [ 'id' => (string) $id, 'label' => $label, 'color' => '#666666' ];
+        }
+    }
+
+    // Other connectors. A name nobody knows is not shown from "created via":
+    // form, checkout and import plugins write their own words there.
+    $names = [
+        'amazon'       => 'Amazon',
+        'ebay'         => 'eBay',
+        'etsy'         => 'Etsy',
+        'walmart'      => 'Walmart',
+        'tiktok'       => 'TikTok Shop',
+        'tiktok shop'  => 'TikTok Shop',
+        'shopee'       => 'Shopee',
+        'lazada'       => 'Lazada',
+        'allegro'      => 'Allegro',
+        'bol'          => 'bol',
+        'bol.com'      => 'bol',
+        'kaufland'     => 'Kaufland',
+        'otto'         => 'OTTO',
+        'zalando'      => 'Zalando',
+        'cdiscount'    => 'Cdiscount',
+        'mercadolibre' => 'Mercado Libre',
+        'mercadolivre' => 'Mercado Livre',
+        'trendyol'     => 'Trendyol',
+        'hepsiburada'  => 'Hepsiburada',
+        'n11'          => 'n11',
+        'ozon'         => 'Ozon',
+    ];
+    if ( null === $found ) {
+        $via = strtolower( trim( (string) $order->get_created_via() ) );
+        if ( isset( $names[ $via ] ) ) {
+            $found = [ 'id' => $via, 'label' => $names[ $via ], 'color' => '#666666' ];
+        }
+    }
+    if ( null === $found ) {
+        foreach ( brikpanel_connector_order_meta_keys() as $meta_key => $id ) {
+            $value = $order->get_meta( $meta_key );
+            if ( ! is_scalar( $value ) || '' === trim( (string) $value ) ) {
+                continue;
+            }
+            // The value is the name itself: "Amazon DE", "bol.com".
+            $label = '' !== $id ? $names[ $id ] : trim( wp_strip_all_tags( (string) $value ) );
+            if ( '' === $id && isset( $names[ strtolower( $label ) ] ) ) {
+                $label = $names[ strtolower( $label ) ];
+            }
+            if ( '' !== $label ) {
+                $found = [ 'id' => '' !== $id ? $id : sanitize_key( $label ), 'label' => $label, 'color' => '#666666' ];
+                break;
+            }
+        }
+    }
+
+    /**
+     * Filters the marketplace an order was sold on. For a connector BrikPanel
+     * does not know: return its id, name and a color.
+     *
+     * @since 3.3.76
+     *
+     * @param array{id:string,label:string,color:string}|null $found Marketplace, null for an order of the store itself.
+     * @param WC_Order                                         $order Order.
+     */
+    $found = apply_filters( 'brikpanel_order_marketplace', $found, $order );
+    if ( ! is_array( $found ) || ! isset( $found['label'] ) || ! is_scalar( $found['label'] ) || '' === trim( (string) $found['label'] ) ) {
+        return null;
+    }
+    return [
+        'id'    => isset( $found['id'] ) && is_scalar( $found['id'] ) ? (string) $found['id'] : '',
+        'label' => (string) $found['label'],
+        'color' => isset( $found['color'] ) && is_scalar( $found['color'] ) ? (string) $found['color'] : '#666666',
+    ];
+}
+
+/**
+ * Whether the store sells on a marketplace too, that is, has an order from
+ * one. A store with nothing but its own checkout gets no "Channel: Website"
+ * on every new order card.
+ *
+ * One lookup on the indexed meta_key column, asked when there is a new order
+ * to announce and kept for a day (a week once the answer is yes). A connector
+ * that only fills in "created via" has no such key: the caller that meets one
+ * of its orders passes $seen and the answer is kept from there.
+ *
+ * @since 3.3.76
+ *
+ * @param bool $seen The caller has just met a marketplace order.
+ * @return bool
+ */
+function brikpanel_sells_on_marketplaces( $seen = false ) {
+    $known = get_transient( 'brikpanel_sells_on_marketplaces' );
+    if ( 'yes' === $known ) {
+        return true;
+    }
+    if ( ! $seen && 'no' === $known ) {
+        return false;
+    }
+    if ( ! $seen ) {
+        global $wpdb;
+        $keys  = array_merge( [ brikpanel_marketplace_meta_key() ], array_keys( brikpanel_connector_order_meta_keys() ) );
+        $table = brikpanel_wc_hpos_enabled() ? $wpdb->prefix . 'wc_orders_meta' : $wpdb->postmeta;
+        $in    = implode( ', ', array_fill( 0, count( $keys ), '%s' ) );
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the table name is WooCommerce's or WordPress's own, $in is a list of %s.
+        $seen = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$table} WHERE meta_key IN ({$in}) LIMIT 1", $keys ) );
+    }
+    set_transient( 'brikpanel_sells_on_marketplaces', $seen ? 'yes' : 'no', $seen ? WEEK_IN_SECONDS : DAY_IN_SECONDS );
+    return $seen;
+}
+
+/**
  * Force ACF to register its per-field-group metaboxes against the given
  * product post object. ACF only hooks `add_meta_boxes` from inside
  * `load-post.php` / `load-post-new.php`, neither of which fires on the

@@ -742,8 +742,6 @@ body.rtl #brikpanelDateSelectOrderRates {
 /* =============================================================================
    FILE: front-end/navigation/brikpanel-navigation.css
    ============================================================================= */
-body.rtl .brikpanel-site-management-toggle,
-body.rtl .brikpanel-menu-group-toggle { margin-left: 0; margin-right: 10px; }
 body.rtl .brikpanel-site-management-toggle.collapsed,
 body.rtl .brikpanel-menu-group-toggle.collapsed { transform: rotate(90deg); }
 body.rtl .brikpanel-navc-item.is-in-group .brikpanel-navc-row {

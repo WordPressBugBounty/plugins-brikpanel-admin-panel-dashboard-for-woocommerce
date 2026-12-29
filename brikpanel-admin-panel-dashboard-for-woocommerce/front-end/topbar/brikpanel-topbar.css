@@ -101,8 +101,22 @@ body.brikpanel-has-topbar #brikpanel-navigation::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.18);
     border-radius: 3px;
 }
-/* Push the main content column down so the (now fixed) topbar doesn't overlap. */
-body.brikpanel-has-topbar #wpbody { padding-top: 0 !important; }
+/* At 600px and below WordPress keeps the 46px of its admin bar as #wpbody
+   padding instead of <html> padding. Our bar's room is on <html> at every width,
+   so that one goes. Only there: above 600px WordPress puts nothing on #wpbody,
+   and what is found there is a plugin's room for a header of its own. Zeroing it
+   at every width laid Code Snippets 4's header (136px, `position: absolute`) over
+   its page title and "Add New" button (WhatsApp, December 2026). !important,
+   because some plugins write WordPress's 46px again (YITH's panels).
+   Code Snippets adds its header's height to the 46px, so on phones its own
+   variables bring that part back; they exist on its screens only. */
+@media screen and (max-width: 600px) {
+    body.brikpanel-has-topbar #wpbody {
+        padding-top: calc(var(--cs-toolbar-block-size, 0px) + var(--cs-promo-banner-block-size, 0px)) !important;
+    }
+    /* ...and its header, which moves those 46px down, starts at the top. */
+    body.brikpanel-has-topbar .code-snippets-toolbar { top: 0; }
+}
 
 /* The modern Order Edit page renders its own fixed sub-header positioned for
    the native WP admin bar (`top: 32px`). Push it below the BrikPanel topbar
@@ -120,6 +134,30 @@ body.brikpanel-has-topbar .brikpanel-order-header {
    `.wrap .mailpoet-top-bar { top: 46px }`; from 601px up MailPoet uses top: 0. */
 @media screen and (max-width: 600px) {
     body.brikpanel-has-topbar .wrap .mailpoet-top-bar { top: 0; }
+}
+
+/* Elementor 4's own pages carry a bar and a side menu of their own. They sit
+   under WordPress's bar by a fixed 32px, and the page is sized by the height of
+   #wpadminbar, which is hidden here and so counts as 0. Our bar is taller: it cut
+   off the upper half of Elementor's bar, and that bar lay over the page title.
+   Both of Elementor's variables get our bar's height (its script writes the second
+   one inline, hence !important). At 782px and below it uses the height of its own
+   bar instead, and at 960px and below it keeps room for WordPress's folded menu,
+   which our menu does not have there. */
+body.brikpanel-has-topbar {
+    --editor-one-wordpress-admin-bar-height: var(--bp-topbar-height);
+}
+body.brikpanel-has-topbar #wpcontent {
+    --e-admin-bar-height: var(--bp-topbar-height) !important;
+}
+@media screen and (max-width: 960px) {
+    body.brikpanel-has-topbar:not(.brikpanel-classic-nav):not(.brikpanel-native-nav) #editor-one-top-bar > * {
+        inset-inline-start: 0;
+        width: 100%;
+    }
+}
+@media screen and (max-width: 782px) {
+    body.brikpanel-has-topbar #editor-one-top-bar > * { inset-block-start: var(--bp-topbar-height); }
 }
 
 /* On embedded wc-admin screens (orders/products/coupons list tables, settings)

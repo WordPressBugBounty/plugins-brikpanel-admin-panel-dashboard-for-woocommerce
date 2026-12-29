@@ -206,6 +206,17 @@ body.rtl .bp-order-notify__more {
     white-space: nowrap;
 }
 
+/* The channel on such a row: "#88357 Deniz Test [Amazon] ... $39.00". The name
+   gives way before it does. */
+.bp-order-notify__row--pile .bp-order-notify__tag {
+    flex: 0 0 auto;
+    align-self: center;
+    max-width: 7rem;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* "+2 more" under the rows. */
 .bp-order-notify__more {
     padding-top: 0.25rem;

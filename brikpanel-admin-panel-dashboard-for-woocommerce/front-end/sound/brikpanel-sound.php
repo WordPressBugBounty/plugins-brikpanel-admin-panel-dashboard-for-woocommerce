@@ -194,6 +194,7 @@ function brikpanel_order_notify_enqueue( $hook ) {
                 'itemsLabel'    => __( 'Items', 'brikpanel' ),
                 'customerLabel' => __( 'Customer', 'brikpanel' ),
                 'paymentLabel'  => __( 'Payment', 'brikpanel' ),
+                'channelLabel'  => _x( 'Channel', 'new order card: where the order was sold, e.g. Amazon, eBay or the website', 'brikpanel' ),
                 'view'          => __( 'View order', 'brikpanel' ),
                 'dismiss'       => __( 'Dismiss', 'brikpanel' ),
                 // Plural forms of the admin language (Russian and Polish have three).
@@ -384,6 +385,44 @@ function brikpanel_order_notify_push_marketplace( $notify, $order ) {
 add_filter( 'brikpanel_push_should_notify', 'brikpanel_order_notify_push_marketplace', 10, 2 );
 
 /**
+ * Where each order was sold, for the "Channel" line of the new order cards:
+ * the marketplace's name, or "Website" for the store's own checkout.
+ *
+ * Only for a store that sells on a marketplace too: anywhere else every card
+ * would say "Website". An order that does not tell (added by hand, brought in
+ * by another program) gets no line rather than a wrong one.
+ *
+ * @since 3.3.76
+ *
+ * @param WC_Order[] $orders Orders by id.
+ * @return array<int,string> Name by order id; '' for no line.
+ */
+function brikpanel_order_notify_channels( array $orders ) {
+    $names   = [];
+    $website = [];
+    foreach ( $orders as $id => $order ) {
+        $marketplace  = brikpanel_order_marketplace( $order );
+        $names[ $id ] = $marketplace ? $marketplace['label'] : '';
+        // The classic and the block checkout; a renewal belongs to a
+        // subscription that was sold there.
+        if ( ! $marketplace && in_array( $order->get_created_via(), [ 'checkout', 'store-api', 'subscription' ], true ) ) {
+            $website[] = $id;
+        }
+    }
+    $seen = [] !== array_filter( $names );
+    // "Skip marketplace orders" leaves the store's own orders only: nothing to tell apart.
+    if ( ! $seen && brikpanel_order_notify_skips_marketplace() ) {
+        return $names;
+    }
+    if ( ( $seen || $website ) && brikpanel_sells_on_marketplaces( $seen ) ) {
+        foreach ( $website as $id ) {
+            $names[ $id ] = __( 'Website', 'brikpanel' );
+        }
+    }
+    return $names;
+}
+
+/**
  * AJAX endpoint — return every new order (brikpanel_new_order_statuses())
  * created since `last_seen`.
  *
@@ -401,7 +440,7 @@ add_filter( 'brikpanel_push_should_notify', 'brikpanel_order_notify_push_marketp
  *     nonce:    string,     // fresh nonce: tabs left open for days keep working
  *     orders:   array<{
  *       id, number, total, amount, currency, itemCount, customer, payment,
- *       awaiting, editUrl
+ *       awaiting, editUrl, channel
  *     }>,
  *     more:     null|{ count, sums: { currency: amount } }  // new orders not sent
  *   }
@@ -506,6 +545,7 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
 
     $orders  = [];
     $new_ids = [];
+    $sold_on = [];
     foreach ( $unseen_ids as $id ) {
         $id = (int) $id;
         if ( $id <= $last_seen ) {
@@ -522,7 +562,8 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
             $customer = $order->get_billing_email();
         }
 
-        $orders[] = [
+        $sold_on[ $id ] = $order;
+        $orders[]       = [
             'id'        => $id,
             'number'    => $order->get_order_number(),
             // Total contains currency markup (e.g. <span class="...">) — keep
@@ -551,6 +592,11 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
             'awaiting'  => $order->has_status( 'on-hold' ),
             'editUrl'   => $order->get_edit_order_url(),
         ];
+    }
+
+    $channels = brikpanel_order_notify_channels( $sold_on );
+    foreach ( $orders as $i => $row ) {
+        $orders[ $i ]['channel'] = $channels[ $row['id'] ] ?? '';
     }
 
     // Caller animates oldest → newest, so reverse before sending.

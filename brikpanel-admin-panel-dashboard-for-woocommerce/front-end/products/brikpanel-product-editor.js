@@ -7359,6 +7359,40 @@
         });
     }
 
+    /* One rule into one "Allow backorders?" list. The notify choice is left
+       out of a list whose setting is off, so it is added when it is the one
+       being set: a value the list does not know would empty it, and an empty
+       list saves as "Do not allow". */
+    function setBackorderRule($list, rule) {
+        if (rule === 'notify' && !$list.find('option[value="notify"]').length) {
+            $list.find('option[value="yes"]').before($('<option>', { value: 'notify', text: (PE.i18n || {}).backorders_notify || '' }));
+        }
+        $list.val(rule);
+    }
+
+    /* "Backorders" in the strip: the rule behind every row's arrow, set on all
+       of them at once. Returns how many variations it reached. Only a row that
+       counts its stock has a rule (WooCommerce resets it on one it does not
+       count), so an Unlimited row stays as it is. While the product shares its
+       stock, the rows that sell from it follow the product's own rule in the
+       Inventory card. */
+    function applyBulkBackorders(rule) {
+        var reached = 0;
+        var $shared = state.sharedStock ? $('#bpe-backorders') : $();
+        if ($shared.length) { setBackorderRule($shared, rule); }
+        $('#bpe-var-table-body tr.var-main-row').each(function () {
+            var $row = $(this);
+            var counts = varRowCounts($row);
+            if (!counts && !$shared.length) return;
+            if (counts) {
+                setBackorderRule(varRowScope($row).find('.var-backorders'), rule);
+                markVarDetailsDot($row);
+            }
+            reached++;
+        });
+        return reached;
+    }
+
     function applyBulk() {
         var price = $.trim($('#bpe-bulk-price').val());
         var salePrice = $.trim($('#bpe-bulk-sale-price').val());
@@ -7391,6 +7425,24 @@
                 setVarStockMode($row, true, false);
             });
         }
+        // The backorder rule, after the stock above, so a row that has just
+        // started counting takes it too. No column shows it, so the toast says
+        // what happened, and the list goes back to its name: left on a rule, the
+        // next Apply (a new price) would quietly undo a row changed by hand
+        // since. With nothing to set it on it keeps the choice, ready for the
+        // Apply that comes after the missing quantity.
+        var $backorders = $('#bpe-bulk-backorders');
+        var backorders = $backorders.val() || '';
+        if (backorders) {
+            var reached = applyBulkBackorders(backorders);
+            if (reached) {
+                $backorders.val('');
+                showToast(countText(PE.i18n.bulk_backorders_set, reached), 'success');
+            } else {
+                backorders = '';
+                showToast(PE.i18n.bulk_backorders_none || '', 'error', 6000);
+            }
+        }
         // Bulk Active/Inactive — flip every row's toggle and its dimmed state.
         // Empty value means "No change", so it never touches rows accidentally.
         var active = $('#bpe-bulk-active').val();
@@ -7404,7 +7456,7 @@
         }
         // A bulk apply mutates the table — mark dirty so the unload guard and
         // background auto-save treat it as a real change.
-        if (price || salePrice || unlimited || stock !== '' || active === '1' || active === '0') { state.dirty = true; }
+        if (price || salePrice || unlimited || stock !== '' || backorders || active === '1' || active === '0') { state.dirty = true; }
     }
 
     /* ∞ beside the strip's Stock box. Pressed, Apply makes every variation
@@ -7421,6 +7473,16 @@
         if (on) { $qty.val(''); }
         $qty.prop('disabled', on).attr('placeholder', on ? (pressedWord || '') : ($qty.attr('data-placeholder') || ''));
         $btn.closest('.brikpanel-pe-var-bulk-stock').toggleClass('is-unlimited', on);
+        syncBulkBackorders();
+    }
+
+    /* Pressed ∞ means no variation counts its stock, so there is no backorder
+       rule to set: the list beside it steps aside with the number box. The
+       link (shared stock) leaves it on, the product's quantity has a rule. */
+    function syncBulkBackorders() {
+        var off = !state.sharedStock && $('#bpe-bulk-stock-inf').attr('aria-pressed') === 'true';
+        var $list = $('#bpe-bulk-backorders').prop('disabled', off);
+        if (off) { $list.val(''); }
     }
 
     /* The strip's stock box after the "Shared stock" switch flips: released,
@@ -7435,6 +7497,7 @@
         if (label) { $btn.attr({ 'aria-label': label, title: label }); }
         $qty.prop('disabled', false).attr('placeholder', $qty.attr('data-placeholder') || '');
         $btn.closest('.brikpanel-pe-var-bulk-stock').removeClass('is-unlimited');
+        syncBulkBackorders();
     }
 
     /* Validation — only enforces required fields that are actually visible.

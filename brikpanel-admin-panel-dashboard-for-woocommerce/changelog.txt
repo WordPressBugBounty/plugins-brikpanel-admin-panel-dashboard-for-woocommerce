@@ -2,6 +2,18 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.76 (2026-12-29) =
+* New: **The new order popup says where the order was sold.** If you also sell on a marketplace, for example with WP-Lister, a Channel line names it: Amazon, eBay or Etsy, or Website for your own checkout. If you sell only on your own site, the popup stays as it was.
+* Fix: **Marketplace orders in the Excel report.** Orders from WP-Lister and similar plugins were listed as Direct. The report now names the marketplace, and so does the Recent orders box on the dashboard.
+* Fix: **The "Add Snippet" button of Code Snippets.** The plugin's own header covered this button and the page title. Both are back in sight.
+* Fix: **Elementor's own pages.** BrikPanel's top bar hid the upper half of Elementor's bar, and the page title was cut off.
+
+= 3.3.75 (2026-12-29) =
+* New: **An icon for sidebar headings.** Give "Site management" or a heading of your own an icon, and it looks like the other menu items. Choose one from the list or paste your own SVG under WooCommerce > Settings > BrikPanel > Navigation.
+* New: **Backorders for all variations at once.** The row above the variations has a new "Backorders…" list. Choose "Allow" or "Do not allow" and press Apply, and every variation with a stock quantity follows.
+* Fix: **"Site management" opens with a click on its name.** Only the small arrow opened it. Sidebar headings also line up with the menu icons now.
+* Fix: **Messages in the product editor.** The top bar hid their upper edge.
+
 = 3.3.74 (2026-12-28) =
 * New: **Columns from other plugins in WooCommerce's own products list.** If you keep "Modern products list" off, open Screen Options on that list and tick the columns you want. They start switched off.
 * Improvement: **Lighter products list.** Plugin columns that are switched off are no longer prepared for every row.

@@ -7515,46 +7515,10 @@ class Brikpanel_Dashboard {
     // =========================================================================
 
     private function detect_order_source( $order ) {
-        // BrikMarket marketplace meta keys (priority order)
-        $marketplace_keys = [
-            '_amz_order_id'                  => [ 'id' => 'amazon',      'label' => 'Amazon',      'color' => '#ff9900' ],
-            '_brksoft_trendyol_order_number' => [ 'id' => 'trendyol',    'label' => 'Trendyol',    'color' => '#f27a1a' ],
-            '_ty_order_number'               => [ 'id' => 'trendyol',    'label' => 'Trendyol',    'color' => '#f27a1a' ],
-            '_hb_order_number'               => [ 'id' => 'hepsiburada', 'label' => 'Hepsiburada', 'color' => '#ff6000' ],
-            '_n11_order_id'                  => [ 'id' => 'n11',         'label' => 'N11',         'color' => '#00b900' ],
-            '_ozon_posting_number'           => [ 'id' => 'ozon',        'label' => 'Ozon',        'color' => '#005bff' ],
-            '_brkoz_posting_number'          => [ 'id' => 'ozon',        'label' => 'Ozon',        'color' => '#005bff' ],
-        ];
-
-        // Check BrikMarket specific meta keys first
-        foreach ( $marketplace_keys as $meta_key => $config ) {
-            $value = $order->get_meta( $meta_key );
-            if ( ! empty( $value ) ) {
-                return [
-                    'type'  => 'marketplace',
-                    'id'    => $config['id'],
-                    'label' => $config['label'],
-                    'color' => $config['color'],
-                ];
-            }
-        }
-
-        // Check generic BrikMarket meta
-        $mp_id = $order->get_meta( '_brksoft_marketplace' );
-        if ( ! empty( $mp_id ) ) {
-            $label = ucfirst( $mp_id );
-            if ( class_exists( 'BrikMarket_Marketplace_Registry' ) ) {
-                $marketplace = BrikMarket_Marketplace_Registry::get( $mp_id );
-                if ( $marketplace ) {
-                    $label = $marketplace->get_name();
-                }
-            }
-            return [
-                'type'  => 'marketplace',
-                'id'    => $mp_id,
-                'label' => $label,
-                'color' => '#666666',
-            ];
+        // Sold on a marketplace (BrikMarket, WP-Lister and other connectors).
+        $marketplace = brikpanel_order_marketplace( $order );
+        if ( $marketplace ) {
+            return [ 'type' => 'marketplace' ] + $marketplace;
         }
 
         // WooCommerce order attribution (WC 8.4+)

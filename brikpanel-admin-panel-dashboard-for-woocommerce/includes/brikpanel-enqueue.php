@@ -3742,6 +3742,10 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'backorders_no'      => __('Do not allow', 'brikpanel'),
                 'backorders_yes'     => __('Allow', 'brikpanel'),
                 'backorders_notify'  => __('Allow, but notify customer', 'brikpanel'),
+                // "Backorders" in the strip above the rows, after Apply.
+                /* translators: %s: number of variations whose backorder rule was just set */
+                'bulk_backorders_set'  => brikpanel_js_plural(_n_noop('Backorder rule updated for %s variation. Save the product to keep it.', 'Backorder rule updated for %s variations. Save the product to keep it.', 'brikpanel')),
+                'bulk_backorders_none' => __('The backorder rule was not changed. Enter a stock quantity for the variations first.', 'brikpanel'),
                 'var_sale_start'     => __('Sale start', 'brikpanel'),
                 'var_sale_end'       => __('Sale end', 'brikpanel'),
                 'var_clear_date'     => __('Clear', 'brikpanel'),

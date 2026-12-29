@@ -2431,10 +2431,21 @@ class Brikpanel_Product_Editor {
                                 $len = brikpanel_strlen($text);
                                 return max(4, min(12, (int) $len));
                             };
+                            // The backorder rule for every variation, in the words of the
+                            // list behind each row's arrow. "Notify" follows the same setting
+                            // as there, and is offered too while the product or one of its
+                            // variations already has it.
+                            $bpe_ph_back     = _x('Backorders…', 'bulk edit list that sets the backorder rule of every variation', 'brikpanel');
+                            $bpe_bulk_notify = $backorder_notify_on
+                                || 'notify' === $data['backorders']
+                                || in_array('notify', array_column((array) $data['variations'], 'backorders'), true);
                             ?>
                             <div class="brikpanel-pe-var-bulk">
                                 <div class="brikpanel-pe-var-bulk-group">
                                     <div class="brikpanel-pe-var-bulk-fields">
+                                        <?php // Two parts, so a row too narrow for all of it moves "Status"
+                                              // and Apply down together, never the button alone. ?>
+                                        <div class="brikpanel-pe-var-bulk-part">
                                         <div class="brikpanel-pe-input-group small brikpanel-pe-var-bulk-item" style="--bpe-ph:<?php echo (int) $bpe_ph_w($bpe_ph_price); ?>">
                                             <span class="brikpanel-pe-input-prefix"><?php echo esc_html($currency); ?></span>
                                             <input type="text" id="bpe-bulk-price" data-price="1" placeholder="<?php echo esc_attr($bpe_ph_price); ?>" aria-label="<?php esc_attr_e('Price', 'brikpanel'); ?>" title="<?php esc_attr_e('Price for every variation', 'brikpanel'); ?>">
@@ -2454,12 +2465,28 @@ class Brikpanel_Product_Editor {
                                             <input type="number" id="bpe-bulk-stock" min="0" placeholder="<?php echo esc_attr($bpe_ph_stock); ?>" data-placeholder="<?php echo esc_attr($bpe_ph_stock); ?>" aria-label="<?php esc_attr_e('Stock', 'brikpanel'); ?>" title="<?php esc_attr_e('Stock quantity for every variation', 'brikpanel'); ?>">
                                             <button type="button" class="brikpanel-pe-inf-btn" id="bpe-bulk-stock-inf" aria-pressed="false" aria-label="<?php echo esc_attr($bpe_bulk_inf_label); ?>" title="<?php echo esc_attr($bpe_bulk_inf_label); ?>"><svg class="bpe-ico-inf" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/></svg><svg class="bpe-ico-link" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
                                         </div>
+                                        <?php // Beside Stock, because it is the rule for when that stock
+                                              // runs out. Sized for its name and the two short choices, not
+                                              // for the long "notify" one. ?>
+                                        <select id="bpe-bulk-backorders" class="brikpanel-pe-select small brikpanel-pe-var-bulk-item" style="--bpe-ph:<?php echo (int) max(brikpanel_strlen($bpe_ph_back), brikpanel_strlen(__('Allow', 'brikpanel')), brikpanel_strlen(__('Do not allow', 'brikpanel'))); ?>" aria-label="<?php esc_attr_e('Allow backorders?', 'brikpanel'); ?>" title="<?php esc_attr_e('Backorder rule for every variation', 'brikpanel'); ?>">
+                                            <option value=""><?php echo esc_html($bpe_ph_back); ?></option>
+                                            <option value="no"><?php esc_html_e('Do not allow', 'brikpanel'); ?></option>
+                                            <?php if ($bpe_bulk_notify) : ?>
+                                            <option value="notify"><?php esc_html_e('Allow, but notify customer', 'brikpanel'); ?></option>
+                                            <?php endif; ?>
+                                            <option value="yes"><?php esc_html_e('Allow', 'brikpanel'); ?></option>
+                                        </select>
+                                        </div>
+                                        <div class="brikpanel-pe-var-bulk-part">
                                         <select id="bpe-bulk-active" class="brikpanel-pe-select small brikpanel-pe-var-bulk-item" aria-label="<?php esc_attr_e('Active', 'brikpanel'); ?>" title="<?php esc_attr_e('Active state for every variation', 'brikpanel'); ?>">
-                                            <option value=""><?php esc_html_e('No change', 'brikpanel'); ?></option>
+                                            <?php // Its name, like the list beside it: "No change" next to
+                                                  // "Backorders…" read as that list's answer. ?>
+                                            <option value=""><?php echo esc_html(_x('Status…', 'bulk edit list that switches every variation on or off', 'brikpanel')); ?></option>
                                             <option value="1"><?php esc_html_e('Set active', 'brikpanel'); ?></option>
                                             <option value="0"><?php esc_html_e('Set inactive', 'brikpanel'); ?></option>
                                         </select>
                                         <button type="button" class="brikpanel-pe-btn primary small" id="bpe-apply-bulk" title="<?php esc_attr_e('Apply to all variations', 'brikpanel'); ?>"><?php esc_html_e('Apply', 'brikpanel'); ?></button>
+                                        </div>
                                     </div>
                                 </div>
                                 <?php // Sorting and defaults share ONE flex item on purpose. With two

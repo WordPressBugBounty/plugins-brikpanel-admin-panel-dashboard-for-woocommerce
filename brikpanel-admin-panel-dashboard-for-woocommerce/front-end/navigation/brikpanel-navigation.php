@@ -705,6 +705,59 @@ function brikpanel_nav_sum_html( $count ) {
 }
 
 /**
+ * A heading's icon as markup, '' when it has none.
+ *
+ * The same two kinds a menu row takes: one of BrikPanel's own icons, or an SVG
+ * the owner pasted, stored as a data URI and drawn in an <img>, where a
+ * script inside it never runs. A name no icon has (a layout edited by hand)
+ * counts as none, so the heading keeps its plain look.
+ *
+ * @param array $icon [ 'icon' => built-in name, 'icon_svg' => data URI ], both optional.
+ * @return string
+ */
+function brikpanel_nav_heading_icon_html( array $icon ) {
+	$svg = isset( $icon['icon_svg'] ) && is_string( $icon['icon_svg'] ) ? $icon['icon_svg'] : '';
+	if ( 0 === strpos( $svg, 'data:image/svg+xml' ) ) {
+		return '<img src="' . esc_url( $svg, array( 'data' ) ) . '" width="15" height="18" alt="">';
+	}
+	$name = isset( $icon['icon'] ) && is_string( $icon['icon'] ) ? $icon['icon'] : '';
+	if ( '' === $name || 'default' === $name || ! function_exists( 'brikpanel_nav_customizer_icon_options' ) ) {
+		return '';
+	}
+	$known = brikpanel_nav_customizer_icon_options();
+	return isset( $known[ $name ] ) ? brikpanel_nav_icon_img( $name, 15, 18 ) : '';
+}
+
+/**
+ * A sidebar heading with its arrow: "Site management", or one the owner added
+ * in the Navigation editor. The caller prints the box of its rows after it.
+ *
+ * Without an icon it is the small section title it always was. With one it
+ * takes the look of the menu rows around it (`--row` in
+ * brikpanel-navigation.css), so it reads as one of them (wp.org support,
+ * 2026-12-29). Either way the whole heading folds its rows, not the arrow
+ * alone; the sidebar script does that and adds the tabindex, which wp_kses()
+ * drops from this markup while it keeps `role`.
+ *
+ * @param string $label  Heading text, plain.
+ * @param string $mark   Marker the sum of its rows' numbers replaces later.
+ * @param string $toggle Class of the arrow.
+ * @param array  $icon   See brikpanel_nav_heading_icon_html().
+ * @param string $class  More classes, space separated.
+ * @return string
+ */
+function brikpanel_nav_heading_html( $label, $mark, $toggle, array $icon = array(), $class = '' ) {
+	$icon_html = brikpanel_nav_heading_icon_html( $icon );
+	$classes   = 'brikpanel-menu-heading' . ( '' !== $class ? ' ' . $class : '' ) . ( '' !== $icon_html ? ' brikpanel-menu-heading--row' : '' );
+	return '<span class="' . esc_attr( $classes ) . '" role="button">'
+		. $icon_html
+		. '<span class="brikpanel-menu-heading-label">' . esc_html( $label ) . '</span>'
+		. $mark
+		. brikpanel_nav_icon_img( 'chevron-down', 10, 10, $toggle )
+		. '</span>';
+}
+
+/**
  * One row of a sidebar dropdown, the way the top-level loop prints it.
  *
  * Split out of brikpanel_get_navigation_items() so the same markup, link and
@@ -1416,7 +1469,7 @@ function brikpanel_render_navigation() {
                         for (const li of box.querySelectorAll(":scope > li, :scope > .brikpanel-menu-group-items > li")) {
                             total += rowCount(li);
                         }
-                        setSum(heading, heading.querySelector(":scope > img"), total);
+                        setSum(heading, heading.querySelector(":scope > .brikpanel-site-management-toggle, :scope > .brikpanel-menu-group-toggle"), total);
                     }
                 };
                 // Only a change inside a title counts; the sums this writes do not.
@@ -1446,93 +1499,60 @@ function brikpanel_render_navigation() {
                 }).observe(brikpanelNavigation, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
             }
 
-            const toggleButton = document.querySelector(".brikpanel-site-management-toggle");
-            const itemsContainer = document.querySelector(".brikpanel-site-management-items");
-            // Marked closed with it: the heading shows its sum only then.
-            const siteManagementHeading = toggleButton ? toggleButton.closest(".brikpanel-menu-heading") : null;
-            const markSiteManagement = function (collapsed) {
-                if (siteManagementHeading) {
-                    siteManagementHeading.classList.toggle("brikpanel-menu-heading--collapsed", collapsed);
-                }
-            };
-
-            if (toggleButton && itemsContainer) {
-
-                // Sayfa yüklendiğinde hafızadaki tercihi uygula (varsayılan: kapalı)
-                if (localStorage.getItem("brikpanelSiteManagementCollapsed") !== "false") {
-                    itemsContainer.style.display = "none";
-                    toggleButton.classList.add("collapsed");
-                    markSiteManagement(true);
-                }
-
-                toggleButton.addEventListener("click", function(event) {
+            // Headings: "Site management" and the ones added in the Navigation
+            // editor. A press anywhere on one folds or opens its rows (only the
+            // small arrow did on "Site management"), and this browser remembers
+            // it. "Site management" starts closed; a heading the owner just added
+            // starts open, otherwise the rows under it look deleted.
+            const foldHeading = function (heading, items, storageKey, startsClosed) {
+                const arrow = heading.querySelector(".brikpanel-site-management-toggle, .brikpanel-menu-group-toggle");
+                // wp_kses() drops tabindex from the sidebar markup, so the
+                // heading only becomes keyboard-reachable here.
+                heading.setAttribute("tabindex", "0");
+                const setClosed = function (closed) {
+                    items.style.display = closed ? "none" : "";
+                    heading.setAttribute("aria-expanded", closed ? "false" : "true");
+                    // Marked closed with it: the heading shows its sum only then.
+                    heading.classList.toggle("brikpanel-menu-heading--collapsed", closed);
+                    if (arrow) {
+                        arrow.classList.toggle("collapsed", closed);
+                    }
+                };
+                const saved = localStorage.getItem(storageKey);
+                setClosed(startsClosed ? saved !== "false" : saved === "true");
+                const toggle = function (event) {
                     event.preventDefault();
-                    const isCollapsed = itemsContainer.style.display === "none";
-
-                    if (isCollapsed) {
-                        itemsContainer.style.display = "";
-                        toggleButton.classList.remove("collapsed");
-                        markSiteManagement(false);
-                        localStorage.setItem("brikpanelSiteManagementCollapsed", "false");
-                    } else {
-                        itemsContainer.style.display = "none";
-                        toggleButton.classList.add("collapsed");
-                        markSiteManagement(true);
-                        localStorage.setItem("brikpanelSiteManagementCollapsed", "true");
+                    const closed = items.style.display !== "none";
+                    setClosed(closed);
+                    localStorage.setItem(storageKey, closed ? "true" : "false");
+                };
+                heading.addEventListener("click", toggle);
+                heading.addEventListener("keydown", function (event) {
+                    if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+                        toggle(event);
                     }
                 });
-            }
-
-            // User-created group headings (nav customizer "Add heading"). Same
-            // collapse behaviour as the built-in "Site management" heading, but
-            // one per heading and DEFAULT OPEN: a heading the owner just added
-            // must show what is under it, otherwise the rows look deleted.
-            const groupHeadings = document.querySelectorAll(".brikpanel-menu-group-heading");
-            for (const groupHeading of groupHeadings) {
-                const groupItems = groupHeading.nextElementSibling;
-                if (!groupItems || !groupItems.classList.contains("brikpanel-menu-group-items")) {
+            };
+            for (const heading of brikpanelNavigation ? brikpanelNavigation.querySelectorAll(".brikpanel-menu-heading") : []) {
+                const items = heading.nextElementSibling;
+                if (!items) {
                     continue;
                 }
-                const groupToggle = groupHeading.querySelector(".brikpanel-menu-group-toggle");
+                if (items.classList.contains("brikpanel-site-management-items")) {
+                    foldHeading(heading, items, "brikpanelSiteManagementCollapsed", true);
+                    continue;
+                }
+                if (!items.classList.contains("brikpanel-menu-group-items")) {
+                    continue;
+                }
                 // The group id rides in a class (brikpanel-navgroup-<id>) because
                 // wp_kses() strips data-* attributes from the sidebar markup.
-                let groupId = "";
-                for (const cls of groupHeading.classList) {
-                    if (cls.indexOf("brikpanel-navgroup-") === 0) {
-                        groupId = cls.slice("brikpanel-navgroup-".length);
+                for (const cls of heading.classList) {
+                    if (cls.indexOf("brikpanel-navgroup-") === 0 && cls.length > "brikpanel-navgroup-".length) {
+                        foldHeading(heading, items, "brikpanelNavGroup:" + cls.slice("brikpanel-navgroup-".length), false);
                         break;
                     }
                 }
-                if (!groupId) {
-                    continue;
-                }
-                const storageKey = "brikpanelNavGroup:" + groupId;
-                // wp_kses() drops tabindex from the sidebar markup, so the
-                // heading only becomes keyboard-reachable here.
-                groupHeading.setAttribute("tabindex", "0");
-                const setCollapsed = function (collapsed) {
-                    groupItems.style.display = collapsed ? "none" : "";
-                    groupHeading.setAttribute("aria-expanded", collapsed ? "false" : "true");
-                    groupHeading.classList.toggle("brikpanel-menu-heading--collapsed", collapsed);
-                    if (groupToggle) {
-                        groupToggle.classList.toggle("collapsed", collapsed);
-                    }
-                };
-                // Only an explicit "true" collapses, so a brand new group (no
-                // stored preference yet) renders open.
-                setCollapsed(localStorage.getItem(storageKey) === "true");
-                const toggleGroup = function (event) {
-                    event.preventDefault();
-                    const nowCollapsed = groupItems.style.display !== "none";
-                    setCollapsed(nowCollapsed);
-                    localStorage.setItem(storageKey, nowCollapsed ? "true" : "false");
-                };
-                groupHeading.addEventListener("click", toggleGroup);
-                groupHeading.addEventListener("keydown", function (event) {
-                    if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
-                        toggleGroup(event);
-                    }
-                });
             }
         });
     </script>';
@@ -1744,7 +1764,12 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 					$brikpanel_sitemgmt_label = function_exists( 'brikpanel_nav_config_sitemgmt_label' )
 						? brikpanel_nav_config_sitemgmt_label()
 						: __( 'Site management', 'brikpanel' );
-					$heading = '<span class="brikpanel-menu-heading">' . esc_html( $brikpanel_sitemgmt_label ) . $brikpanel_sm_mark . brikpanel_nav_icon_img( 'chevron-down', 10, 10, 'brikpanel-site-management-toggle' ) . '</span><div class="brikpanel-site-management-items">';
+					$heading = brikpanel_nav_heading_html(
+						$brikpanel_sitemgmt_label,
+						$brikpanel_sm_mark,
+						'brikpanel-site-management-toggle',
+						function_exists( 'brikpanel_nav_config_sitemgmt_icon' ) ? brikpanel_nav_config_sitemgmt_icon() : array()
+					) . '<div class="brikpanel-site-management-items">';
 					// A user-created group that is still open must end BEFORE the
 					// "Site management" wrapper starts, otherwise Site management
 					// would nest inside it and collapsing the user's group would
@@ -2118,13 +2143,13 @@ function brikpanel_get_navigation_items( $submenu_as_parent = true ) {
 			$brikpanel_group_count  = 0;
 			$brikpanel_group_mark   = "\x1Fbrikpanel-nav-sum-g" . ( ++$brikpanel_group_seq ) . "\x1F";
 			$brikpanel_group_open   = true;
-			// `role` survives wp_kses()'s global-attribute list; `tabindex` does
-			// not, so the collapse script adds it at runtime instead.
-			$html .= '<span class="brikpanel-menu-heading brikpanel-menu-group-heading ' . esc_attr( $brikpanel_group_class ) . '" role="button">'
-				. esc_html( $brikpanel_group_label )
-				. $brikpanel_group_mark
-				. brikpanel_nav_icon_img( 'chevron-down', 10, 10, 'brikpanel-menu-group-toggle' )
-				. '</span><div class="brikpanel-menu-group-items ' . esc_attr( $brikpanel_group_class ) . '">';
+			$html .= brikpanel_nav_heading_html(
+				$brikpanel_group_label,
+				$brikpanel_group_mark,
+				'brikpanel-menu-group-toggle',
+				$item[7],
+				'brikpanel-menu-group-heading ' . $brikpanel_group_class
+			) . '<div class="brikpanel-menu-group-items ' . esc_attr( $brikpanel_group_class ) . '">';
 			continue;
 		}
 

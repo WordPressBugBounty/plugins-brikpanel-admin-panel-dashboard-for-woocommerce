@@ -1634,29 +1634,36 @@ tr.brikpanel-pe-var-row-placeholder td{height:44px;background:#fafafa;border:1px
    bulk edits, then sorting + "Default Form Values", side by side on ONE line.
    Field names live in placeholder + aria-label + title rather than in micro-
    headings and stacked labels: at this card width (~750px of inner space, and
-   ~630px on a small laptop) those cost more than three rows of height, so the
-   panel is one control tall (34px). Groups are told apart by spacing, not by
+   ~630px on a small laptop) those cost more than three rows of height, so each
+   line of the panel is one control tall (34px). Groups are told apart by spacing, not by
    rules: a vertical divider would orphan itself the moment a row wraps.
-   Only TWO flex items ever share the line (bulk edits, and the sort+defaults
-   cluster), so when a translation is too wide the cluster moves down as a unit
-   and the layout stays deliberate at every width, with no breakpoint guessing
-   which language is being read. */
-.brikpanel-pe-var-bulk{display:flex;flex-wrap:wrap;align-items:center;column-gap:.875rem;row-gap:.5rem;margin-bottom:1rem;padding:.5rem;background:#fafafa;border:1px solid var(--pe-border);border-radius:var(--pe-radius-sm)}
+   Only THREE flex items ever share it: the boxes and the backorder list,
+   "Status" with Apply, and the sort+defaults cluster. Each moves down as a
+   unit when a translation or a narrow card leaves no room for it, so the panel
+   stays two lines and deliberate at every width, with no breakpoint guessing
+   which language is being read (the two wrappers of the first two are
+   display:contents from 783px up, the phone's sheet needs them). */
+.brikpanel-pe-var-bulk{display:flex;flex-wrap:wrap;align-items:center;column-gap:.625rem;row-gap:.5rem;margin-bottom:1rem;padding:.5rem;background:#fafafa;border:1px solid var(--pe-border);border-radius:var(--pe-radius-sm)}
 .brikpanel-pe-var-bulk-group{display:flex;flex-direction:row;align-items:center;min-width:0;flex:0 1 auto}
-/* Leftover width goes to the bulk group (its money boxes absorb it) so the
-   strip always spans the card instead of trailing off into dead space. */
-.brikpanel-pe-var-bulk-group:first-child{flex:1 1 auto}
+.brikpanel-pe-var-bulk-part{display:flex;align-items:center;gap:.375rem;flex:0 0 auto;min-width:0}
+/* Leftover width goes to the boxes, so the strip always spans the card instead
+   of trailing off into dead space. */
+.brikpanel-pe-var-bulk-part:first-child{flex:1 1 auto;max-width:43rem}
 .brikpanel-pe-var-tools-right{display:flex;flex-direction:row;align-items:center;gap:.875rem;flex:0 0 auto;min-width:0}
 .brikpanel-pe-var-bulk-fields{display:flex;align-items:center;gap:.375rem;min-width:0;flex:1 1 auto}
 /* Every box is as wide as its OWN translated placeholder (--bpe-ph, in ch,
    written by PHP) plus room to type: a pixel width tuned for "Price" clips
    "Скидка", and clipped placeholders were the whole reason the labels could be
-   dropped in the first place. max-width caps the growth so a wide card does not
-   turn the money fields into slabs. */
-.brikpanel-pe-var-bulk .brikpanel-pe-input-group.small{background:var(--pe-card);flex:1 1 auto;width:calc(var(--bpe-ph,5) * 1.2ch + 3.25rem);min-width:4rem;max-width:9rem}
-/* Bulk "Active" select — same compact metrics as every other control in the
-   row (2.125rem tall, small type) so the five boxes read as one symmetric
-   strip; the generic .brikpanel-pe-select padding would make it a tall slab. */
+   dropped in the first place. No wider than that (`ch` is the width of "0",
+   Cyrillic letters come closest to it): these widths decide whether "Status"
+   and Apply still fit on the line. max-width caps the growth so a wide card
+   does not turn the money fields into slabs. */
+.brikpanel-pe-var-bulk .brikpanel-pe-input-group.small{background:var(--pe-card);flex:1 1 auto;width:calc(var(--bpe-ph,5) * 1ch + 3.25rem);min-width:4rem;max-width:11rem}
+/* Bulk "Backorders" and "Active" selects: same compact metrics as every other
+   control in the row (2.125rem tall, small type) so the boxes read as one
+   symmetric strip; the generic .brikpanel-pe-select padding would make them
+   tall slabs. */
+.brikpanel-pe-var-bulk #bpe-bulk-backorders,
 .brikpanel-pe-var-bulk #bpe-bulk-active{width:auto;min-width:0;height:2.125rem;min-height:0;line-height:normal;padding:0 1.6rem 0 .5rem;font-size:.8125rem;background-color:var(--pe-card);border-radius:var(--pe-radius-sm);background-position:right .5rem center}
 /* Every control locks to the input-group's 34px outer height (2rem content +
    1px borders): the stock input fights WP admin's min-height:40px and the
@@ -1666,6 +1673,16 @@ tr.brikpanel-pe-var-row-placeholder td{height:44px;background:#fafafa;border:1px
 .brikpanel-pe-var-bulk #bpe-bulk-stock:disabled{background:transparent;box-shadow:none;cursor:default}
 /* Pressed ∞ puts "Unlimited" in the box: a state, so it reads like text. */
 .brikpanel-pe-var-bulk .brikpanel-pe-var-bulk-stock.is-unlimited #bpe-bulk-stock::placeholder{color:var(--pe-text-secondary);opacity:1}
+@media screen and (min-width:783px){
+.brikpanel-pe-var-bulk-group:first-child,
+.brikpanel-pe-var-bulk-group:first-child>.brikpanel-pe-var-bulk-fields{display:contents}
+/* The two lists keep the width of their own words. "Allow, but notify customer"
+   (a setting) must not count: it made this list twice as wide as the boxes
+   beside it, so the cap is its name (--bpe-ph) and that choice ends in "…". */
+.brikpanel-pe-var-bulk #bpe-bulk-active{flex:0 0 auto}
+.brikpanel-pe-var-bulk #bpe-bulk-backorders{flex:1 0 auto;max-width:calc(var(--bpe-ph,12) * 1.15ch + 2.5rem);text-overflow:ellipsis}
+}
+.brikpanel-pe-var-bulk #bpe-bulk-backorders:disabled{color:var(--pe-text-secondary);background-color:#f7f7f7;opacity:.6;cursor:default}
 .brikpanel-pe-var-bulk #bpe-apply-bulk{height:2.125rem}
 
 /* Default Form Values — third segment of the strip, collapsed behind one
@@ -1780,7 +1797,9 @@ tr.brikpanel-pe-var-row-placeholder td{height:44px;background:#fafafa;border:1px
 .brikpanel-pe-var-table .var-image-video svg{width:9px;height:9px;position:relative;z-index:2}
 
 /* Toast */
-.bpe-toast-container{position:fixed;top:44px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
+/* Below the top bar (52px, or WordPress's own 32px): at a fixed 44px the bar
+   covered the top edge of every message. */
+.bpe-toast-container{position:fixed;top:calc(var(--bp-topbar-height,32px) + 12px);right:20px;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
 .bpe-toast{display:flex;align-items:center;gap:.5rem;padding:.75rem 1.25rem;border-radius:var(--pe-radius-sm);font-size:.875rem;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.15);transform:translateX(110%);transition:transform .3s cubic-bezier(.4,0,.2,1);max-width:360px}
 .bpe-toast.show{transform:translateX(0)}
 .bpe-toast-success{background:#e4f5e1;color:#1a6b15;border:1px solid #b7e1b0}
@@ -1957,9 +1976,9 @@ body.brikpanel-product-editor-page{overflow-x:clip}
 /* Phones: one line is off the table, so the strip becomes a small 2-column grid
    instead of seven stacked full-width boxes (which read as a form, not as a
    toolbar, and pushed the table a screenful down). Price sits next to Sale,
-   Stock next to Active, and the two actions that apply to the whole grid span
-   it. Every control keeps a real touch height and its own placeholder, which is
-   what still names it once the row order stops carrying that meaning. */
+   the other fields and the actions span the grid. Every control keeps a real
+   touch height and its own placeholder, which is what still names it once the
+   row order stops carrying that meaning. */
 /* Build actions stack. `margin-left:auto` on a wrapped flex item leaves the
    button alone and right-aligned on its own line, which reads as a layout
    fault rather than as distance from the other two; on a phone the row is
@@ -1979,9 +1998,14 @@ body.brikpanel-product-editor-page{overflow-x:clip}
    for a row that no longer exists; clear them so each cell fills its column.
    The money boxes need their own selector: the desktop max-width rule carries
    three classes and would otherwise keep them 144px wide in a 245px cell. */
-.brikpanel-pe-var-bulk-fields > *{width:auto!important;min-width:0;max-width:none}
+.brikpanel-pe-var-bulk-part{display:contents}
+.brikpanel-pe-var-bulk-fields > *,
+.brikpanel-pe-var-bulk-part > *{width:auto!important;min-width:0;max-width:none}
 .brikpanel-pe-var-bulk .brikpanel-pe-input-group.small{width:auto;max-width:none;flex:0 0 auto}
 .brikpanel-pe-var-bulk-fields .brikpanel-pe-btn{grid-column:1 / -1;width:100%!important}
+/* Price and Sale share a line. The rest take one each: half a line cuts the
+   name of the backorder list in French, Spanish and German. */
+.brikpanel-pe-var-bulk-part>:is(.brikpanel-pe-var-bulk-stock,#bpe-bulk-backorders,#bpe-bulk-active){grid-column:1 / -1}
 /* Sort is a single control, so it takes the full width on its own line. */
 .brikpanel-pe-var-sort .brikpanel-pe-var-bulk-fields{grid-template-columns:1fr}
 /* flex:auto matters: any desktop flex-basis becomes a HEIGHT once the panel
@@ -2528,7 +2552,8 @@ html[dir="rtl"] .brikpanel-pe .brikpanel-pe-var-table-wrap.is-ph-closing{animati
 .brikpanel-pe-ph-sheet :is(input[type="text"],input[type="number"],input[type="search"],select){font-size:16px}
 .brikpanel-pe-ph-sheet .brikpanel-pe-input-group.small{height:44px}
 .brikpanel-pe-ph-sheet .brikpanel-pe-input-group.small input{font-size:16px}
-.brikpanel-pe-var-bulk .brikpanel-pe-ph-sheet #bpe-bulk-active,
+/* 16px: an iPhone zooms the page into any smaller field it opens. */
+.brikpanel-pe-var-bulk .brikpanel-pe-ph-sheet :is(#bpe-bulk-backorders,#bpe-bulk-active){height:44px;font-size:16px}
 .brikpanel-pe-var-bulk .brikpanel-pe-ph-sheet #bpe-apply-bulk{height:44px}
 .brikpanel-pe-ph-sheetdone{flex:none;width:100%}
 /* The attribute picker: its list opens in the sheet, not over it. */

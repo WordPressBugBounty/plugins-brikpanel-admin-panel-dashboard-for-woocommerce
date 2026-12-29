@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.74
+Stable tag: 3.3.76
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,18 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.76 (2026-12-29) =
+* New: **The new order popup says where the order was sold.** If you also sell on a marketplace, for example with WP-Lister, a Channel line names it: Amazon, eBay or Etsy, or Website for your own checkout. If you sell only on your own site, the popup stays as it was.
+* Fix: **Marketplace orders in the Excel report.** Orders from WP-Lister and similar plugins were listed as Direct. The report now names the marketplace, and so does the Recent orders box on the dashboard.
+* Fix: **The "Add Snippet" button of Code Snippets.** The plugin's own header covered this button and the page title. Both are back in sight.
+* Fix: **Elementor's own pages.** BrikPanel's top bar hid the upper half of Elementor's bar, and the page title was cut off.
+
+= 3.3.75 (2026-12-29) =
+* New: **An icon for sidebar headings.** Give "Site management" or a heading of your own an icon, and it looks like the other menu items. Choose one from the list or paste your own SVG under WooCommerce > Settings > BrikPanel > Navigation.
+* New: **Backorders for all variations at once.** The row above the variations has a new "Backorders…" list. Choose "Allow" or "Do not allow" and press Apply, and every variation with a stock quantity follows.
+* Fix: **"Site management" opens with a click on its name.** Only the small arrow opened it. Sidebar headings also line up with the menu icons now.
+* Fix: **Messages in the product editor.** The top bar hid their upper edge.
+
 = 3.3.74 (2026-12-28) =
 * New: **Columns from other plugins in WooCommerce's own products list.** If you keep "Modern products list" off, open Screen Options on that list and tick the columns you want. They start switched off.
 * Improvement: **Lighter products list.** Plugin columns that are switched off are no longer prepared for every row.
@@ -547,13 +559,3 @@ The full release history of every version is in changelog.txt, included with the
 
 = 3.3.71 (2026-12-24) =
 * Improvement: **Old files replace themselves.** After an update, a browser sometimes keeps an old BrikPanel file, and the new page looks broken. In Chrome, Edge and Firefox, BrikPanel now notices this, gets the new file and reloads the page once. If your server or CDN keeps sending the old file, a small box tells the administrator.
-
-= 3.3.70 (2026-12-23) =
-* Fix: **The page stays still behind every window.** On Windows and Linux computers, the page moved a little sideways when a window opened, such as Quick edit and Bulk update on products, or Export on orders. It now stays in place there, and on the dashboard, Expenses, Coupons and Customers.
-
-= 3.3.69 (2026-12-23) =
-* New: **Google Site Kit button in the top bar.** While you edit a published product, page or post, Site Kit's button shows its impressions, clicks, users and sessions from the last 28 days. The product editor also opens lighter, because Site Kit's files now load only when you press the button. Hide it in "Top bar items" or in Site Kit's own settings.
-* Improvement: **Tidier top bar on phones.** It now has four buttons: search, phone app, notifications and profile. The others moved into the notifications list and the profile menu, with their names, and your logo and store name are visible again.
-* Fix: **Extra scrollbar beside the orders list.** Since 3.3.68, the orders list on Windows and Linux computers could show a second scrollbar, and the first turn of the mouse wheel over the list did nothing.
-* Fix: **The page stays still behind Quick view.** On Windows and Linux computers, the orders page moved a little sideways when the order panel opened and closed.
-* Fix: **No files for widgets you do not show.** The BrikPanel dashboard and settings page could load the scripts of WordPress dashboard widgets that are not shown there, such as Site Kit's.

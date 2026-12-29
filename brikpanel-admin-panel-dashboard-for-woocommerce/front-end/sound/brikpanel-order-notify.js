@@ -570,6 +570,10 @@
 
     function buildToast(order) {
         var body = [row(i18n.totalLabel || 'Total', order.total, 'value--total')];
+        // Amazon, eBay, Website: only on stores that sell on a marketplace too.
+        if (order.channel && i18n.channelLabel) {
+            body.push(row(i18n.channelLabel, order.channel));
+        }
         if (order.itemCount) {
             body.push(row(i18n.itemsLabel || 'Items', itemsText(order.itemCount)));
         }
@@ -646,6 +650,13 @@
             who.dir = 'auto';
             who.textContent = order.customer;
             l.appendChild(who);
+        }
+        if (order.channel) {
+            var sold = document.createElement('span');
+            sold.className = 'bp-order-notify__tag';
+            sold.dir = 'auto';
+            sold.textContent = order.channel;
+            l.appendChild(sold);
         }
         var v = document.createElement('span');
         v.className = 'value';

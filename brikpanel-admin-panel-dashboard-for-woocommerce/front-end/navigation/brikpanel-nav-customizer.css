@@ -510,6 +510,49 @@
 	border-color: var(--input-focus);
 	box-shadow: 0 0 0 1px var(--input-focus);
 }
+/* A heading's icon: the button shows the one it has, or a plus in the dashed
+   box of the "Add ..." buttons below the lists while it has none. As tall as
+   the name box beside it at the top, smaller in a heading's row. */
+.brikpanel-navc-headicon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: var(--brikpanel-control-h, 2.5rem);
+	height: var(--brikpanel-control-h, 2.5rem);
+	padding: 0;
+	color: var(--text-secondary);
+	background: #fff;
+	border: 1px solid var(--input-border);
+	border-radius: 0.5rem;
+	cursor: pointer;
+	transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.brikpanel-navc-headicon.is-empty {
+	background: transparent;
+	border: 1px dashed #c2c2c2;
+}
+.brikpanel-navc-headicon:hover {
+	color: var(--text);
+	background: #fafafa;
+	border-color: var(--text-secondary);
+}
+.brikpanel-navc-headicon:focus-visible {
+	outline: none;
+	border-color: var(--input-focus);
+	box-shadow: 0 0 0 1px var(--input-focus);
+}
+.brikpanel-navc-headicon img {
+	display: block;
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+}
+.brikpanel-navc-item.is-heading .brikpanel-navc-headicon {
+	width: 2rem;
+	height: 2rem;
+	border-radius: 0.375rem;
+}
 /* Rows that follow a heading, up to the next one. Purely a reading aid so the
    owner can see which group a row lands in while dragging; the grouping itself
    is positional and lives in the saved order. */
@@ -1007,6 +1050,15 @@
 		width: 100%;
 		min-width: 0;
 		max-width: none;
+	}
+	/* A heading's name gets a line of its own, like the audience select above:
+	   beside the badge, the icon and the bin only a few letters of it showed. */
+	.brikpanel-navc-heading-badge {
+		flex: 1 1 auto;
+	}
+	.brikpanel-navc-heading-input {
+		order: 1;
+		flex: 1 1 100%;
 	}
 	/* The role checklist, permission picker and submenu panels indent to clear
 	   the desktop drag rail; on a phone that wastes a third of the width, so
