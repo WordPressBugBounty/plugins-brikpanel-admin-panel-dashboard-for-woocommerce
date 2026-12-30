@@ -21,16 +21,15 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Item meta that marks a line as part of another line (a bundle or a
- * composite product). The first four come from
- * front-end/orders/brikpanel-order-print.php; Bopo and Easy Product Bundles
- * are added here.
+ * composite product). The same keys as in
+ * front-end/orders/brikpanel-order-print.php, which only loads in the admin.
  *
  * @return string[]
  */
 function brikpanel_returns_child_keys() {
 	return (array) apply_filters(
 		'brikpanel_returns_child_item_keys',
-		array( '_bundled_by', '_woosb_parent_id', '_wooco_parent_id', '_composite_parent', '_bopobb_parent_id', '_asnp_wepb_parent_id' )
+		array( '_bundled_by', '_woosb_parent_id', '_wooco_parent_id', 'wooco_parent_id', '_composite_parent', '_bopobb_parent_id', '_asnp_wepb_parent_id' )
 	);
 }
 

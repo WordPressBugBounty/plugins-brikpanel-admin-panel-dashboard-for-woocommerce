@@ -14,6 +14,11 @@
  * enters weights sees the screen as before. No setting (owner's call, 7 Oct
  * 2026, on a merchant's request).
  *
+ * A bundle is weighed the way its plugin weighs it for the shipping methods:
+ * its own weight for everything in it, or for the package alone, or only what
+ * is in it (brikpanel_order_weight_bundle_lines()). Adding every line up said
+ * 12 kg for a package of 7.8 (wp.org, rostamx, 29 Dec 2026).
+ *
  * Printed from WooCommerce's own item and totals hooks, so it is there with
  * BrikPanel's order screen on or off, on HPOS and the posts store, and after
  * every reload of the items box, which WooCommerce rebuilds over admin-ajax
@@ -32,6 +37,44 @@ defined( 'ABSPATH' ) || exit;
 add_action( 'woocommerce_before_order_itemmeta', 'brikpanel_order_weight_item_line', 10, 3 );
 add_action( 'woocommerce_admin_order_totals_after_total', 'brikpanel_order_weight_total_rows' );
 add_action( 'admin_enqueue_scripts', 'brikpanel_order_weight_enqueue' );
+
+/**
+ * What a bundle's own weight stands for, as its plugin lets the store say it.
+ *
+ * The order line meta that marks a product in a bundle => the bundle's product
+ * meta that holds the store's choice, what its values mean, and what any other
+ * value means, nothing chosen included:
+ *
+ *   'bundle'  the weight of everything in it;
+ *   'both'    the weight of the package, what is in it comes on top;
+ *   'parts'   nothing, only what is in it is weighed.
+ *
+ * Names and values are the plugins' own; tools/test-bundle-weights.php holds
+ * them against what each plugin hands WooCommerce's shipping methods.
+ */
+const BRIKPANEL_ORDER_WEIGHT_BUNDLES = array(
+	// WooCommerce Product Bundles and Composite Products: "Assembled weight", Ignore or Preserve.
+	'_bundled_by'          => array( '_wc_pb_aggregate_weight', array( 'yes' => 'both' ), 'bundle' ),
+	'_composite_parent'    => array( '_bto_aggregate_weight', array( 'yes' => 'both' ), 'bundle' ),
+	// "Shipping fee": WPC Product Bundles, WPC Composite Products (its line meta
+	// had an underscore once), Easy Product Bundles, Bopo.
+	'_woosb_parent_id'     => array( 'woosb_shipping_fee', array( 'whole' => 'bundle', 'each' => 'parts' ), 'both' ),
+	'wooco_parent_id'      => array( 'wooco_shipping_fee', array( 'whole' => 'bundle', 'each' => 'parts' ), 'both' ),
+	'_wooco_parent_id'     => array( 'wooco_shipping_fee', array( 'whole' => 'bundle', 'each' => 'parts' ), 'both' ),
+	'_asnp_wepb_parent_id' => array( '_shipping_fee_calculation', array( 'per_bundle' => 'bundle', 'per_item' => 'parts' ), 'both' ),
+	'_bopobb_parent_id'    => array( 'bopobb_shipping_fee', array( 'each' => 'parts' ), 'bundle' ),
+);
+
+/**
+ * WooCommerce's two plugins mark a product with the key of the bundle's line;
+ * the others with the bundle's product ID. The bundle's line keeps that key in
+ * the first meta, and the second says "yes" on a product that ships outside
+ * the bundle.
+ */
+const BRIKPANEL_ORDER_WEIGHT_BUNDLE_KEYS = array(
+	'_bundled_by'       => array( '_bundle_cart_key', '_bundled_item_needs_shipping' ),
+	'_composite_parent' => array( '_composite_cart_key', '_composite_item_needs_shipping' ),
+);
 
 /**
  * Per-request memo: the items box asks once for every line and once more for
@@ -153,12 +196,88 @@ function brikpanel_order_weight_summary( $order ) {
 }
 
 /**
+ * The lines a bundle leaves out of an order's weight. A bundle is several
+ * lines, itself and each product in it, and what its own weight stands for is
+ * the store's choice (BRIKPANEL_ORDER_WEIGHT_BUNDLES).
+ *
+ * A bundle without a weight of its own can't stand for anything: what is in it
+ * is weighed, whatever was chosen. A product whose bundle line is gone, or
+ * that ships outside its bundle, is a line like any other.
+ *
+ * @param array<int|string, WC_Order_Item_Product> $items The order's product lines, in their order: a bundle comes before what is in it.
+ * @param array<int|string, float|null>            $units Their weights (brikpanel_order_weight_of_item()), same keys.
+ * @return array<int|string, bool> The keys of the lines that take no part.
+ */
+function brikpanel_order_weight_bundle_lines( array $items, array $units ) {
+	$skip    = array();
+	$in      = array(); // Lines in a bundle.
+	$covered = array(); // Lines whose weight is in their bundle's.
+	$by_key  = array(); // Where a bundle's line is, by its key...
+	$by_id   = array(); // ...and by its product: the latest one, two of the same bundle may differ.
+
+	foreach ( $items as $id => $item ) {
+		$meta = array();
+		foreach ( $item->get_meta_data() as $entry ) {
+			if ( is_scalar( $entry->value ) ) {
+				$meta[ $entry->key ] = (string) $entry->value;
+			}
+		}
+		foreach ( BRIKPANEL_ORDER_WEIGHT_BUNDLE_KEYS as $names ) {
+			if ( ! empty( $meta[ $names[0] ] ) ) {
+				$by_key[ $meta[ $names[0] ] ] = $id;
+			}
+		}
+
+		$mark = key( array_intersect_key( BRIKPANEL_ORDER_WEIGHT_BUNDLES, array_filter( $meta ) ) );
+		if ( null === $mark ) {
+			$by_id[ (int) $item->get_product_id() ] = $id;
+			continue;
+		}
+
+		$names  = isset( BRIKPANEL_ORDER_WEIGHT_BUNDLE_KEYS[ $mark ] ) ? BRIKPANEL_ORDER_WEIGHT_BUNDLE_KEYS[ $mark ] : null;
+		$bundle = $names ? ( $by_key[ $meta[ $mark ] ] ?? null ) : ( $by_id[ (int) $meta[ $mark ] ] ?? null );
+		if ( null === $bundle || ( $names && 'yes' === ( $meta[ $names[1] ] ?? '' ) ) ) {
+			continue;
+		}
+		$in[ $id ] = true;
+
+		list( $setting, $means, $otherwise ) = BRIKPANEL_ORDER_WEIGHT_BUNDLES[ $mark ];
+		$choice = get_post_meta( (int) $items[ $bundle ]->get_product_id(), $setting, true );
+		$weighs = is_string( $choice ) && isset( $means[ $choice ] ) ? $means[ $choice ] : $otherwise;
+
+		if ( isset( $covered[ $bundle ] ) ) {
+			// A bundle in a bundle: the outer one's weight covers both.
+			$weighs = 'bundle';
+		} elseif ( $names && null === $units[ $bundle ] ) {
+			// WooCommerce's plugins: nothing in a virtual bundle ships either. One
+			// inside another bundle only keeps its products in their own boxes.
+			$weighs = isset( $in[ $bundle ] ) ? 'both' : 'bundle';
+		} elseif ( 0.0 === $units[ $bundle ] && 'bundle' === $weighs ) {
+			// No weight on the bundle: its products are weighed, and the note
+			// under the total still says that one has none.
+			continue;
+		}
+
+		if ( 'bundle' === $weighs ) {
+			$skip[ $id ]    = true;
+			$covered[ $id ] = true;
+		} elseif ( 'parts' === $weighs || 0.0 === $units[ $bundle ] ) {
+			// The bundle takes no part, or its package was given no weight and
+			// what is in it is weighed anyway: not one to warn about.
+			$skip[ $bundle ] = true;
+		}
+	}
+	return $skip;
+}
+
+/**
  * The same as brikpanel_order_weight_summary(), worked out afresh: the orders
  * export runs it over thousands of orders and must not keep each one.
  *
- * Products are read as they are now: WooCommerce keeps no weight on the
- * order. Quantities are the ones ordered, refunds included, the way Items
- * Subtotal counts them.
+ * Products are read as they are now, a bundle's choice of how it is weighed
+ * included: WooCommerce keeps no weight on the order, and a weight corrected
+ * later is the right one. Quantities are the ones ordered, refunds included,
+ * the way Items Subtotal counts them.
  *
  * @param WC_Abstract_Order|null $order Order; anything else has no weight.
  * @return array{lines: array<int, array{unit: float, qty: float, weight: float}>, total: float, missing: int}
@@ -173,12 +292,19 @@ function brikpanel_order_weight_compute( $order ) {
 		return $summary;
 	}
 
+	$items = array();
+	$units = array();
 	foreach ( $order->get_items( 'line_item' ) as $item_id => $item ) {
-		if ( ! $item instanceof WC_Order_Item_Product ) {
-			continue;
+		if ( $item instanceof WC_Order_Item_Product ) {
+			$items[ $item_id ] = $item;
+			$units[ $item_id ] = brikpanel_order_weight_of_item( $item );
 		}
-		$unit = brikpanel_order_weight_of_item( $item );
-		if ( null === $unit ) {
+	}
+	$skip = count( $items ) > 1 ? brikpanel_order_weight_bundle_lines( $items, $units ) : array();
+
+	foreach ( $items as $item_id => $item ) {
+		$unit = $units[ $item_id ];
+		if ( null === $unit || isset( $skip[ $item_id ] ) ) {
 			continue;
 		}
 		if ( $unit <= 0 ) {

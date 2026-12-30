@@ -2,6 +2,10 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.77 (2026-12-29) =
+* Fix: **Total weight of orders with a bundle.** The order page and the exported orders always added the products inside to the weight of the bundle. They now follow the bundle plugin's own setting, for example "Assembled weight" in WooCommerce Product Bundles.
+* Fix: **Products inside a bundle.** With WPC Composite Products, Bopo and Easy Product Bundles, the printed order summary and Quick view listed them as separate items. They now sit under their bundle.
+
 = 3.3.76 (2026-12-29) =
 * New: **The new order popup says where the order was sold.** If you also sell on a marketplace, for example with WP-Lister, a Channel line names it: Amazon, eBay or Etsy, or Website for your own checkout. If you sell only on your own site, the popup stays as it was.
 * Fix: **Marketplace orders in the Excel report.** Orders from WP-Lister and similar plugins were listed as Direct. The report now names the marketplace, and so does the Recent orders box on the dashboard.

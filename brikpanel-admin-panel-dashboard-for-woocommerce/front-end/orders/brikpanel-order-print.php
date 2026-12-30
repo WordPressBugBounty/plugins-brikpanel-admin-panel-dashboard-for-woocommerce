@@ -68,10 +68,11 @@ const BRIKPANEL_ORDER_PRINT_MAX = 250;
 /**
  * Item meta that marks a line as a part of another line (a bundle or a
  * composite product). Such lines print indented under their parent. Keys from
- * the plugins' own code: WooCommerce Product Bundles, WPC Product Bundles,
- * WPC Composite Products, WooCommerce Composite Products.
+ * the plugins' own code: WooCommerce Product Bundles, WPC Product Bundles, WPC
+ * Composite Products (with an underscore once, without it now), WooCommerce
+ * Composite Products, Bopo, Easy Product Bundles.
  */
-const BRIKPANEL_ORDER_PRINT_CHILD_KEYS = array( '_bundled_by', '_woosb_parent_id', '_wooco_parent_id', '_composite_parent' );
+const BRIKPANEL_ORDER_PRINT_CHILD_KEYS = array( '_bundled_by', '_woosb_parent_id', '_wooco_parent_id', 'wooco_parent_id', '_composite_parent', '_bopobb_parent_id', '_asnp_wepb_parent_id' );
 
 /**
  * Settings › BrikPanel › Orders › Order summary. Each part is its own yes/no

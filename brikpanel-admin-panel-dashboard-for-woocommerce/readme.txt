@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.76
+Stable tag: 3.3.77
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,10 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.77 (2026-12-29) =
+* Fix: **Total weight of orders with a bundle.** The order page and the exported orders always added the products inside to the weight of the bundle. They now follow the bundle plugin's own setting, for example "Assembled weight" in WooCommerce Product Bundles.
+* Fix: **Products inside a bundle.** With WPC Composite Products, Bopo and Easy Product Bundles, the printed order summary and Quick view listed them as separate items. They now sit under their bundle.
+
 = 3.3.76 (2026-12-29) =
 * New: **The new order popup says where the order was sold.** If you also sell on a marketplace, for example with WP-Lister, a Channel line names it: Amazon, eBay or Etsy, or Website for your own checkout. If you sell only on your own site, the popup stays as it was.
 * Fix: **Marketplace orders in the Excel report.** Orders from WP-Lister and similar plugins were listed as Direct. The report now names the marketplace, and so does the Recent orders box on the dashboard.
@@ -556,6 +560,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Answered notices stay away.** In the bell, a notice that its plugin had put away could come straight back, and some notices never reached the bell. Both are fixed on every admin page.
 * Fix: **"Visible to" on narrow phones.** In Turkish and Russian, this box in "Top bar items" was cut off at the edge on small phones.
 * Tweak: **One more answer in the welcome tour.** "Where did you first hear about BrikPanel?" now also offers "An email from you".
-
-= 3.3.71 (2026-12-24) =
-* Improvement: **Old files replace themselves.** After an update, a browser sometimes keeps an old BrikPanel file, and the new page looks broken. In Chrome, Edge and Firefox, BrikPanel now notices this, gets the new file and reloads the page once. If your server or CDN keeps sending the old file, a small box tells the administrator.
