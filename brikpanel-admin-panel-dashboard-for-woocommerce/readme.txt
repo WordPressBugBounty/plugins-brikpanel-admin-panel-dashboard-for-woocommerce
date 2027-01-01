@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00
 Tags: woocommerce dashboard, abandoned cart, cart abandonment, woocommerce bulk editor, order export
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.3.77
+Stable tag: 3.3.79
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -519,6 +519,16 @@ BrikPanel, written as one word and without a "c". It is pronounced like "brick p
 == Changelog ==
 The full release history of every version is in changelog.txt, included with the plugin. The most recent releases are listed below.
 
+= 3.3.79 (2027-01-01) =
+* New: **A "Donate to BrikPanel" link.** Some of you asked how to support the plugin. The link is in the profile menu at the top right, and only administrators see it. To hide it, switch off "Show BrikMentor promotion" under WooCommerce > Settings > BrikPanel > General.
+
+= 3.3.78 (2027-01-01) =
+* New: **Ship to and Billing columns in the compact orders list.** Open Screen Options on the Orders page and tick "Ship to" to see the address and the shipping method in each row. Both columns start switched off.
+* Fix: **The "Edit with Elementor" button in the product editor.** It was missing. It now stands next to the product name when Products is ticked under Post Types in Elementor's settings. A product designed in Elementor says so, instead of showing a description box whose text your shoppers never saw.
+* Fix: **New order popup with $0.00.** Some plugins save an order first and add the products, the customer and the total a few seconds later, and the popup could open in between. It now waits until the order is complete.
+* Fix: **Nightly emails from your server.** Two background jobs wrote a line after every good run, and some hosts email such lines to the store owner. The jobs stay silent now when all went well.
+* Fix: **Cohort retention.** Months whose orders were deleted or cancelled stayed in the table, and "Recompute now" counted each customer twice. Both are right now.
+
 = 3.3.77 (2026-12-29) =
 * Fix: **Total weight of orders with a bundle.** The order page and the exported orders always added the products inside to the weight of the bundle. They now follow the bundle plugin's own setting, for example "Assembled weight" in WooCommerce Product Bundles.
 * Fix: **Products inside a bundle.** With WPC Composite Products, Bopo and Easy Product Bundles, the printed order summary and Quick view listed them as separate items. They now sit under their bundle.
@@ -544,19 +554,3 @@ The full release history of every version is in changelog.txt, included with the
 * Fix: **Adding a translation with Polylang.** The "+" in Polylang's columns made a new product in your main language, tied to nothing. It now opens WooCommerce's editor with the right language, and a duplicated product no longer counts as a translation.
 * Fix: **Screen Options on WooCommerce's own screens.** The button could not be reached on its products list, Reviews, product editor and coupons list. It is back.
 * Fix: **WooCommerce's own products list on phones and in Firefox.** On phones it showed the headings of all columns over rows with only a name. Each row now opens to its details. In Firefox, the row checkboxes could not be seen.
-
-= 3.3.73 (2026-12-27) =
-* New: **Inventory page.** Products > Inventory lists every product and variation with three numbers: On hand is what is on your shelf, Committed is sold but not shipped yet, and Available is what you can still sell. Type your shelf count under On hand and Available follows. Open the orders behind each Committed number, and sort or search the list.
-* New: **Sold but not shipped, in the stock boxes.** When you open a stock box in the products list, it now says how many units are sold but still on your shelf.
-* New: **"Order statuses still on the shelf".** This setting decides which orders count as Committed. BrikPanel fills in the list, and you can change it under WooCommerce > Settings > BrikPanel > Products.
-* Fix: **Stock history and Returns on WordPress 6.0 and 6.1.** On these versions, Stock history looked empty, and a new return request could not be opened or answered. Both work now.
-* Fix: **Why stock came back.** With WooCommerce 7.6 to 9.0, Stock history left the reason empty when a cancelled order gave its units back.
-* Fix: **Stock history in the menu.** The menu did not mark the page when you opened it from a product's stock box.
-
-= 3.3.72 (2026-12-24) =
-* Improvement: **The "Phone app button" setting says where the button is.** The button shows only on phones, so on a computer the setting looked on while no button was there. A line under its name in "Top bar items" now explains it.
-* Fix: **Phone app on stores with a hidden admin address.** Where a security plugin such as WP Ghost moves wp-admin to another address, the phone app could not be installed and order notifications could not be turned on. Both work now, and the app finds its way back after your login ends.
-* Fix: **Buttons in other plugins' notices.** On BrikPanel screens, buttons such as "No thanks" in another plugin's notice did nothing. They work now, on the page and in the notices bell.
-* Fix: **Answered notices stay away.** In the bell, a notice that its plugin had put away could come straight back, and some notices never reached the bell. Both are fixed on every admin page.
-* Fix: **"Visible to" on narrow phones.** In Turkish and Russian, this box in "Top bar items" was cut off at the edge on small phones.
-* Tweak: **One more answer in the welcome tour.** "Where did you first hear about BrikPanel?" now also offers "An email from you".

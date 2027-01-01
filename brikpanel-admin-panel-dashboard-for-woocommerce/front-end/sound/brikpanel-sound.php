@@ -16,6 +16,10 @@
  * their total, the newest three) instead of a card each: after a few hours
  * away a busy store would otherwise get a long row of cards to click away.
  *
+ * An order another program is still writing waits until it is whole
+ * (brikpanel_order_notify_unfinished(), 3.3.78): its card would say $0.00 and
+ * leave out the products and the customer.
+ *
  * Behaviour is fully gated by the BrikPanel settings tab:
  *   - brikpanel_order_notify_popup     (yes/no, default yes)
  *   - brikpanel_order_notify_sound     (yes/no, default yes)
@@ -32,6 +36,12 @@
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
+
+/** Seconds a half-written order may wait for the rest of itself; then its card comes the way it is. */
+const BRIKPANEL_ORDER_NOTIFY_MAX_WAIT = 60;
+
+/** Seconds without a change after which an order counts as whole. */
+const BRIKPANEL_ORDER_NOTIFY_SETTLE = 5;
 
 /**
  * Resolved notification settings — read once per request, cached in a static.
@@ -422,6 +432,130 @@ function brikpanel_order_notify_channels( array $orders ) {
     return $names;
 }
 
+// =============================================================================
+// ORDERS STILL BEING WRITTEN
+// =============================================================================
+//
+// WooCommerce fills an order in first and gives it its status last. Some
+// importers do it the other way around: they save the order as "processing"
+// and add the products, the customer and the total after that, up to several
+// seconds later. A look in between found an empty order, and since an order is
+// announced once, the whole one never had a card (Chris, 30 December 2026).
+//
+// Such an order waits. The browser keeps the list (this side stores nothing):
+// it gets a record per order, [ when it first met the order, a mark of what the
+// card would show, since when it shows that ], and sends it back with its next
+// look.
+
+/**
+ * Whether a new order is still being written.
+ *
+ * @since 3.3.78
+ *
+ * @param WC_Order $order  The order.
+ * @param int|null $waited Seconds since the browser first met it; null: it meets it now.
+ * @param int      $steady Seconds its card has stayed the same.
+ * @param bool     $pile   It would come on the summary card of three or more orders.
+ * @return bool
+ */
+function brikpanel_order_notify_unfinished( $order, $waited, $steady, $pile = false ) {
+    if ( null !== $waited && $waited >= BRIKPANEL_ORDER_NOTIFY_MAX_WAIT ) {
+        return false;
+    }
+    $lines = $order->get_items( [ 'line_item', 'fee', 'shipping' ] );
+    if ( ! $lines ) {
+        return true;
+    }
+    // These give an order its status last: the checkout (classic and block),
+    // WooCommerce's REST API, its app and its Add order screen, Subscriptions
+    // and BrikMarket.
+    $status_last = in_array( $order->get_created_via(), [ 'checkout', 'store-api', 'rest-api', 'pos-rest-api', 'admin', 'subscription', 'brikmarket' ], true );
+    // Products with a price and no total: the total is on its way. (A checkout
+    // order paid with a gift card looks like this too.)
+    if ( ! $status_last && (float) $order->get_total() <= 0 ) {
+        foreach ( $lines as $line ) {
+            if ( (float) $line->get_total() > 0 ) {
+                return true;
+            }
+        }
+    }
+    // Met half-written: whole once two looks would draw the same card.
+    if ( null !== $waited ) {
+        return $steady < BRIKPANEL_ORDER_NOTIFY_SETTLE;
+    }
+    if ( $status_last || $pile ) {
+        return false;
+    }
+    // Saved a moment ago: the customer or the marketplace may still be missing.
+    // (The summary card does without: in an import the newest five orders are
+    // all seconds old, and it would come without a single name.)
+    $saved = $order->get_date_modified();
+    return $saved && time() - $saved->getTimestamp() < BRIKPANEL_ORDER_NOTIFY_SETTLE;
+}
+
+/**
+ * The record of an order that has to wait, null when its card may come now.
+ *
+ * @since 3.3.78
+ *
+ * @param WC_Order   $order  The order.
+ * @param array      $row    What its card shows.
+ * @param array|null $record Its record from the last look, null on the first.
+ * @param bool       $pile   It would come on the summary card of three or more orders.
+ * @return array{0:int,1:string,2:int}|null
+ */
+function brikpanel_order_notify_wait( $order, array $row, $record, $pile ) {
+    $now  = time();
+    $mark = substr( md5( (string) wp_json_encode( [ $row, $order->get_created_via(), brikpanel_order_marketplace( $order ) ] ) ), 0, 12 );
+    $met  = $record ? $record[0] : $now;
+    $same = $record && $record[1] === $mark ? $record[2] : $now;
+    if ( ! brikpanel_order_notify_unfinished( $order, $record ? $now - $met : null, $now - $same, $pile ) ) {
+        return null;
+    }
+    // This look must not leave its half-written copy in the store's object
+    // cache: a program that writes the lines with its own SQL clears nothing,
+    // and the whole admin would go on showing an order without products.
+    $id = $order->get_id();
+    wp_cache_delete( 'order-items-' . $id, 'orders' );
+    wp_cache_delete( $id, 'posts' );
+    wp_cache_delete( $id, 'post_meta' );
+    WC_Data_Store::load( 'order' )->clear_cached_data( [ $id ] ); // WooCommerce's order tables; older versions have no such cache.
+    return [ $met, $mark, $same ];
+}
+
+/**
+ * The records a browser sent back.
+ *
+ * @since 3.3.78
+ *
+ * @param mixed $raw The `waiting` argument: JSON text, or the array read from it.
+ * @return array<int,array{0:int,1:string,2:int}>|null By order id. null: a page
+ *         opened before 3.3.78 cannot wait and gets every order at once.
+ */
+function brikpanel_order_notify_read_waiting( $raw ) {
+    if ( is_string( $raw ) ) {
+        $raw = json_decode( $raw, true );
+    }
+    if ( ! is_array( $raw ) ) {
+        return null;
+    }
+    $now = time();
+    $out = [];
+    foreach ( array_slice( $raw, 0, 50, true ) as $id => $record ) {
+        $id = absint( $id );
+        if ( ! $id ) {
+            continue;
+        }
+        $record     = is_array( $record ) ? array_map( static function ( $v ) { return is_scalar( $v ) ? $v : 0; }, array_values( $record ) ) : [];
+        $out[ $id ] = [
+            min( $now, absint( $record[0] ?? 0 ) ?: $now ),
+            sanitize_key( (string) ( $record[1] ?? '' ) ),
+            min( $now, absint( $record[2] ?? 0 ) ?: $now ),
+        ];
+    }
+    return $out;
+}
+
 /**
  * AJAX endpoint — return every new order (brikpanel_new_order_statuses())
  * created since `last_seen`.
@@ -432,6 +566,8 @@ function brikpanel_order_notify_channels( array $orders ) {
  *   last_seen  = integer order ID; 0 means "first run, just give me a baseline"
  *   known      = "1" when the browser already took its baseline: with
  *                last_seen 0 that means the shop had no new order then
+ *   waiting    = JSON, the half-written orders this browser waits for, as the
+ *                last answer gave them ("{}" for none)
  *
  * Response (success):
  *   {
@@ -442,7 +578,9 @@ function brikpanel_order_notify_channels( array $orders ) {
  *       id, number, total, amount, currency, itemCount, customer, payment,
  *       awaiting, editUrl, channel
  *     }>,
- *     more:     null|{ count, sums: { currency: amount } }  // new orders not sent
+ *     more:     null|{ count, sums: { currency: amount } }, // new orders not sent
+ *     waiting:  { id: record },  // orders still being written, to send back
+ *     again:    int              // look again in so many seconds; 0: at the usual time
  *   }
  */
 function brikpanel_order_notify_ajax_check() {
@@ -452,7 +590,8 @@ function brikpanel_order_notify_ajax_check() {
     check_ajax_referer( 'brikpanel_order_notify', 'security' );
     $last_seen = isset( $_POST['last_seen'] ) ? absint( $_POST['last_seen'] ) : 0;
     $known     = isset( $_POST['known'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['known'] ) );
-    wp_send_json_success( brikpanel_order_notify_check( $last_seen, $known ) );
+    $waiting   = isset( $_POST['waiting'] ) ? sanitize_text_field( wp_unslash( $_POST['waiting'] ) ) : null;
+    wp_send_json_success( brikpanel_order_notify_check( $last_seen, $known, brikpanel_order_notify_read_waiting( $waiting ) ) );
 }
 
 /**
@@ -460,11 +599,13 @@ function brikpanel_order_notify_ajax_check() {
  * above (pages still open from before 3.3.61) and of the "orders" part of the
  * shared background request.
  *
- * @param int  $last_seen Highest order id the browser has seen (0: none).
- * @param bool $known     The browser took its baseline already (with 0).
- * @return array{firstRun:bool, baseline:int, nonce:string, orders:array, more?:array|null}
+ * @param int        $last_seen Highest order id the browser has seen (0: none).
+ * @param bool       $known     The browser took its baseline already (with 0).
+ * @param array|null $waiting   Orders it waits for (brikpanel_order_notify_read_waiting());
+ *                              null: the page cannot wait.
+ * @return array{firstRun:bool, baseline:int, nonce:string, orders:array, more?:array|null, waiting?:array, again?:int}
  */
-function brikpanel_order_notify_check( $last_seen, $known ) {
+function brikpanel_order_notify_check( $last_seen, $known, $waiting = null ) {
     $last_seen = absint( $last_seen );
     // A browser that took its baseline while the shop had no new order yet
     // also sends 0, with "known". Its shop's first orders are news: before,
@@ -508,7 +649,7 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
         ];
     }
 
-    if ( $baseline <= $last_seen ) {
+    if ( $baseline <= $last_seen && ! $waiting ) {
         return [
             'firstRun' => false,
             'baseline' => $baseline,
@@ -541,19 +682,31 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
     if ( $skip_marketplace ) {
         $query['meta_query'] = $skip_marketplace; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
     }
-    $unseen_ids = wc_get_orders( $query );
+    $unseen_ids = $baseline > $last_seen ? wc_get_orders( $query ) : [];
+
+    $new_ids = [];
+    foreach ( $unseen_ids as $id ) {
+        if ( (int) $id > $last_seen ) {
+            $new_ids[] = (int) $id;
+        }
+    }
 
     $orders  = [];
-    $new_ids = [];
     $sold_on = [];
-    foreach ( $unseen_ids as $id ) {
-        $id = (int) $id;
-        if ( $id <= $last_seen ) {
+    $hold    = [];
+    foreach ( array_unique( array_merge( $new_ids, array_keys( (array) $waiting ) ) ) as $id ) {
+        $order = wc_get_order( $id );
+        if ( ! $order ) {
             continue;
         }
-        $new_ids[] = $id;
-        $order     = wc_get_order( $id );
-        if ( ! $order ) {
+        // Looked up by id, not by the query above. Cancelled meanwhile, or now
+        // marked as the marketplace order the store wants no alert for: no card.
+        if ( isset( $waiting[ $id ] ) && (
+            ! $order instanceof WC_Order
+            || 'shop_order' !== $order->get_type()
+            || ! $order->has_status( $statuses )
+            || ( $skip_marketplace && brikpanel_is_marketplace_order( $order ) )
+        ) ) {
             continue;
         }
 
@@ -562,8 +715,7 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
             $customer = $order->get_billing_email();
         }
 
-        $sold_on[ $id ] = $order;
-        $orders[]       = [
+        $row = [
             'id'        => $id,
             'number'    => $order->get_order_number(),
             // Total contains currency markup (e.g. <span class="...">) — keep
@@ -592,15 +744,24 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
             'awaiting'  => $order->has_status( 'on-hold' ),
             'editUrl'   => $order->get_edit_order_url(),
         ];
+        if ( null !== $waiting ) {
+            $record = brikpanel_order_notify_wait( $order, $row, $waiting[ $id ] ?? null, count( $new_ids ) > 2 );
+            if ( $record ) {
+                $hold[ $id ] = $record;
+                continue;
+            }
+        }
+        $sold_on[ $id ] = $order;
+        $orders[ $id ]  = $row;
     }
 
     $channels = brikpanel_order_notify_channels( $sold_on );
-    foreach ( $orders as $i => $row ) {
-        $orders[ $i ]['channel'] = $channels[ $row['id'] ] ?? '';
+    foreach ( $orders as $id => $row ) {
+        $orders[ $id ]['channel'] = $channels[ $id ] ?? '';
     }
 
-    // Caller animates oldest → newest, so reverse before sending.
-    $orders = array_reverse( $orders );
+    // Caller animates oldest → newest.
+    ksort( $orders );
 
     // Only the newest five are sent. When all five are new, more may have
     // come in since the caller's last look: the summary card counts them and
@@ -613,13 +774,31 @@ function brikpanel_order_notify_check( $last_seen, $known ) {
         }
     }
 
-    return [
+    $answer = [
         'firstRun' => false,
         'baseline' => $baseline,
         'nonce'    => $nonce,
-        'orders'   => $orders,
+        'orders'   => array_values( $orders ),
         'more'     => $more,
     ];
+    if ( null !== $waiting ) {
+        // Nothing but half-written orders: the browser looks again as soon as
+        // they may be whole. Next to other new orders they come with its next
+        // usual look, or an import of fifty orders would ring every few
+        // seconds instead of coming as one summary card.
+        $again = 0;
+        if ( $hold && ! $orders && ! $more ) {
+            $now   = time();
+            $again = BRIKPANEL_ORDER_NOTIFY_MAX_WAIT;
+            foreach ( $hold as $record ) {
+                $left  = BRIKPANEL_ORDER_NOTIFY_MAX_WAIT - ( $now - $record[0] );
+                $again = min( $again, max( BRIKPANEL_ORDER_NOTIFY_SETTLE, min( $now - $record[2], $left ) ) );
+            }
+        }
+        $answer['waiting'] = $hold;
+        $answer['again']   = $again;
+    }
+    return $answer;
 }
 add_action( 'wp_ajax_brikpanel_check_new_orders', 'brikpanel_order_notify_ajax_check' );
 
@@ -682,7 +861,8 @@ function brikpanel_order_notify_sync_part( $parts ) {
         'run'    => static function ( array $args ) {
             return brikpanel_order_notify_check(
                 isset( $args['last_seen'] ) ? absint( $args['last_seen'] ) : 0,
-                ! empty( $args['known'] )
+                ! empty( $args['known'] ),
+                brikpanel_order_notify_read_waiting( $args['waiting'] ?? null )
             );
         },
     ];

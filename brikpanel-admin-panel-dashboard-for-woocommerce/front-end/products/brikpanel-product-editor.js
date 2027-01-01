@@ -134,6 +134,7 @@
         initPriceInputs();
         initCategorySearch();
         initEditor();
+        initElementor();
         initSeoPreview();
         initSeoAnalysisBridge();
         initSurerankAnalyze();
@@ -7542,6 +7543,8 @@
     // opts.dryRun (device draft, 3.3.48): build the request exactly as a save
     // would and return its [name, value] pairs instead of sending it. Nothing on
     // the page or in state changes: no checks, no button text, no "saving".
+    // opts.done( saved, data ): called once the server has answered. A save
+    // refused on the page (a missing name) sends nothing and never calls it.
     function saveProduct(status, silent, opts) {
         var dryRun = !!(opts && opts.dryRun);
         if (state.saving) return dryRun ? null : undefined;
@@ -7568,7 +7571,7 @@
                     reset: true,
                     success: function () {
                         state.acfValidated = true;
-                        saveProduct(status, silent);
+                        saveProduct(status, silent, opts);
                         state.acfValidated = false;
                     },
                     failure: function () {
@@ -7637,7 +7640,9 @@
         // No other plugin's field uses these names: on WordPress's own product
         // screen it would collide with the description too.
         if ($('#bpe-short-desc').length) data.excerpt = getEditorHtml('bpe-short-desc');
-        if ($('#bpe-description').length) data.content = getEditorHtml('bpe-description');
+        // A product designed in Elementor shows no text box, so it sends no text.
+        if ($('#bpe-description').length && !elementorDesigned()) data.content = getEditorHtml('bpe-description');
+        if (state.elementorLeave) data.elementor_leave = 1;
 
         // Only send the GTIN when the field is actually rendered (the section
         // is opt-in). Omitting the key lets the server leave any existing
@@ -8415,6 +8420,7 @@
                         updatePublishLabel(saved);
                     }
                     var savedLive = saved === 'publish' || saved === 'private' || saved === 'password';
+                    state.savedStatus = saved;
                     // Keep the auto-save gate in sync: a product becomes live
                     // once saved as publish/private/password, and reverts when
                     // saved back to draft.
@@ -8464,7 +8470,13 @@
                         $('#bpe-header h1, #bpe-ph-h1').text(PE.i18n.edit_product);
                     }
                 }
+                if (data.elementor_leave) {
+                    state.elementorLeave = false;
+                } else if (state.elementorLeave) {
+                    state.dirty = true; // Chosen while this save was out: still to be saved.
+                }
             } else showToast(r.data.message || PE.i18n.error || 'An error occurred', 'error');
+            if (opts && opts.done) { opts.done(!!r.success, r.data || {}); }
         }).fail(function (xhr) {
             // Only $pub/op exist in this scope; the old $draft/od references were
             // never declared and threw a ReferenceError here, which swallowed the
@@ -8486,7 +8498,69 @@
                     response: xhr && xhr.responseText ? xhr.responseText.slice(0, 4000) : null
                 });
             }
+            if (opts && opts.done) { opts.done(false, {}); }
         });
+    }
+
+    /* ====== Elementor ====== */
+
+    // The description is designed in Elementor: a note stands where the text
+    // box would be. False again once the person went back to the text editor.
+    function elementorDesigned() {
+        var note = document.getElementById('bpe-elementor-note');
+        return !!note && !note.hidden;
+    }
+
+    /* "Edit with Elementor" is a plain link. Pressed with unsaved changes, or
+       on a product that was never saved, it saves first and goes once that
+       worked, as WordPress's own editor does. */
+    function initElementor() {
+        // The status the product has on the server, '' until its first save.
+        state.savedStatus = $('#bpe-product-id').data('new') == 1 ? '' : String($('#bpe-status').val() || '');
+        state.elementorLeave = false;
+
+        $(document).on('click', '.brikpanel-pe-elementor-edit', function (e) {
+            // A new tab leaves this page, and what is typed on it, in place.
+            if (e.which > 1 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (!state.dirty && !state.saving && state.savedStatus) return;
+            e.preventDefault();
+            saveAndOpenElementor($(this));
+        });
+
+        // Elementor's "Back to WordPress Editor". Nothing changes in the shop
+        // before the product is saved.
+        $(document).on('click', '#bpe-elementor-leave', function () {
+            phoneAsk({ text: PE.i18n.elementor_leave_confirm || '', ok: PE.i18n.elementor_leave_ok || '', returnFocus: this }, function () {
+                $('#bpe-elementor-note').prop('hidden', true);
+                $('#bpe-description-box').prop('hidden', false);
+                state.elementorLeave = true;
+                state.dirty = true;
+                $('#bpe-description').trigger('focus');
+            });
+        });
+    }
+
+    function saveAndOpenElementor($link) {
+        var go = function () { window.location.href = $link.prop('href'); };
+        if (state.saving) {
+            // A save is out already (autosave): wait for its answer.
+            $link.addClass('is-busy');
+            window.setTimeout(function () { saveAndOpenElementor($link); }, 200);
+            return;
+        }
+        if (!state.dirty && state.savedStatus) { go(); return; }
+        // Never publishes a product that is not live: it keeps the status it
+        // has, a new one becomes a draft. A live one saves as its button would.
+        var live = $('#bpe-product-id').data('live') == 1;
+        saveProduct(live ? ($('#bpe-status').val() || 'publish') : (state.savedStatus || 'draft'), false, {
+            done: function (saved, data) {
+                // A value the server refused (a SKU in use) is told on this page.
+                if (saved && !(data.warnings && data.warnings.length)) { go(); return; }
+                $link.removeClass('is-busy');
+            }
+        });
+        $link.toggleClass('is-busy', state.saving);
+        if (!state.saving && !$.trim($('#bpe-name').val()) && !isPhoneEditor()) { $('#bpe-name').trigger('focus'); }
     }
 
     /* ====== Product Tags ====== */

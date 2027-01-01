@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BrikPanel: WooCommerce Admin Dashboard Theme
  * Description: Beautiful and modern Shopify-style WooCommerce admin panel & dashboard, fully free, forever.
- * Version: 3.3.77
+ * Version: 3.3.79
  * Author: Brksoft
  * Author URI: https://brksoft.com/
  * Text Domain: brikpanel
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
 // =============================================================================
 // CONSTANTS
 // =============================================================================
-define('BRIKPANEL_VERSION', '3.3.77');
+define('BRIKPANEL_VERSION', '3.3.79');
 define('BRIKPANEL_PATH', plugin_dir_path(__FILE__));
 define('BRIKPANEL_URL', plugin_dir_url(__FILE__));
 define('BRIKPANEL_BASENAME', plugin_basename(__FILE__));
@@ -32,6 +32,11 @@ define('BRIKPANEL_BASENAME', plugin_basename(__FILE__));
 // localised forums are not used.
 if ( ! defined( 'BRIKPANEL_SUPPORT_URL' ) ) {
 	define( 'BRIKPANEL_SUPPORT_URL', 'https://wordpress.org/support/plugin/brikpanel-admin-panel-dashboard-for-woocommerce/' );
+}
+// The donation page: "Donate to BrikPanel" in the top bar's profile menu
+// (3.3.79). The same address as "Donate link" in readme.txt.
+if ( ! defined( 'BRIKPANEL_DONATE_URL' ) ) {
+	define( 'BRIKPANEL_DONATE_URL', 'https://donate.stripe.com/14AdR9ghJcxKaAqdzbc3m00' );
 }
 
 // =============================================================================

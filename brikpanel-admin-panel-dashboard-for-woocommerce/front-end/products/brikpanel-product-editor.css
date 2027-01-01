@@ -619,6 +619,19 @@ html[dir="rtl"] .brikpanel-pe .brikpanel-pe-cat-wrap input.brikpanel-pe-cat-sear
 .brikpanel-pe-editor-source:focus{border-color:var(--pe-input-focus);box-shadow:0 0 0 1px var(--pe-input-focus)}
 .brikpanel-pe-editor-source[hidden]{display:none!important}
 .brikpanel-pe-editor[hidden]{display:none!important}
+/* A label with a button at the end of its line ("Edit with Elementor"). */
+.brikpanel-pe-labelrow{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.5rem}
+.brikpanel-pe-labelrow>label{min-width:0;margin-bottom:0}
+.brikpanel-pe-elementor-edit{flex:none;text-decoration:none}
+.brikpanel-pe-elementor-edit:focus-visible{outline:2px solid var(--pe-input-focus);outline-offset:2px}
+.brikpanel-pe-elementor-edit.is-busy{opacity:.5;pointer-events:none}
+/* In place of the text box while the description is designed in Elementor. */
+.brikpanel-pe-elementor-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;padding:.75rem 1rem;background:#fafafa;border:1px solid var(--pe-border);border-radius:var(--pe-radius-sm)}
+.brikpanel-pe-elementor-note[hidden]{display:none}
+.brikpanel-pe-elementor-note p{margin:0;font-size:.8125rem;line-height:1.5;color:var(--pe-text-secondary)}
+/* Its words line up with the note's edges; on a phone it is a finger tall. */
+.brikpanel-pe-elementor-note button{margin-inline:-.5rem}
+@media (max-width:782px){.brikpanel-pe-elementor-note button{min-height:44px;margin-block-end:-.5rem}}
 /* Inserted images + the four WordPress alignment classes (mirrors front-end
    theme behaviour so the editor preview matches the live product page). */
 .brikpanel-pe-editor img{max-width:100%;height:auto;border-radius:4px;cursor:pointer}

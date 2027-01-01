@@ -2,8 +2,8 @@
 /**
  * Visitor country list (generated, do not edit).
  *
- * Built 2026-12-04 by tools/build-ip-countries.php from DB-IP's free "IP to
- * Country Lite" database, 2026-12 edition (CC BY 4.0, https://db-ip.com).
+ * Built 2027-01-01 by tools/build-ip-countries.php from DB-IP's free "IP to
+ * Country Lite" database, 2027-01 edition (CC BY 4.0, https://db-ip.com).
  * The two sorted text files beside this one hold the list:
  *
  *   brikpanel-ip-countries-v4.txt  one line per IPv4 range: its first address
@@ -25,10 +25,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return [
-	'built'   => '2026-12-04',
-	'source'  => 'DB-IP IP to Country Lite 2026-12',
+	'built'   => '2027-01-01',
+	'source'  => 'DB-IP IP to Country Lite 2027-01',
 	'license' => 'CC BY 4.0',
-	'sha256'  => '903c1c7f052b5a42683c5b81190b4017a1f6356de6950fe7ef6218960684792d',
-	'v4'      => 366769,
-	'v6'      => 91339,
+	'sha256'  => '32c5e232f1a27a68f27dfb6695aa20402ab1291ca4fd2eff36572b31e72820a3',
+	'v4'      => 373805,
+	'v6'      => 91452,
 ];

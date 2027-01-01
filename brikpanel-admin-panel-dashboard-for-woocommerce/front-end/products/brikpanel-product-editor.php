@@ -919,6 +919,12 @@ class Brikpanel_Product_Editor {
         $bpe_lock_original = ($product_id && function_exists('brikpanel_wpml_original_of')) ? brikpanel_wpml_original_of($product_id) : 0;
         $bpe_lock_note     = $bpe_lock_original ? brikpanel_wpml_price_lock_note($bpe_lock_original) : null;
 
+        // "Edit with Elementor", as Elementor itself would show it. Beside the
+        // product's name, as on WooCommerce's screen, so it is in sight when the
+        // page opens (the description card is two screens down), and again on
+        // the description card of a product designed there.
+        $bpe_elementor = self::elementor_description((int) $product_id);
+
         // Who owns the SEO surface on this page. Resolved once, up here,
         // because two places downstream must agree on the answer: the SEO card
         // and the third-party metabox pass that decides which `mb:` picks to
@@ -1976,7 +1982,14 @@ class Brikpanel_Product_Editor {
                 <!-- Product Name -->
                 <div class="brikpanel-pe-card" data-bpe-section="name">
                     <div class="brikpanel-pe-field">
+                        <?php if ($bpe_elementor['url'] !== '') : ?>
+                        <div class="brikpanel-pe-labelrow">
+                            <label for="bpe-name"><?php esc_html_e('Product name', 'brikpanel'); ?></label>
+                            <?php self::print_elementor_button($bpe_elementor['url']); ?>
+                        </div>
+                        <?php else : ?>
                         <label for="bpe-name"><?php esc_html_e('Product name', 'brikpanel'); ?></label>
+                        <?php endif; ?>
                         <input type="text" id="bpe-name" value="<?php echo esc_attr($data['name']); ?>" placeholder="<?php esc_attr_e('E.g.: Cotton White T-Shirt - M Size', 'brikpanel'); ?>" data-required="1">
                         <div class="brikpanel-pe-field-error"></div>
                     </div>
@@ -3043,12 +3056,33 @@ class Brikpanel_Product_Editor {
                 <?php $pe_desc_html = self::editor_display_html($data['description']); ?>
                 <div class="brikpanel-pe-card brikpanel-pe-card-wide">
                     <div class="brikpanel-pe-field" data-editor-field="description">
+                        <?php
+                        // Designed in Elementor: shoppers see that design, so the
+                        // text box gives way to a line that says so. It stays on
+                        // the page, hidden, for the SEO plugins' content checks and
+                        // for going back to it; the save sends no text from it
+                        // meanwhile (saveProduct() in the editor script).
+                        if (!$bpe_elementor['designed']) : ?>
                         <label><?php esc_html_e('Product description', 'brikpanel'); ?></label>
+                        <?php else : ?>
+                        <div class="brikpanel-pe-labelrow">
+                            <label><?php esc_html_e('Product description', 'brikpanel'); ?></label>
+                            <?php self::print_elementor_button($bpe_elementor['url']); ?>
+                        </div>
+                        <div class="brikpanel-pe-elementor-note" id="bpe-elementor-note">
+                            <p><?php esc_html_e('This description is designed in Elementor. Shoppers see that design.', 'brikpanel'); ?></p>
+                            <?php if ($bpe_elementor['url'] !== '') : ?>
+                            <button type="button" class="brikpanel-pe-btn-text" id="bpe-elementor-leave"><?php esc_html_e('Use the text editor instead', 'brikpanel'); ?></button>
+                            <?php endif; ?>
+                        </div>
+                        <div id="bpe-description-box" hidden>
+                        <?php endif; ?>
                         <?php echo $pe_editor_toolbar; ?>
                         <div class="brikpanel-pe-editor" id="bpe-description" contenteditable="true"><?php echo wp_kses($pe_desc_html, self::editor_allowed_html()); ?></div>
                         <?php /* See the short description above: seeded with the stored value so an
                                  untouched description is never rewritten by a save. */ ?>
                         <textarea class="brikpanel-pe-editor-source" id="bpe-description-source" spellcheck="false" hidden><?php echo esc_textarea($data['description']); ?></textarea>
+                        <?php if ($bpe_elementor['designed']) : ?></div><?php endif; ?>
                     </div>
                 </div>
                 <?php $section_html['description'] = ob_get_clean(); endif; ?>
@@ -8300,6 +8334,78 @@ class Brikpanel_Product_Editor {
     }
 
     /**
+     * The product's description as Elementor sees it.
+     *
+     * WooCommerce's own product screen carries Elementor's "Edit with
+     * Elementor" button above the description, and no description box for a
+     * product designed there. This editor replaces that screen, so the button
+     * was lost, and the box of a designed product took text no shopper ever
+     * saw. Elementor is asked for both, so its own settings (Products under
+     * "Post Types", the Role Manager) stay the only switch.
+     *
+     * Opening a product in Elementor already marks it as built there. With
+     * nothing saved in it the shop still shows the stored text, so that alone
+     * does not count as designed.
+     *
+     * @since 3.3.78
+     *
+     * @param int $product_id Product being edited.
+     * @return array{url: string, designed: bool} `url` opens the product in
+     *         Elementor, '' when this person gets no button there either;
+     *         `designed`: shoppers see the Elementor design, not the text.
+     */
+    private static function elementor_description($product_id) {
+        $none = ['url' => '', 'designed' => false];
+        if (!$product_id || !did_action('elementor/loaded') || !class_exists('\Elementor\Plugin')) {
+            return $none;
+        }
+        try {
+            $document = self::elementor_document($product_id);
+            if (!$document) {
+                return $none;
+            }
+            $design = $document->is_built_with_elementor() ? get_post_meta($product_id, '_elementor_data', true) : '';
+            return [
+                'url'      => $document->is_editable_by_current_user() ? (string) $document->get_edit_url() : '',
+                'designed' => is_string($design) ? !in_array(trim($design), ['', '[]'], true) : !empty($design),
+            ];
+        } catch (\Throwable $e) {
+            return $none; // An Elementor that answers differently costs the button, never the editor.
+        }
+    }
+
+    /**
+     * Elementor's own object for a product, null when Elementor has none.
+     *
+     * @param int $product_id Product ID.
+     * @return \Elementor\Core\Base\Document|null
+     */
+    private static function elementor_document($product_id) {
+        $elementor = \Elementor\Plugin::$instance;
+        $document  = $elementor && !empty($elementor->documents) ? $elementor->documents->get($product_id) : null;
+        return is_object($document) ? $document : null;
+    }
+
+    /**
+     * Prints the "Edit with Elementor" button. A plain link, so it opens in a
+     * new tab like any other; pressed on a page with unsaved changes, the
+     * editor script saves them first.
+     *
+     * @param string $url elementor_description()'s `url`; prints nothing for ''.
+     */
+    private static function print_elementor_button($url) {
+        if ($url === '') {
+            return;
+        }
+        ?>
+        <a href="<?php echo esc_url($url); ?>" class="brikpanel-pe-btn secondary small brikpanel-pe-elementor-edit">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9.5 16.5H7.3v-9h2.2v9Zm7.2 0h-5v-2h5v2Zm0-3.5h-5v-2h5v2Zm0-3.5h-5v-2h5v2Z"/></svg>
+            <?php esc_html_e('Edit with Elementor', 'brikpanel'); ?>
+        </a>
+        <?php
+    }
+
+    /**
      * One of the product's two descriptions, as the save request sends it.
      *
      * Read under WordPress's own name (`content`, `excerpt`), else under the
@@ -10071,7 +10177,21 @@ class Brikpanel_Product_Editor {
         if ($bpe_short !== null) {
             $product->set_short_description($bpe_short);
         }
-        $bpe_desc = self::posted_description('content', 'description', (string) $product->get_description('edit'));
+        //
+        // A product designed in Elementor keeps the text Elementor stored: what
+        // a page opened before the design was made still holds is older. Unless
+        // the person went back to the text editor ("Use the text editor
+        // instead"), which is Elementor's own "Back to WordPress Editor": the
+        // product stops being shown with the design, the design itself stays.
+        // Before the save, so a page cache cleared by it is built anew with it.
+        $bpe_elementor = self::elementor_description($product_id);
+        $bpe_el_leave  = $bpe_elementor['designed'] && $bpe_elementor['url'] !== '' && !empty($_POST['elementor_leave']);
+        if ($bpe_el_leave) {
+            self::elementor_document($product_id)->set_is_built_with_elementor(false);
+        }
+        $bpe_desc = ($bpe_elementor['designed'] && !$bpe_el_leave)
+            ? null
+            : self::posted_description('content', 'description', (string) $product->get_description('edit'));
         if ($bpe_desc !== null) {
             $product->set_description($bpe_desc);
         }

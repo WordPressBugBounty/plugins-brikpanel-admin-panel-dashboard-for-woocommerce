@@ -2,6 +2,16 @@
 
 This file contains the full release history of BrikPanel. The latest releases are kept in readme.txt; older versions are archived here.
 
+= 3.3.79 (2027-01-01) =
+* New: **A "Donate to BrikPanel" link.** Some of you asked how to support the plugin. The link is in the profile menu at the top right, and only administrators see it. To hide it, switch off "Show BrikMentor promotion" under WooCommerce > Settings > BrikPanel > General.
+
+= 3.3.78 (2027-01-01) =
+* New: **Ship to and Billing columns in the compact orders list.** Open Screen Options on the Orders page and tick "Ship to" to see the address and the shipping method in each row. Both columns start switched off.
+* Fix: **The "Edit with Elementor" button in the product editor.** It was missing. It now stands next to the product name when Products is ticked under Post Types in Elementor's settings. A product designed in Elementor says so, instead of showing a description box whose text your shoppers never saw.
+* Fix: **New order popup with $0.00.** Some plugins save an order first and add the products, the customer and the total a few seconds later, and the popup could open in between. It now waits until the order is complete.
+* Fix: **Nightly emails from your server.** Two background jobs wrote a line after every good run, and some hosts email such lines to the store owner. The jobs stay silent now when all went well.
+* Fix: **Cohort retention.** Months whose orders were deleted or cancelled stayed in the table, and "Recompute now" counted each customer twice. Both are right now.
+
 = 3.3.77 (2026-12-29) =
 * Fix: **Total weight of orders with a bundle.** The order page and the exported orders always added the products inside to the weight of the bundle. They now follow the bundle plugin's own setting, for example "Assembled weight" in WooCommerce Product Bundles.
 * Fix: **Products inside a bundle.** With WPC Composite Products, Bopo and Easy Product Bundles, the printed order summary and Quick view listed them as separate items. They now sit under their bundle.

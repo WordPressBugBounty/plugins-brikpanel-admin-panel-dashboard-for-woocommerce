@@ -755,6 +755,7 @@ class Brikpanel_Dashboard_Topbar {
                                 <span><?php esc_html_e( 'Network Admin', 'brikpanel' ); ?></span>
                             </a>
                             <?php endif; ?>
+                            <?php $this->render_donate_row(); ?>
                             <div class="brikpanel-topbar-dropdown-sep" aria-hidden="true"></div>
                             <a class="brikpanel-topbar-dropdown-item brikpanel-topbar-dropdown-item-danger" role="menuitem" href="<?php echo esc_url( $logout_url ); ?>">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -878,6 +879,35 @@ class Brikpanel_Dashboard_Topbar {
         }
         ?>
                             <div class="brikpanel-topbar-dropdown-sep brikpanel-topbar-phone-sep" aria-hidden="true"></div>
+        <?php
+    }
+
+    /**
+     * "Donate to BrikPanel", the last row of the profile menu before Log out,
+     * in a new tab (owner, 1 January 2027). People kept asking how to give
+     * something, and nothing in the panel said that it is possible. A row here
+     * and not a button in the bar: the bar holds the merchant's own tools.
+     *
+     * For administrators who may open the BrikPanel settings. It follows the
+     * "Show BrikMentor promotion" switch, so the clients of an agency that
+     * turned promotions off never meet it, and a store that runs BrikMentor
+     * already pays and is not asked.
+     */
+    private function render_donate_row() {
+        if ( ! function_exists( 'brikpanel_brikmentor_promo_active' ) || ! brikpanel_brikmentor_promo_active() ) {
+            return;
+        }
+        if ( ! function_exists( 'brikpanel_user_is_administrator' ) || ! brikpanel_user_is_administrator() ) {
+            return;
+        }
+        if ( ! function_exists( 'brikpanel_user_can_open_settings' ) || ! brikpanel_user_can_open_settings() ) {
+            return;
+        }
+        ?>
+                            <a class="brikpanel-topbar-dropdown-item brikpanel-topbar-donate" role="menuitem" href="<?php echo esc_url( BRIKPANEL_DONATE_URL ); ?>" target="_blank" rel="noopener noreferrer">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                                <span><?php esc_html_e( 'Donate to BrikPanel', 'brikpanel' ); ?></span>
+                            </a>
         <?php
     }
 

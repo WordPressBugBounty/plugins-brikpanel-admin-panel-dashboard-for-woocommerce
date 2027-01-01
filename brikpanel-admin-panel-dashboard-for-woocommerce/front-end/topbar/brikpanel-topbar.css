@@ -913,6 +913,10 @@ body.brikpanel-has-topbar.woocommerce-embed-page .woocommerce-layout {
     color: var(--bp-topbar-error);
 }
 
+/* "Donate to BrikPanel": its heart is the one coloured icon of the menu (the
+   owner chose it on the real screen, 1 January 2027). */
+.brikpanel-topbar-donate svg { color: #d6336c; }
+
 .brikpanel-topbar-dropdown-header {
     padding: 0.5rem 0.625rem 0.375rem;
     font-size: 0.75rem;

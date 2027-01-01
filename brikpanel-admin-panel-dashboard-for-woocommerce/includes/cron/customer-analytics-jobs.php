@@ -9,6 +9,13 @@
  *
  * Scheduled to run nightly via Brikpanel_Cron (Action Scheduler).
  *
+ * A run that went well writes no line to PHP's error log. Where PHP has no log
+ * file set, error_log() prints on the terminal, and a host that runs the queue
+ * from its own cron with WP-CLI emails the owner whatever is printed: up to
+ * 3.3.77 that was one email per job, per site, every night. Failures throw, and
+ * Brikpanel_Cron logs those. The time of the last good run is in
+ * `brikpanel_ca_last_run`; Action Scheduler keeps the start and end of each.
+ *
  * @package BrikPanel
  * @since   2.3.0
  */
@@ -174,8 +181,7 @@ function brikpanel_recompute_customer_metrics_handler() {
 			recency_days     = VALUES(recency_days),
 			computed_at      = CURRENT_TIMESTAMP";
 
-	$written = $wpdb->query( $upsert_sql ); // phpcs:ignore
-	if ( $written === false ) {
+	if ( $wpdb->query( $upsert_sql ) === false ) { // phpcs:ignore
 		throw new \RuntimeException( 'Customer metrics aggregate query failed: ' . $wpdb->last_error );
 	}
 
@@ -186,6 +192,10 @@ function brikpanel_recompute_customer_metrics_handler() {
 		"DELETE FROM {$metrics_tb} WHERE computed_at < %s",
 		$started_at
 	) ); // phpcs:ignore
+
+	// Counted in the table: MySQL's own answer to the upsert is two rows for
+	// every customer it updates, so "Recompute now" reported twice the number.
+	$written = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$metrics_tb}" ); // phpcs:ignore
 
 	// Phase 2: compute R/F/M quintiles + segment labels in a single UPDATE.
 	$rfm_assigned = brikpanel_ca_assign_rfm_scores();
@@ -208,15 +218,6 @@ function brikpanel_recompute_customer_metrics_handler() {
 	if ( method_exists( 'Brikpanel_Dashboard', 'bust_dashboard_cache' ) ) {
 		Brikpanel_Dashboard::bust_dashboard_cache();
 	}
-
-	error_log( sprintf(
-		'[BrikPanel CA] LTV+RFM recompute: rows=%d, rfm_scored=%d, duration=%ss, peak_mem=%sMB, hpos=%s',
-		$written,
-		$rfm_assigned,
-		$duration,
-		$peak,
-		$hpos ? '1' : '0'
-	) );
 
 	return [
 		'rows_written' => $written,
@@ -392,7 +393,8 @@ function brikpanel_ca_rfm_segment_labels() {
  *  5. retention_rate = retained / cohort_size * 100.
  *
  * Window: last 24 months by default. Older cohorts are pruned to keep
- * the heatmap manageable on large stores.
+ * the heatmap manageable on large stores, and so is every row that no order
+ * backs any more.
  *
  * @return array Diagnostics.
  */
@@ -401,6 +403,8 @@ function brikpanel_recompute_cohort_retention_handler() {
 
 	$start_ts  = microtime( true );
 	$tbl       = $wpdb->prefix . 'brikpanel_cohort_retention';
+	// MySQL's own clock, the one computed_at is written with: see the LTV handler.
+	$started_at = $wpdb->get_var( 'SELECT CURRENT_TIMESTAMP' ); // phpcs:ignore
 	$counted   = brikpanel_ca_counted_statuses();
 	$status_in = "'" . implode( "','", array_map( 'esc_sql', $counted ) ) . "'";
 	$months_back = 24;
@@ -454,11 +458,6 @@ function brikpanel_recompute_cohort_retention_handler() {
 			  {$excl_legacy}
 		";
 	}
-
-	$wpdb->query( $wpdb->prepare(
-		"DELETE FROM {$tbl} WHERE cohort_month < %s",
-		$cutoff_date
-	) ); // phpcs:ignore
 
 	// Window functions (MySQL 8.0+, MariaDB 10.2+) read the orders once. Each
 	// customer's months are reduced to distinct (customer, month) pairs, the
@@ -556,15 +555,17 @@ function brikpanel_recompute_cohort_retention_handler() {
 		throw new \RuntimeException( 'Cohort retention recompute failed: ' . $wpdb->last_error );
 	}
 
+	// Drop what this run did not write: months that left the window, and a month
+	// or a return visit no order backs any more (deleted, cancelled, or the
+	// customer is excluded now). Those are missing from the result above, so
+	// their old rows stayed in the heatmap until the month itself was too old.
+	$wpdb->query( $wpdb->prepare(
+		"DELETE FROM {$tbl} WHERE computed_at < %s",
+		$started_at
+	) ); // phpcs:ignore
+
 	$row_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$tbl}" ); // phpcs:ignore
 	$duration  = round( microtime( true ) - $start_ts, 3 );
-
-	error_log( sprintf(
-		'[BrikPanel CA] Cohort retention recompute: rows=%d, duration=%ss, hpos=%s',
-		$row_count,
-		$duration,
-		$hpos ? '1' : '0'
-	) );
 
 	return [
 		'rows_written' => $row_count,

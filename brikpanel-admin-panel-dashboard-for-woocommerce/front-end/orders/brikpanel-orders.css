@@ -3371,6 +3371,31 @@ body.bp-orders-compact .wp-list-table .bp-order-customer::after {
 	white-space: nowrap;
 }
 
+/* Billing and Ship to, WooCommerce's own address columns: in the row only for
+   who ticks them in Screen Options (brikpanel_orders_compact_hide_address_columns()).
+   They take the room the short columns leave, whole lines on a wide screen and
+   wrapped ones on a laptop, and read like the rest of the row: WooCommerce
+   prints a blue link to the map and a pale grey method. */
+body.bp-orders-compact .wp-list-table .column-billing_address,
+body.bp-orders-compact .wp-list-table .column-shipping_address {
+	width: auto;
+	min-width: 6rem;
+	overflow-wrap: anywhere;
+}
+
+body.bp-orders-compact .wp-list-table .column-shipping_address a {
+	color: #303030;
+	text-decoration: none;
+}
+
+body.bp-orders-compact .wp-list-table .column-shipping_address a:hover {
+	text-decoration: underline;
+}
+
+body.bp-orders-compact .wp-list-table :is(.column-billing_address, .column-shipping_address) .description {
+	color: #616161;
+}
+
 /* With the order number column hidden the arrow moves into this cell
    (toggleHost() in brikpanel-orders.js). In the line it would push the name,
    now a block, onto a second line, so it sits in the cell's start padding
@@ -4229,6 +4254,33 @@ body.bp-orders-compact #posts-filter {
 @container bp-olist (max-width: 1180px) {
 	body.bp-orders-compact .wp-list-table .column-brikpanel_shipping_method {
 		display: none !important;
+	}
+}
+
+/* An address in the row brings its method along ("via ..." under it), so the
+   method's own column makes room for it earlier. Where both fit, the method
+   stands in its column alone. */
+@container bp-olist (max-width: 1340px) {
+	body.bp-orders-compact .wp-list-table .column-shipping_address:not(.hidden) ~ .column-brikpanel_shipping_method {
+		display: none !important;
+	}
+}
+
+@container bp-olist (width > 1340px) {
+	body.bp-orders-compact .wp-list-table .column-shipping_address:has(~ .column-brikpanel_shipping_method:not(.hidden)) .description {
+		display: none;
+	}
+}
+
+@container bp-olist (max-width: 1180px) {
+	body.bp-orders-compact .wp-list-table .column-payment_method:has(~ .column-billing_address:not(.hidden)) {
+		display: none !important;
+	}
+}
+
+@container bp-olist (width > 1180px) {
+	body.bp-orders-compact .wp-list-table .column-payment_method:not(.hidden) ~ .column-billing_address .description {
+		display: none;
 	}
 }
 

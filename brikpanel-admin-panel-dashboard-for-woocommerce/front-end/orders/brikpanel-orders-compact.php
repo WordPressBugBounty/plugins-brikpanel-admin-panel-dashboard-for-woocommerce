@@ -5,7 +5,8 @@
  * Turns the WooCommerce orders list into one short row per order. The billing
  * address, ship-to details, phone and items move out of the row into a detail
  * panel that opens under it (front-end/orders/brikpanel-orders.js,
- * brikpanelCompactRows).
+ * brikpanelCompactRows). Anyone who wants an address in the row as well ticks
+ * WooCommerce's own Billing or Ship to column in Screen Options.
  *
  * WooCommerce's own list table stays in charge: search, pagination, bulk
  * actions, Screen Options and third-party columns keep working. There is no
@@ -79,6 +80,29 @@ add_filter( 'woocommerce_admin_order_buyer_name', 'brikpanel_orders_compact_buye
 add_filter( 'admin_body_class', 'brikpanel_orders_compact_body_class' );
 add_filter( 'screen_settings', 'brikpanel_orders_compact_screen_settings', 10, 2 );
 add_action( 'wp_ajax_brikpanel_orders_row_columns', 'brikpanel_orders_compact_save_row_columns' );
+add_filter( 'hidden_columns', 'brikpanel_orders_compact_hide_address_columns', 10, 2 );
+add_action( 'wp_ajax_hidden-columns', 'brikpanel_orders_compact_remember_address_columns', 0 );
+
+/**
+ * WooCommerce's own address columns: Billing with the payment method under it,
+ * Ship to with the shipping method. The detail panel shows both addresses, so
+ * in the short row they are off until a person ticks them.
+ */
+const BRIKPANEL_ORDERS_ADDRESS_COLUMNS = array( 'billing_address', 'shipping_address' );
+
+/**
+ * User meta listing the address columns this person ticked. Global per user,
+ * like WordPress's own list of hidden columns.
+ */
+const BRIKPANEL_ORDERS_ADDRESS_COLUMNS_META = 'brikpanel_orders_address_columns';
+
+/**
+ * Screens whose columns brikpanel_orders_compact_columns() rebuilds, as hooked
+ * above. People who may not edit other people's orders get the list under
+ * another id (admin_page_wc-orders), plain WooCommerce without our script:
+ * nothing could remember their tick there, so their columns are left alone.
+ */
+const BRIKPANEL_ORDERS_COMPACT_SCREENS = array( 'woocommerce_page_wc-orders', 'edit-shop_order' );
 
 /**
  * Columns the short row always shows, in the order they are laid out. Every
@@ -97,9 +121,10 @@ add_action( 'wp_ajax_brikpanel_orders_row_columns', 'brikpanel_orders_compact_sa
 function brikpanel_orders_compact_base_row_columns( $status_key = 'order_status' ) {
 	$status = '' === (string) $status_key ? array() : array( (string) $status_key );
 	// The last three are the row's buttons: brikpanel_orders_buttons_last() keeps them
-	// behind other plugins' columns too. brikpanel_print is hidden until the person
-	// turns it on (front-end/orders/brikpanel-order-print.php).
-	return array_merge( array( 'cb', 'order_number', 'brikpanel_customer', 'order_date' ), $status, array( 'payment_method', 'brikpanel_shipping_method', 'order_total', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_quick_view' ) );
+	// behind other plugins' columns too. brikpanel_print and the two addresses are
+	// hidden until the person turns them on (front-end/orders/brikpanel-order-print.php,
+	// brikpanel_orders_compact_hide_address_columns()).
+	return array_merge( array( 'cb', 'order_number', 'brikpanel_customer', 'order_date' ), $status, array( 'payment_method', 'billing_address', 'shipping_address', 'brikpanel_shipping_method', 'order_total', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_quick_view' ) );
 }
 
 /**
@@ -240,8 +265,78 @@ function brikpanel_orders_compact_save_row_columns() {
 }
 
 /**
+ * Address columns the current user ticked in Screen Options.
+ *
+ * @return string[]
+ */
+function brikpanel_orders_compact_address_columns_on() {
+	$user_id = get_current_user_id();
+	$on      = $user_id > 0 ? get_user_meta( $user_id, BRIKPANEL_ORDERS_ADDRESS_COLUMNS_META, true ) : array();
+	return is_array( $on ) ? array_values( array_intersect( BRIKPANEL_ORDERS_ADDRESS_COLUMNS, $on ) ) : array();
+}
+
+/**
+ * Keep the address columns out of the short row until the person ticks them.
+ *
+ * WooCommerce starts both switched off too, but only for people who never saved
+ * a column choice on this screen (`default_hidden_columns`). The compact list
+ * had neither column for months, so a choice saved on it does not name them as
+ * hidden, and both would have appeared on their own. This filter runs for
+ * everyone. With the compact list off, WordPress's list alone decides.
+ *
+ * @param string[]  $hidden Hidden column keys.
+ * @param WP_Screen $screen Current screen.
+ * @return string[]
+ */
+function brikpanel_orders_compact_hide_address_columns( $hidden, $screen ) {
+	if ( ! is_array( $hidden ) || ! $screen instanceof WP_Screen || ! in_array( $screen->id, BRIKPANEL_ORDERS_COMPACT_SCREENS, true ) || ! brikpanel_orders_compact_enabled() ) {
+		return $hidden;
+	}
+	$off = array_diff( BRIKPANEL_ORDERS_ADDRESS_COLUMNS, brikpanel_orders_compact_address_columns_on() );
+	return array_values( array_unique( array_merge( $hidden, $off ) ) );
+}
+
+/**
+ * Remember which address columns are ticked when Screen Options saves the
+ * columns.
+ *
+ * Runs before WordPress's own handler (wp_ajax_hidden_columns(), priority 1),
+ * which saves its list and ends the request. That list names only the columns
+ * left unticked, which cannot tell a ticked one from one the page never had (a
+ * page opened before an update, a plugin that removed the column), so the script
+ * sends the address columns its page offered along (brikpanelCompactRows()).
+ *
+ * @return void
+ */
+function brikpanel_orders_compact_remember_address_columns() {
+	// WordPress's handler checks this nonce too and stops the request when it fails.
+	if ( ! check_ajax_referer( 'screen-options-nonce', 'screenoptionnonce', false ) || ! current_user_can( 'edit_shop_orders' ) ) {
+		return;
+	}
+	$page = isset( $_POST['page'] ) && is_string( $_POST['page'] ) ? sanitize_key( wp_unslash( $_POST['page'] ) ) : '';
+	if ( ! in_array( $page, BRIKPANEL_ORDERS_COMPACT_SCREENS, true ) ) {
+		return;
+	}
+	$keys    = static function ( $list ) {
+		return array_intersect( BRIKPANEL_ORDERS_ADDRESS_COLUMNS, explode( ',', $list ) );
+	};
+	$offered = $keys( isset( $_POST['brikpanel_address_columns'] ) ? sanitize_text_field( wp_unslash( $_POST['brikpanel_address_columns'] ) ) : '' );
+	if ( ! $offered ) {
+		return;
+	}
+	$hidden = $keys( isset( $_POST['hidden'] ) ? sanitize_text_field( wp_unslash( $_POST['hidden'] ) ) : '' );
+	$on     = array_merge( array_diff( brikpanel_orders_compact_address_columns_on(), $offered ), array_diff( $offered, $hidden ) );
+	if ( $on ) {
+		update_user_meta( get_current_user_id(), BRIKPANEL_ORDERS_ADDRESS_COLUMNS_META, array_values( $on ) );
+	} else {
+		delete_user_meta( get_current_user_id(), BRIKPANEL_ORDERS_ADDRESS_COLUMNS_META );
+	}
+}
+
+/**
  * Rebuild the column set: a short row with the customer and shipping method,
- * and the address/items columns moved into the detail panel.
+ * the items in the detail panel. The two addresses are in the panel as well,
+ * and in the row for anyone who ticks them.
  *
  * Priority 30: after BrikPanel's own columns (20) and the WhatsApp column (21),
  * before the access-control strip (99).
@@ -254,7 +349,7 @@ function brikpanel_orders_compact_columns( $columns ) {
 		return $columns;
 	}
 
-	unset( $columns['billing_address'], $columns['shipping_address'], $columns['order_items'], $columns['tax_total'] );
+	unset( $columns['order_items'], $columns['tax_total'] );
 
 	$columns['brikpanel_customer']        = __( 'Customer', 'brikpanel' );
 	$columns['brikpanel_shipping_method'] = __( 'Shipping', 'brikpanel' );
@@ -370,6 +465,36 @@ function brikpanel_orders_compact_customer_name( $order ) {
 }
 
 /**
+ * The method under an address where WooCommerce leaves it out.
+ *
+ * WooCommerce prints "via <method>" only below an address. The method's own
+ * column makes room for the address column (brikpanel-orders.css), so an order
+ * without that address (made by hand, imported, sold at the till) would name
+ * its method nowhere in the row.
+ *
+ * @param string   $column billing_address or shipping_address.
+ * @param WC_Order $order  Order.
+ * @return void
+ */
+function brikpanel_orders_compact_method_line( $column, $order ) {
+	if ( ! brikpanel_orders_compact_enabled() ) {
+		return;
+	}
+	if ( 'billing_address' === $column ) {
+		$method  = (string) $order->get_payment_method_title();
+		$printed = '' !== $method && $order->get_payment_method() && $order->get_formatted_billing_address();
+	} else {
+		$method  = (string) $order->get_shipping_method();
+		$printed = '' !== $method && $order->get_formatted_shipping_address();
+	}
+	if ( '' === $method || $printed ) {
+		return;
+	}
+	/* translators: %s: payment or shipping method name. */
+	echo '<span class="description">' . sprintf( esc_html__( 'via %s', 'brikpanel' ), esc_html( $method ) ) . '</span>';
+}
+
+/**
  * Render a compact column cell (HPOS: receives the order).
  *
  * @param string   $column Column key.
@@ -399,6 +524,12 @@ function brikpanel_orders_compact_fill_column( $column, $order ) {
 			echo brikpanel_orders_compact_detail_html( $order ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every value is escaped while the markup is built.
 			break;
 
+		case 'billing_address':
+		case 'shipping_address':
+			// WooCommerce printed the address at priority 10.
+			brikpanel_orders_compact_method_line( $column, $order );
+			break;
+
 		case 'brikpanel_shipping_method':
 			$method = $order->get_shipping_method();
 			echo '' !== $method
@@ -419,10 +550,14 @@ function brikpanel_orders_compact_fill_column_legacy( $column, $post_id ) {
 		brikpanel_orders_compact_number_buyer( (int) $post_id );
 		return;
 	}
-	if ( 'brikpanel_customer' !== $column && 'brikpanel_shipping_method' !== $column ) {
+	if ( ! in_array( $column, array_merge( array( 'brikpanel_customer', 'brikpanel_shipping_method' ), BRIKPANEL_ORDERS_ADDRESS_COLUMNS ), true ) ) {
 		return;
 	}
-	$order = wc_get_order( $post_id );
+	// A row's cells come one after another: one order object serves them all.
+	static $order = null;
+	if ( ! $order || (int) $post_id !== $order->get_id() ) {
+		$order = wc_get_order( $post_id );
+	}
 	if ( $order ) {
 		brikpanel_orders_compact_fill_column( $column, $order );
 	}

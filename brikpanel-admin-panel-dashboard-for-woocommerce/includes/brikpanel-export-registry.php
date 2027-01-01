@@ -376,9 +376,11 @@ function brikpanel_export_core_table() {
 		// The new-store guide this admin closed on the dashboard.
 		'brikpanel_new_store_guide_dismissed',
 		'brikpanel_whatsapp_optin',
-		// Whether this admin ticked the orders list's Print column (3.3.46): one
-		// person's on/off, not an arrangement worth handing on.
+		// Whether this admin ticked the orders list's Print column (3.3.46), and
+		// its Billing or Ship to column: one person's on/off, not an arrangement
+		// worth handing on.
 		'brikpanel_orders_print_column',
+		'brikpanel_orders_address_columns',
 		'brikpanel_brikcontrol_dismissed',
 		// The old-WooCommerce notice this admin closed, keyed by the version it named.
 		'brikpanel_wc_min_notice_dismissed',

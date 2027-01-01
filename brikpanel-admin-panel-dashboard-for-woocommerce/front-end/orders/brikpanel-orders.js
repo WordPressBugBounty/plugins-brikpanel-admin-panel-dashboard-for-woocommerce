@@ -1744,9 +1744,12 @@ function brikpanelCompactRows() {
 	   Options and those plugins keep working, but its content moves into the
 	   panel and appears when the order is opened. The status column is
 	   WooCommerce's order_status unless a plugin swapped it for its own
-	   (brikpanel-orders.php names it; mirrors brikpanel_orders_compact_base_row_columns()). */
+	   (brikpanel-orders.php names it; mirrors brikpanel_orders_compact_base_row_columns()).
+	   The two address columns are WooCommerce's own and off until they are
+	   ticked in Screen Options. */
 	const statusColumn = window.brikpanelStatusInline?.column || 'order_status';
-	const ROW_COLUMNS = new Set(['cb', 'order_number', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_customer', 'order_date', statusColumn, 'payment_method', 'brikpanel_shipping_method', 'order_total', 'brikpanel_quick_view']);
+	const ADDRESS_COLUMNS = ['billing_address', 'shipping_address'];
+	const ROW_COLUMNS = new Set(['cb', 'order_number', 'brikpanel_whatsapp', 'brikpanel_print', 'brikpanel_customer', 'order_date', statusColumn, 'payment_method', ...ADDRESS_COLUMNS, 'brikpanel_shipping_method', 'order_total', 'brikpanel_quick_view']);
 	// Columns whose content never moves to the panel.
 	const DROPPED_COLUMNS = new Set();
 	// Columns the user keeps in the row ("Show in the row" in Screen Options).
@@ -2107,6 +2110,17 @@ function brikpanelCompactRows() {
 		event.stopPropagation(); // keeps WooCommerce from opening the order
 		toggleRow($row, $rowButton);
 	});
+
+	// WordPress saves the columns left unticked. That does not tell an address
+	// column that was ticked from one this page never had, so the page's own go
+	// along (brikpanel_orders_compact_remember_address_columns()).
+	const offeredAddresses = ADDRESS_COLUMNS.filter(key => $headRow?.querySelector(`:scope > .column-${key}`));
+	if (offeredAddresses.length) {
+		window.jQuery?.ajaxPrefilter((options, original) => {
+			if (original.data?.action !== 'hidden-columns' || typeof options.data !== 'string') return;
+			options.data += `&brikpanel_address_columns=${encodeURIComponent(offeredAddresses.join(','))}`;
+		});
+	}
 
 	// Screen Options: after a column is shown or hidden, re-home the arrow (its
 	// cell may have just disappeared) and keep the full-width rows spanning the

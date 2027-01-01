@@ -21,6 +21,9 @@
  * Three or more waiting orders come as one summary card (how many, their
  * total, the newest three) instead of a card each: after a few hours away a
  * busy store would otherwise get a long row of cards to click away.
+ *
+ * An order another program is still writing (no products, no total yet) waits:
+ * its card and its sound come once the server finds it whole (3.3.78).
  */
 (function () {
     'use strict';
@@ -209,6 +212,44 @@
             sums[o.currency] = (sums[o.currency] || 0) + a;
         });
         addMore(n, known ? sums : null);
+    }
+
+    // Orders the server met half-written. { id: record }: the record is the
+    // server's own and goes back to it with the next request, until the order
+    // comes with its card (or is gone).
+    var askedFor = [];
+
+    function getWaiting() {
+        var w = lsJSON('wait', {});
+        return (w && typeof w === 'object' && !Array.isArray(w)) ? w : {};
+    }
+
+    // For a request. Its answer settles these orders and no others: one that
+    // another tab heard about in the meantime stays on the list.
+    function sendWaiting() {
+        var w = getWaiting();
+        askedFor = Object.keys(w);
+        return w;
+    }
+
+    function keepWaiting(answer) {
+        var w = getWaiting();
+        askedFor.forEach(function (id) { delete w[id]; });
+        askedFor = [];
+        if (answer && typeof answer === 'object') {
+            Object.keys(answer).forEach(function (id) { w[id] = answer[id]; });
+        }
+        if (Object.keys(w).length) lsSet('wait', JSON.stringify(w));
+        else if (lsGet('wait') !== null) lsRemove('wait');
+    }
+
+    var againTimer = null;
+    function lookAgain(seconds) {
+        if (againTimer) clearTimeout(againTimer);
+        againTimer = setTimeout(function () {
+            againTimer = null;
+            cfg.pollNow();
+        }, seconds * 1000);
     }
 
     function queueHas(id) {
@@ -1039,6 +1080,9 @@
 
     function handle(data) {
         if (data.nonce) lsSet('nonce', String(data.nonce));
+        keepWaiting(data.waiting);
+        var again = parseInt(data.again, 10) || 0;
+        if (again > 0) lookAgain(again);
         var baseline = parseInt(data.baseline, 10) || 0;
         // First call: just establish the baseline silently.
         if (data.firstRun) {
@@ -1086,6 +1130,7 @@
         // A browser that never looked also sends 0: "known" tells the server
         // this one took its baseline (maybe while the shop had no order yet).
         if (lsGet('last') !== null) formData.append('known', '1');
+        formData.append('waiting', JSON.stringify(sendWaiting()));
 
         fetch(cfg.ajaxUrl, {
             method: 'POST',
@@ -1303,7 +1348,7 @@
         }
         sync.provide('orders', {
             args: function () {
-                var a = { last_seen: getLastSeen() };
+                var a = { last_seen: getLastSeen(), waiting: sendWaiting() };
                 // A browser that never looked also sends 0: "known" tells the
                 // server this one took its baseline (maybe while the shop had
                 // no order yet).
@@ -1334,8 +1379,10 @@
         else if (locks) requestLock(!document.hidden);
         else startLease();
         armUnlock();
-        // Orders that were waiting when the previous page closed.
+        // Orders that were waiting when the previous page closed: for a free
+        // screen, or to be whole (that page's second look went with it).
         drain();
+        if (Object.keys(getWaiting()).length) lookAgain(5);
     }
 
     if (document.readyState === 'loading') {
@@ -1359,6 +1406,7 @@
             known: lsGet('last') !== null,
             queue: getQueue().length,
             more: (getMore() || { n: 0 }).n,
+            waiting: Object.keys(getWaiting()).length,
             failures: shared ? shared.failures : failures,
             unlocked: unlocked,
             stopped: shared ? shared.stopped : stopped,

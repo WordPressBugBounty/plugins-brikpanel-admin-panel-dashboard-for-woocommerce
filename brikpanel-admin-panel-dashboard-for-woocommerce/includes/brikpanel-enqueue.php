@@ -3678,6 +3678,10 @@ function brikpanel_enqueue_woo_assets($hook) {
                 'confirm_delete_variation' => __('Delete this variation? This change is applied when you save the product.', 'brikpanel'),
                 /* translators: %s is the number of variations that will be deleted */
                 'confirm_clear_variations' => brikpanel_js_plural(_n_noop('Delete the %s variation? It is removed immediately and this cannot be undone. The product stays a variable product and its attributes are kept.', 'Delete all %s variations? They are removed immediately and this cannot be undone. The product stays a variable product and its attributes are kept.', 'brikpanel')),
+                // Asked before "Use the text editor instead" on a product whose
+                // description is designed in Elementor.
+                'elementor_leave_confirm' => __('After you save, your store shows the plain text instead of the Elementor design. The design is kept, and "Edit with Elementor" brings it back.', 'brikpanel'),
+                'elementor_leave_ok' => __('Continue', 'brikpanel'),
                 /* translators: %s is the number of variations that will be deleted */
                 'confirm_convert_to_simple' => brikpanel_js_plural(_n_noop('This product has %s variation. Changing it to a simple product deletes it permanently and this cannot be undone.', 'This product has %s variations. Changing it to a simple product deletes them permanently and this cannot be undone.', 'brikpanel')),
                 'clearing_variations'      => __('Deleting…', 'brikpanel'),
